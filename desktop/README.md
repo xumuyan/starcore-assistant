@@ -348,3 +348,11 @@ node desktop/package-probe.mjs --verify /path/to/moss-t0-artifact-directory
 按用户指定的 https://libraries.dev/beam 统一入口、历史与设置外框；复用锁定MIT组件，不声称像素级一致。入口为连续表面而非独立胶囊；页面可滚动，四周留16逻辑点给光晕。旧安装与真实数据不变。
 
 可选检查：`MOSS_CHROMIUM_PATH=<已有Chromium可执行路径> node desktop/check-probe-browser.mjs`。临时profile、固定尺寸iframe及合成IPC，不验证macOS焦点；当前启动超时，尚未通过。实际动效/裁切/托盘外点需新包手测。
+
+## T1 受管通信首批（SC-20261129-001）
+
+仅开发版：从可信开发终端以绝对Node路径设置MOSS_T1_NODE后启动新构建壳，在设置页显式点击“启用T1通信”。默认关闭；没有自动启动服务，不读取真实历史/配置、不录音。发布版拒绝启动，待随包运行时验签/分发方案完成；不要求最终用户安装Node。
+
+真实子进程专项：`node desktop/check-sidecar.mjs`（需既有Cargo工具链）；完整Rust测试时显式设置MOSS_T1_NODE为测试Node绝对路径。首次运行会编译，失败/超时不算通过。
+
+仅settings窗口可调用start/ping/stop，固定嵌入bootstrap，清空继承环境、私有stdio、有限帧和序号、进程回收。未订阅真实语音、未导入旧服务、未实现系统数据锁；仍需WKWebView端到端操作验证。见 [首批证据](../docs/verification/2026-11-29-tauri-t1-transport.md)。

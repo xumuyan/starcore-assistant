@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const script = read('desktop/sidecar/bootstrap.cjs');
+function child(input) {
+  const result = spawnSync(process.execPath, ['--eval', script], { input, encoding: 'utf8', env: {}, timeout: 5000 });
+  assert.ifError(result.error); assert.equal(result.signal, null); return result;
+}
+test('real bootstrap has bounded versioned handshake, sequential ping and EOF shutdown', () => {
+  const result = child('PING 1\nPING 2\n');
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, 'MOSS_SIDECAR/1 READY\nPONG 1\nPONG 2\n');
+  assert.equal(result.stderr, '');
+});
+test('bootstrap rejects replay, unknown operations, partial EOF and oversized data', () => {
+  for (const input of ['PING 0\n', 'PING 1\nPING 1\n', 'START_SERVICE\n', 'PING 1', 'x'.repeat(129), 'PING 9007199254740992\n']) {
+    assert.equal(child(input).status, 2);
+  }
+});
+test('T1 transport is fixed, private, opt-in and settings-only without broadening T0 ACL', () => {
+  const acl = JSON.parse(read('desktop/src-tauri/capabilities/sidecar.json'));
+  assert.deepEqual(acl.windows, ['settings']);
+  assert.deepEqual(acl.permissions, ['allow-sidecar-transport']);
+  assert.doesNotMatch(read('desktop/src-tauri/permissions/probe.toml'), /sidecar_start/);
+  const config = JSON.parse(read('desktop/src-tauri/tauri.conf.json'));
+  assert.ok(config.app.security.capabilities.includes('sidecar'));
+  for (const command of ['sidecar_start', 'sidecar_ping', 'sidecar_stop']) {
+    for (const file of ['desktop/src-tauri/permissions/sidecar.toml', 'desktop/src-tauri/build.rs', 'desktop/src-tauri/src/main.rs', 'desktop/frontend/sidecar-controls.jsx']) assert.ok(read(file).includes(command));
+  }
+  const rust = read('desktop/src-tauri/src/sidecar.rs');
+  for (const pattern of [/env_clear\(\)/, /cfg!\(debug_assertions\)/, /MOSS_T1_NODE/, /sync_channel\(2\)/, /take\(129\)/, /recv_timeout\(DEADLINE\)/, /self\.child\.wait\(\)/, /sidecar retiring/]) assert.match(rust, pattern);
+  assert.match(read('desktop/src-tauri/src/main.rs'), /RunEvent::Exit\)[\s\S]*sidecar::Bridge>\(\)\.shutdown\(\)/);
+  assert.doesNotMatch(script.replace(/\/\/[^\n]*/g, ''), /require\(|import |fetch\(|child_process|assistant-host|assistant-service/);
+  const frontend = read('desktop/frontend/sidecar-controls.jsx');
+  assert.match(frontend, /默认关闭/);
+  assert.match(frontend, /disabled=\{busy\}/);
+  assert.doesNotMatch(frontend, /useEffect|setInterval|fetch\(/);
+});

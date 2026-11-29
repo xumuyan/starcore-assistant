@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod check;
+mod sidecar;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};
@@ -370,6 +371,7 @@ fn main() {
     }
     tauri::Builder::default()
         .manage(controls)
+        .manage(sidecar::Bridge::default())
         .manage(check::Check::new(self_check))
         .manage(Probe(Mutex::new(Snapshot::default())))
         .plugin(
@@ -405,6 +407,9 @@ fn main() {
             probe_hide,
             probe_hotkey,
             probe_quit,
+            sidecar::sidecar_start,
+            sidecar::sidecar_ping,
+            sidecar::sidecar_stop,
             check::probe_check_ready,
             check::probe_check_rendered,
             check::probe_check,
@@ -542,6 +547,9 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("isolated T0 probe failed to start")
         .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<sidecar::Bridge>().shutdown();
+            }
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen {
                 has_visible_windows: false,

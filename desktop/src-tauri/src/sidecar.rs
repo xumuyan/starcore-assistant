@@ -1,0 +1,163 @@
+//! Opt-in development transport. No production data/voice services or shell API.
+use serde::Serialize;
+use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, process::{Child, ChildStdin, Command, Stdio}, sync::{mpsc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
+use tauri::{Manager, WebviewWindow};
+const SCRIPT: &str = include_str!("../../sidecar/bootstrap.cjs");
+const DEADLINE: Duration = Duration::from_secs(3);
+
+struct Session {
+    child: Child,
+    input: Option<ChildStdin>,
+    replies: mpsc::Receiver<String>,
+    reader: Option<thread::JoinHandle<()>>,
+    seq: u64,
+}
+impl Session {
+    fn launch(node: PathBuf, script: &str) -> Result<Self, String> {
+        if !node.is_absolute() || !node.is_file() { return Err("absolute Node runtime required".into()); }
+        // Fixed script, no shell, no inherited NODE_OPTIONS/preload or service secrets.
+        let mut child = Command::new(node).args(["--eval", script]).env_clear()
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .spawn().map_err(|_| "sidecar spawn failed")?;
+        let input = child.stdin.take();
+        let output = child.stdout.take().ok_or("sidecar stdout unavailable")?;
+        let (tx, replies) = mpsc::sync_channel(2);
+        let reader = thread::spawn(move || {
+            let mut reader = BufReader::new(output);
+            loop {
+                let mut line = Vec::new();
+                // Bound allocation before decoding; unsolicited floods never queue indefinitely.
+                match reader.by_ref().take(129).read_until(b'\n', &mut line) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) if line.len() > 128 || line.last() != Some(&b'\n') => break,
+                    _ => {}
+                }
+                let Ok(line) = String::from_utf8(line) else { break; };
+                if tx.try_send(line).is_err() { break; }
+            }
+        });
+        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0 };
+        session.expect("MOSS_SIDECAR/1 READY\n")?;
+        Ok(session)
+    }
+    fn expect(&mut self, expected: &str) -> Result<(), String> {
+        let reply = self.replies.recv_timeout(DEADLINE).map_err(|_| "sidecar response unavailable")?;
+        if reply != expected { return Err("sidecar protocol mismatch".into()); }
+        Ok(())
+    }
+    fn ping(&mut self) -> Result<(), String> {
+        self.seq = self.seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
+        writeln!(self.input.as_mut().ok_or("sidecar closed")?, "PING {}", self.seq).map_err(|_| "sidecar write failed")?;
+        self.expect(&format!("PONG {}\n", self.seq))
+    }
+    fn stop(&mut self) -> Result<(), String> {
+        self.input.take(); // EOF is graceful shutdown; wait for actual process exit.
+        let until = Instant::now() + Duration::from_millis(500);
+        let status = loop {
+            match self.child.try_wait() {
+                Ok(Some(status)) => break Ok(status),
+                Ok(None) if Instant::now() < until => thread::sleep(Duration::from_millis(10)),
+                _ => { let _ = self.child.kill(); break self.child.wait(); }
+            }
+        };
+        // The fixed bootstrap creates no descendants holding stdout open.
+        if let Some(reader) = self.reader.take() { let _ = reader.join(); }
+        status.map(|_| ()).map_err(|_| "sidecar reap failed".into())
+    }
+}
+impl Drop for Session { fn drop(&mut self) { let _ = self.stop(); } }
+
+#[derive(Default)]
+pub struct Bridge(Mutex<Option<Session>>, AtomicBool);
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status { phase: &'static str, production_services: bool }
+impl Bridge {
+    pub fn shutdown(&self) { self.1.store(true, Ordering::SeqCst); let _ = self.stop(); }
+    pub fn stop(&self) -> Result<Status, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        if let Some(mut session) = guard.take() { session.stop()?; }
+        Ok(Status { phase: "stopped", production_services: false })
+    }
+    fn start(&self, node: PathBuf) -> Result<Status, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        if self.1.load(Ordering::SeqCst) { return Err("sidecar retiring".into()); }
+        if guard.is_some() { return Err("sidecar already running; stop before restart".into()); }
+        let mut session = Session::launch(node, SCRIPT)?;
+        session.ping()?;
+        *guard = Some(session);
+        Ok(Status { phase: "ready", production_services: false })
+    }
+    fn ping(&self) -> Result<Status, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        let result = guard.as_mut().ok_or("sidecar disabled")?.ping();
+        if result.is_err() { guard.take(); }
+        result.map(|_| Status { phase: "ready", production_services: false })
+    }
+}
+fn authorize(label: &str) -> Result<(), String> {
+    if label != "settings" { return Err("settings window required".into()); }
+    Ok(())
+}
+#[tauri::command]
+pub async fn sidecar_start(caller: WebviewWindow) -> Result<Status, String> {
+    authorize(caller.label())?;
+    // Development-only explicit runtime, never renderer-supplied. Distribution
+    // remains blocked until a signed bundled runtime is selected and verified.
+    if !cfg!(debug_assertions) { return Err("bundled runtime not available".into()); }
+    let node = std::env::var_os("MOSS_T1_NODE").ok_or("set MOSS_T1_NODE to opt in for development")?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().start(node.into()))
+        .await.map_err(|_| "sidecar worker failed")?
+}
+#[tauri::command]
+pub async fn sidecar_ping(caller: WebviewWindow) -> Result<Status, String> {
+    authorize(caller.label())?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().ping())
+        .await.map_err(|_| "sidecar worker failed")?
+}
+#[tauri::command]
+pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
+    authorize(caller.label())?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().stop())
+        .await.map_err(|_| "sidecar worker failed")?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
+    #[test] fn caller_boundary() { assert!(authorize("settings").is_ok()); for name in ["overlay", "history", "chooser", ""] { assert!(authorize(name).is_err()); } }
+    #[test] fn real_child_lifecycle_and_duplicate_start() {
+        let bridge = Bridge::default(); assert!(bridge.ping().is_err());
+        assert_eq!(bridge.start(node()).unwrap().phase, "ready");
+        assert!(bridge.start(node()).is_err()); assert!(bridge.ping().is_ok());
+        assert!(bridge.stop().is_ok()); assert!(bridge.stop().is_ok());
+        assert!(bridge.ping().is_err()); assert!(bridge.start(node()).is_ok());
+        assert!(bridge.stop().is_ok());
+    }
+    #[test] fn shutdown_is_irreversible() {
+        let bridge = Bridge::default(); bridge.start(node()).unwrap(); bridge.shutdown();
+        assert!(bridge.start(node()).is_err()); assert!(bridge.ping().is_err());
+    }
+    #[test] fn crash_does_not_revive_and_is_reaped() {
+        let bridge = Bridge::default(); bridge.start(node()).unwrap();
+        bridge.0.lock().unwrap().as_mut().unwrap().child.kill().unwrap();
+        assert!(bridge.ping().is_err()); assert!(bridge.0.lock().unwrap().is_none());
+    }
+    #[test] fn rejects_bad_runtime_handshake_oversize_and_timeout() {
+        assert!(Session::launch("node".into(), SCRIPT).is_err());
+        for script in ["process.stdout.write('WRONG\\n')", "process.stdout.write('x'.repeat(129));setInterval(()=>{},1000)", "setInterval(()=>{},1000)"] {
+            assert!(Session::launch(node(), script).is_err());
+        }
+    }
+    #[test] fn sequence_exhaustion_is_closed_and_environment_is_not_inherited() {
+        let mut session = Session::launch(node(), "if (Object.keys(process.env).some(k => k.startsWith('MOSS_') || k === 'NODE_OPTIONS')) process.exit(2);process.stdout.write('MOSS_SIDECAR/1 READY\\n');process.stdin.resume()").unwrap();
+        session.seq = 9_007_199_254_740_991;
+        assert!(session.ping().is_err()); session.stop().unwrap();
+        assert!(session.child.try_wait().unwrap().is_some());
+    }
+    #[test] fn stale_reply_is_rejected_and_child_is_reaped() {
+        let mut session = Session::launch(node(), "process.stdout.write('MOSS_SIDECAR/1 READY\\n');process.stdin.on('data',()=>process.stdout.write('PONG 0\\n'))").unwrap();
+        assert!(session.ping().is_err()); session.stop().unwrap(); assert!(session.child.try_wait().unwrap().is_some());
+    }
+}

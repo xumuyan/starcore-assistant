@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-sidecar-transport"
+description = "Start, health check and stop a fixed transport bootstrap. No production services or arbitrary paths/commands."
+commands.allow = ["sidecar_start", "sidecar_ping", "sidecar_stop"]

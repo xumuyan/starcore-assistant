@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { ConversationEffect, DictationEffect } from './effects.jsx';
 import { Button, Input, Switch } from './beui.jsx';
+import { SidecarControls } from './sidecar-controls.jsx';
 import { BeamPanel } from './beam-panel.jsx';
 import { runSelfCheck, renderedDemo } from './self-check.mjs';
 import './style.css';
@@ -65,6 +66,7 @@ function Probe() {
       <Switch checked={state.hotkeyEnabled} onCheckedChange={enabled => command('probe_hotkey', { enabled })}
         label="临时测试热键：Cmd/Ctrl + Shift + F8（退出即释放）" />
       <p>不注册右 Ctrl；无输入框写入。Esc 只在浮层可见时注册。非激活、全屏、多屏仍需实测。</p>
+      <SidecarControls />
       <Input label="键盘输入验证" placeholder="仅当前页面，不保存" className="probe-input" />
     </>}
     {error && <p role="alert">{error}</p>}
