@@ -38,3 +38,16 @@ test('T1 transport is fixed, private, opt-in and settings-only without broadenin
   assert.match(frontend, /disabled=\{busy\}/);
   assert.doesNotMatch(frontend, /useEffect|setInterval|fetch\(/);
 });
+
+test('macOS consumer ownership is acquired before spawn and inherited until child exit', () => {
+  const rust = read('desktop/src-tauri/src/sidecar.rs');
+  assert.match(rust, /Lease::acquire\(&base\)\?;\s*let mut session = Session::launch_with_lease/);
+  assert.match(rust, /caller\.path\(\)\.data_dir\(\)/);
+  assert.match(rust, /lease\.attach\(&mut command\)/);
+  const isolation = read('desktop/src-tauri/src/isolation.rs');
+  for (const text of ['O_NOFOLLOW', 'O_CLOEXEC', 'O_NONBLOCK', 'O_DIRECTORY', 'LOCK_EX | libc::LOCK_NB', 'libc::dup2(fd, 3)', 'meta.nlink() != 1', '0o700', '0o600', 'platform isolation not implemented']) assert.ok(isolation.includes(text));
+  assert.match(isolation, /current_dir\(&self\.root\)\.env\("HOME", &self\.root\)\.env\("TMPDIR", &self\.root\)/);
+  const implementation = isolation.split('#[cfg(all(test,')[0];
+  assert.doesNotMatch(implementation, /remove_file|LOCK_UN\)|set_permissions|MuYan|codex-weixin/);
+  assert.doesNotMatch(read('desktop/check-sidecar.mjs'), /'sidecar::tests'/);
+});

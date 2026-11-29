@@ -1668,3 +1668,13 @@
 - 验证结果：真实Node专项7/7、此前Rust23/23、Tauri debug构建、原T0九点原生自检和PASS、npm run build:mac:check通过（未安装）；最终相关68/68、完整npm test 966/966、Rust整套24/24通过，零失败/取消/跳过；git diff --check通过。T1 WebView实际按钮链路及退出端到端未验收。
 - 遗留问题：T1已启动、未验收；系统单实例锁、隔离数据与无副作用服务适配、业务事件身份/取消/drain、捆绑运行时/分发仍待做。没有真实语音聊天接通，不迁移数据；本批未安装，旧产品/服务/权限未动。T0未测睡眠/性能/CLI dev等不由用户概括确认勾选。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261129-001] start opt-in managed Node transport for T1`。
+
+## SC-20261129-002 隔离目录与进程间消费锁
+
+- 北京时间：2026-11-29 23:10:33 +08:00（整理时刻）。
+- 修改或新增：macOS隔离目录0700/单链接锁文件0600、openat/NOFOLLOW检查、spawn前flock及子进程继承fd3；HOME/TMPDIR/cwd限制到新壳固定目录；非macOS失败关闭。更新Rust/Node守护测试、检查入口、证据/计划和README。
+- 遇到的难题：仅父端锁会在父退出而子未退出时失效；删除锁文件会造成新旧inode双写；首次编辑脚本node因进程环境缺失未执行。
+- 处理方式：父子共享同一打开文件描述、从不主动解锁或删除锁；用真实Node加独立争锁子进程验证，拒绝错误权限/符号与硬链接而不修改已有对象。固定HOME/PATH后重做编辑；先前旧源码24/24不计本批证据。
+- 验证结果：Rust29/29、Tauri debug构建、原T0九点WKWebView自检PASS、npm run build:mac:check通过；相关70/70、完整npm test 968/968通过，零失败/取消/跳过；git diff --check通过。构建均未安装。
+- 遗留问题：T1未验收；锁仅限可信同用户新壳隔离目录，不是旧新产品统一单消费者或安全沙箱；真实父进程崩溃/GUI按钮和整壳退出端到端待验。Windows、业务适配/取消/drain、运行时分发与数据迁移未实现；旧沐言/真实数据/服务/权限未动。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261129-002] isolate T1 storage and inherit consumer lock`。

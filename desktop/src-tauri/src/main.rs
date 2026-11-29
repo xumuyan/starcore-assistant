@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod check;
 mod sidecar;
+mod isolation;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};

@@ -11,14 +11,21 @@ struct Session {
     replies: mpsc::Receiver<String>,
     reader: Option<thread::JoinHandle<()>>,
     seq: u64,
+    _lease: Option<crate::isolation::Lease>,
 }
 impl Session {
+    #[cfg(test)]
     fn launch(node: PathBuf, script: &str) -> Result<Self, String> {
+        Self::launch_with_lease(node, script, None)
+    }
+    fn launch_with_lease(node: PathBuf, script: &str, lease: Option<crate::isolation::Lease>) -> Result<Self, String> {
         if !node.is_absolute() || !node.is_file() { return Err("absolute Node runtime required".into()); }
         // Fixed script, no shell, no inherited NODE_OPTIONS/preload or service secrets.
-        let mut child = Command::new(node).args(["--eval", script]).env_clear()
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
-            .spawn().map_err(|_| "sidecar spawn failed")?;
+        let mut command = Command::new(node);
+        command.args(["--eval", script]).env_clear()
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        if let Some(lease) = &lease { lease.attach(&mut command); }
+        let mut child = command.spawn().map_err(|_| "sidecar spawn failed")?;
         let input = child.stdin.take();
         let output = child.stdout.take().ok_or("sidecar stdout unavailable")?;
         let (tx, replies) = mpsc::sync_channel(2);
@@ -36,7 +43,7 @@ impl Session {
                 if tx.try_send(line).is_err() { break; }
             }
         });
-        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0 };
+        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0, _lease: lease };
         session.expect("MOSS_SIDECAR/1 READY\n")?;
         Ok(session)
     }
@@ -79,11 +86,12 @@ impl Bridge {
         if let Some(mut session) = guard.take() { session.stop()?; }
         Ok(Status { phase: "stopped", production_services: false })
     }
-    fn start(&self, node: PathBuf) -> Result<Status, String> {
+    fn start(&self, node: PathBuf, base: PathBuf) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         if self.1.load(Ordering::SeqCst) { return Err("sidecar retiring".into()); }
         if guard.is_some() { return Err("sidecar already running; stop before restart".into()); }
-        let mut session = Session::launch(node, SCRIPT)?;
+        let lease = crate::isolation::Lease::acquire(&base)?;
+        let mut session = Session::launch_with_lease(node, SCRIPT, Some(lease))?;
         session.ping()?;
         *guard = Some(session);
         Ok(Status { phase: "ready", production_services: false })
@@ -106,7 +114,8 @@ pub async fn sidecar_start(caller: WebviewWindow) -> Result<Status, String> {
     // remains blocked until a signed bundled runtime is selected and verified.
     if !cfg!(debug_assertions) { return Err("bundled runtime not available".into()); }
     let node = std::env::var_os("MOSS_T1_NODE").ok_or("set MOSS_T1_NODE to opt in for development")?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().start(node.into()))
+    let base = caller.path().data_dir().map_err(|_| "OS app-data parent unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().start(node.into(), base))
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]
@@ -122,25 +131,52 @@ pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
         .await.map_err(|_| "sidecar worker failed")?
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
+    #[test] fn child_keeps_lock_after_parent_handle_loss_until_actual_exit() {
+        let area = crate::isolation::tests::Area::new();
+        let lease = crate::isolation::Lease::acquire(&area.0).unwrap();
+        let root = lease.root.clone();
+        let script = "const fs=require('node:fs');if(!fs.fstatSync(3).isFile() || process.cwd()!==process.env.HOME || process.env.TMPDIR!==process.env.HOME)process.exit(2);".to_owned() + SCRIPT;
+        let mut session = Session::launch_with_lease(node(), &script, Some(lease)).unwrap();
+        session.ping().unwrap();
+        drop(session._lease.take());
+        crate::isolation::tests::contender(&area.0, false);
+        assert!(crate::isolation::Lease::acquire(&area.0).is_err());
+        session.ping().unwrap();
+        session.stop().unwrap();
+        assert!(crate::isolation::Lease::acquire(&area.0).is_ok());
+        crate::isolation::tests::contender(&area.0, true);
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), 1);
+    }
+    #[test] fn separate_bridges_contend_and_failed_spawn_releases_lock() {
+        let area = crate::isolation::tests::Area::new();
+        let a = Bridge::default(); let b = Bridge::default();
+        assert!(a.start("relative-node".into(), area.0.clone()).is_err());
+        a.start(node(), area.0.clone()).unwrap();
+        assert!(b.start(node(), area.0.clone()).is_err());
+        a.stop().unwrap(); b.start(node(), area.0.clone()).unwrap(); b.stop().unwrap();
+    }
     #[test] fn caller_boundary() { assert!(authorize("settings").is_ok()); for name in ["overlay", "history", "chooser", ""] { assert!(authorize(name).is_err()); } }
     #[test] fn real_child_lifecycle_and_duplicate_start() {
+        let area = crate::isolation::tests::Area::new();
         let bridge = Bridge::default(); assert!(bridge.ping().is_err());
-        assert_eq!(bridge.start(node()).unwrap().phase, "ready");
-        assert!(bridge.start(node()).is_err()); assert!(bridge.ping().is_ok());
+        assert_eq!(bridge.start(node(), area.0.clone()).unwrap().phase, "ready");
+        assert!(bridge.start(node(), area.0.clone()).is_err()); assert!(bridge.ping().is_ok());
         assert!(bridge.stop().is_ok()); assert!(bridge.stop().is_ok());
-        assert!(bridge.ping().is_err()); assert!(bridge.start(node()).is_ok());
+        assert!(bridge.ping().is_err()); assert!(bridge.start(node(), area.0.clone()).is_ok());
         assert!(bridge.stop().is_ok());
     }
     #[test] fn shutdown_is_irreversible() {
-        let bridge = Bridge::default(); bridge.start(node()).unwrap(); bridge.shutdown();
-        assert!(bridge.start(node()).is_err()); assert!(bridge.ping().is_err());
+        let area = crate::isolation::tests::Area::new();
+        let bridge = Bridge::default(); bridge.start(node(), area.0.clone()).unwrap(); bridge.shutdown();
+        assert!(bridge.start(node(), area.0.clone()).is_err()); assert!(bridge.ping().is_err());
     }
     #[test] fn crash_does_not_revive_and_is_reaped() {
-        let bridge = Bridge::default(); bridge.start(node()).unwrap();
+        let area = crate::isolation::tests::Area::new();
+        let bridge = Bridge::default(); bridge.start(node(), area.0.clone()).unwrap();
         bridge.0.lock().unwrap().as_mut().unwrap().child.kill().unwrap();
         assert!(bridge.ping().is_err()); assert!(bridge.0.lock().unwrap().is_none());
     }

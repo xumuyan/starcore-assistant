@@ -356,3 +356,7 @@ node desktop/package-probe.mjs --verify /path/to/moss-t0-artifact-directory
 真实子进程专项：`node desktop/check-sidecar.mjs`（需既有Cargo工具链）；完整Rust测试时显式设置MOSS_T1_NODE为测试Node绝对路径。首次运行会编译，失败/超时不算通过。
 
 仅settings窗口可调用start/ping/stop，固定嵌入bootstrap，清空继承环境、私有stdio、有限帧和序号、进程回收。未订阅真实语音、未导入旧服务、未实现系统数据锁；仍需WKWebView端到端操作验证。见 [首批证据](../docs/verification/2026-11-29-tauri-t1-transport.md)。
+
+### T1隔离租约（SC-20261129-002）
+
+macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox承载隔离目录；不使用生产配置。0700目录/0600锁文件错误权限直接拒绝，不修复用户文件。进程间flock在spawn前获得，Node继承fd3，父端退出仍由子端持锁直到真实结束。Windows尚未实现，失败关闭；当前是开发隔离消费者锁，不是生产迁移或整个应用单例。check-sidecar现在运行全部原生测试以覆盖锁。真实GUI崩溃与业务接线未验收，见 [证据和限制](../docs/verification/2026-11-29-tauri-t1-isolation.md)。

@@ -16,3 +16,6 @@ tauri-plugin-global-shortcut = "=2.4.1"
 
 # macOS transparent WKWebView requires macos-private-api above.
 # This isolated probe is NOT an App Store distribution build.
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "=0.2.191"

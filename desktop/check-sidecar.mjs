@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const manifest = fileURLToPath(new URL('./src-tauri/Cargo.toml', import.meta.url));
-const result = spawnSync('cargo', ['test', '--manifest-path', manifest, 'sidecar::tests'], {
+const result = spawnSync('cargo', ['test', '--manifest-path', manifest], {
   env: { ...process.env, MOSS_T1_NODE: process.execPath },
   encoding: 'utf8', timeout: 180_000, maxBuffer: 1024 * 1024,
 });
