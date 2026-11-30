@@ -32,6 +32,8 @@ mod platform {
             if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 { return Err("isolated consumer already owned or lock unavailable".into()); }
             Ok(Self { file, _directory: directory, root: base.join(name.to_str().unwrap()) })
         }
+        #[cfg(test)]
+        pub fn test_fd(&self) -> i32 { self.file.as_raw_fd() }
         pub fn attach(&self, command: &mut Command) {
             let fd = self.file.as_raw_fd();
             // Share the SAME open-file description with the child. Never LOCK_UN:
@@ -87,6 +89,93 @@ pub mod tests {
             if let Some(status) = child.try_wait().unwrap() { assert!(status.success()); break; }
             if Instant::now() >= deadline { let _ = child.kill(); let _ = child.wait(); panic!("lock contender timeout"); }
             thread::sleep(Duration::from_millis(10));
+        }
+    }
+    /// Deterministically hold a non-consumer in the same fork-before-exec window
+    /// used by Command::pre_exec. Child callback performs only libc syscalls.
+    pub struct HeldFork {
+        release: std::os::unix::net::UnixStream,
+        worker: Option<std::thread::JoinHandle<()>>,
+    }
+    impl HeldFork {
+        pub fn start(lease: &Lease) -> Self {
+            use std::{io::Read, os::{fd::AsRawFd, unix::{net::UnixStream, process::CommandExt}}, process::{Command, Stdio}, time::Duration};
+            let (mut ready, child_ready) = UnixStream::pair().unwrap();
+            let (release, child_release) = UnixStream::pair().unwrap();
+            ready.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+            let lock_fd = lease.test_fd();
+            let worker = std::thread::spawn(move || {
+                let mut command = Command::new("/usr/bin/true");
+                command.env_clear().stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+                let ready_fd = child_ready.as_raw_fd(); let release_fd = child_release.as_raw_fd();
+                unsafe { command.pre_exec(move || {
+                    // Prove this exact lock descriptor was CLOEXEC, yet survived fork.
+                    let flags = libc::fcntl(lock_fd, libc::F_GETFD);
+                    if flags < 0 || flags & libc::FD_CLOEXEC == 0 { libc::_exit(70); }
+                    let byte: u8 = 1;
+                    if libc::write(ready_fd, (&byte as *const u8).cast(), 1) != 1 { libc::_exit(71); }
+                    let mut fd = libc::pollfd { fd: release_fd, events: libc::POLLIN, revents: 0 };
+                    if libc::poll(&mut fd, 1, 5000) != 1 { libc::_exit(72); }
+                    let mut byte: u8 = 0;
+                    if libc::read(release_fd, (&mut byte as *mut u8).cast(), 1) != 1 || byte != 1 { libc::_exit(73); }
+                    Ok(())
+                }); }
+                let mut child = command.spawn().expect("held fork spawn failed");
+                assert!(child.wait().unwrap().success());
+            });
+            let held = Self { release, worker: Some(worker) };
+            let mut marker = [0]; ready.read_exact(&mut marker).expect("held fork readiness timeout");
+            assert_eq!(marker, [1]); held
+        }
+        pub fn finish(mut self) {
+            use std::io::Write;
+            self.release.write_all(&[1]).unwrap();
+            self.worker.take().unwrap().join().unwrap();
+        }
+    }
+    impl Drop for HeldFork {
+        fn drop(&mut self) {
+            if let Some(worker) = self.worker.take() {
+                use std::io::Write;
+                let _ = self.release.write_all(&[1]);
+                let _ = worker.join();
+            }
+        }
+    }
+    fn cloexec_does_not_release_lock_held_by_unrelated_pre_exec_child() {
+        let area = Area::new(); let lease = Lease::acquire(&area.0).unwrap();
+        let held = HeldFork::start(&lease);
+        drop(lease);
+        assert!(Lease::acquire(&area.0).is_err());
+        contender(&area.0, false);
+        held.finish();
+        assert!(Lease::acquire(&area.0).is_ok());
+        contender(&area.0, true);
+    }
+    #[test] fn inherited_descriptor_fixture_process() {
+        match std::env::var("MOSS_T1_FORK_FIXTURE").as_deref() {
+            Ok("lock") => cloexec_does_not_release_lock_held_by_unrelated_pre_exec_child(),
+            Ok("pipe-and-lock") => crate::sidecar::tests::reaped_session_cannot_reacquire_while_unrelated_child_is_pre_exec(),
+            Err(_) => {},
+            _ => panic!("unknown fixture"),
+        }
+    }
+    #[test] fn unrelated_pre_exec_inheritance_is_reproduced_in_isolated_processes() {
+        use std::{process::{Command, Stdio}, time::{Duration, Instant}, thread};
+        for fixture in ["lock", "pipe-and-lock"] {
+            // Deliberate pre-exec pause lives in a fresh process, not among
+            // the original parallel regression tests' descriptors.
+            let mut child = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "isolation::tests::inherited_descriptor_fixture_process"])
+                .env_clear().env("MOSS_T1_FORK_FIXTURE", fixture)
+                .env("MOSS_T1_NODE", std::env::var_os("MOSS_T1_NODE").expect("explicit runtime required"))
+                .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+            let deadline = Instant::now() + Duration::from_secs(10);
+            loop {
+                if let Some(status) = child.try_wait().unwrap() { assert!(status.success(), "inheritance fixture {fixture} failed: {status}"); break; }
+                if Instant::now() >= deadline { let _ = child.kill(); let _ = child.wait(); panic!("inheritance fixture {fixture} timeout"); }
+                thread::sleep(Duration::from_millis(10));
+            }
         }
     }
     #[test] fn real_lock_contends_and_releases_without_deleting_inode() {

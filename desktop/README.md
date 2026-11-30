@@ -376,3 +376,7 @@ macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox
 ### 存活Node整壳退出检查（SC-20261130-004）
 
 `node desktop/check-sidecar-webview.mjs --exit`在临时隔离目录完成start/service/ping后，不点停止，而激活原退出按钮，由实际RunEvent::Exit确认graceful并释放锁。Rust另有独立父进程SIGKILL/kqueue退出通知/重新争锁测试；不是整GUI SIGKILL或在途业务drain验收。并发锁重取曾两轮失败后重跑通过，根因未定位，详见 [证据和阻碍](../docs/verification/2026-11-30-tauri-t1-exit.md)。
+
+### fork/exec窗口诊断（SC-20261130-005）
+
+Rust新增独立夹具重现无关pre_exec子进程继承锁和stdin写端：CLOEXEC不等于fork时关闭，可能使Node停止走强制路径且回收后锁仍占用。本批未修复生产实现，不更改原并发或超时。详见 [可重复机制与阻碍](../docs/verification/2026-11-30-tauri-t1-fork-window.md)。

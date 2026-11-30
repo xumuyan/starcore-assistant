@@ -61,3 +61,14 @@ test('native build embeds the fixed service entry rather than resolving runtime 
   assert.match(entry, /SERVICE_OK/);
   assert.doesNotMatch(entry, /JSON\.stringify|assistant-host|process\.argv|fetch\(/);
 });
+
+test('fork-window diagnostic isolates deliberate pause and does not weaken production locking', () => {
+  const isolation = read('desktop/src-tauri/src/isolation.rs');
+  const fixture = isolation.slice(isolation.indexOf('pub struct HeldFork'));
+  for (const term of ['libc::F_GETFD', 'libc::FD_CLOEXEC', 'libc::poll', 'held.finish()', 'MOSS_T1_FORK_FIXTURE', 'inherited_descriptor_fixture_process', 'Duration::from_secs(10)']) assert.ok(fixture.includes(term));
+  const sidecar = read('desktop/src-tauri/src/sidecar.rs');
+  const diagnosis = sidecar.slice(sidecar.indexOf('pub fn reaped_session_cannot_reacquire'), sidecar.indexOf('#[test] fn separate_bridges_contend'));
+  for (const term of ['session.service_check()', 'StopOutcome::Forced', 'Some(libc::SIGKILL)', 'drop(session)', 'Lease::acquire(&area.0).is_err()', 'contender(&area.0, false)', 'held.finish()', 'bridge.start(', 'StopOutcome::Graceful', 'contender(&area.0, true)']) assert.ok(diagnosis.includes(term));
+  assert.doesNotMatch(isolation.split('#[cfg(all(test,')[0], /LOCK_UN\)|remove_file|thread::sleep|handoff_to_child/);
+  assert.doesNotMatch(read('desktop/check-sidecar.mjs'), /test-threads|retry/);
+});

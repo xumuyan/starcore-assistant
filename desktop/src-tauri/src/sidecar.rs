@@ -167,7 +167,7 @@ pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
 }
 
 #[cfg(all(test, target_os = "macos"))]
-mod tests {
+pub mod tests {
     use super::*;
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
     #[test] fn child_keeps_lock_after_parent_handle_loss_until_actual_exit() {
@@ -185,6 +185,26 @@ mod tests {
         assert!(crate::isolation::Lease::acquire(&area.0).is_ok());
         crate::isolation::tests::contender(&area.0, true);
         assert_eq!(std::fs::read_dir(root).unwrap().count(), 1);
+    }
+    pub fn reaped_session_cannot_reacquire_while_unrelated_child_is_pre_exec() {
+        let area = crate::isolation::tests::Area::new();
+        let lease = crate::isolation::Lease::acquire(&area.0).unwrap();
+        let mut session = Session::launch_with_lease(node(), SCRIPT, Some(lease)).unwrap();
+        session.service_check().unwrap();
+        let held = crate::isolation::tests::HeldFork::start(session._lease.as_ref().unwrap());
+        // Unrelated fork also inherited the stdin writer, delaying EOF.
+        assert_eq!(session.stop().unwrap(), StopOutcome::Forced);
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(session.child.try_wait().unwrap().unwrap().signal(), Some(libc::SIGKILL));
+        drop(session);
+        assert!(crate::isolation::Lease::acquire(&area.0).is_err());
+        crate::isolation::tests::contender(&area.0, false);
+        held.finish();
+        let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap();
+        bridge.service_check().unwrap();
+        assert_eq!(bridge.shutdown().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+        crate::isolation::tests::contender(&area.0, true);
     }
     #[test] fn separate_bridges_contend_and_failed_spawn_releases_lock() {
         let area = crate::isolation::tests::Area::new();

@@ -1718,3 +1718,13 @@
 - 验证结果：Rust38/38、Tauri debug构建、实际WebView三步/ARMED/ACTIVE_EXIT PASS；最终相关83/83、完整npm test 993/993通过（零失败/取消/跳过）；最终Rust38/38、Tauri debug构建、新退出WebView与原两轮WebView均PASS、原T0九点PASS、build:mac:check及git diff --check通过。未安装。
 - 遗留问题：T1未验收；并发锁重取偶发失败未定位；整GUI SIGKILL、在途网络/语音drain、自然睡眠/物理输入/Windows/分发/迁移待验。当前Node退出时无在途业务；孤儿退出由内核通知确认，不声称测试wait回收孤儿。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261130-004] verify live sidecar exit and killed owner recovery`。
+
+## SC-20261130-005 fork/exec描述符继承诊断
+
+- 北京时间：2026-11-30 13:27:35 +08:00（记录时刻）。
+- 修改或新增：仅cfg(test)的锁fd观察、独立受控pre_exec夹具与真实Node反例，证明无关fork继承锁及stdin写端；证据/计划/README/测试同步，生产spawn/锁/停止不变。
+- 遇到的难题：10轮原并发Rust4轮停止后重取锁失败、6轮38/38通过。早期环境命令HOME/PATH同条export导致20次cargo未执行（127），不计测试。最初Node反例误期望Graceful而实际Forced；中间编辑脚本误用Python语法导致SyntaxError，未落盘。曾草拟spawn后关闭父锁句柄方案，未编译/未验证且不足以覆盖先前fork/管道继承，已撤回，不作修复交付。
+- 处理方式：子回调仅libc调用，先确认FD_CLOEXEC仍存在后有界等待；用独立夹具避免刻意暂停污染原并发，观察真实SIGKILL、释放后再启动与正常关闭。未加解锁/删除/重试、未调整原断言/超时/并发。机制可复现，不唯一归责历史失败。
+- 验证结果：专项机制通过；诊断后三轮完整Rust40/40、40/40、39/40（旧separate_bridges失败），未修复状态保留。最终Rust40/40、相关78/78、完整npm test 995/995（零失败/取消/跳过）、build:mac:check及git diff --check通过；单轮通过不撤回偶发失败。未安装。
+- 遗留问题：并发fork继承导致的锁/EOF风险仍阻碍T1业务接入，整GUI SIGKILL/在途drain/Windows/分发/迁移未验收。下一步评估原子spawn及明确fd映射，不用单次全绿冒充稳定。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261130-005] reproduce fork-window lease and pipe inheritance`。
