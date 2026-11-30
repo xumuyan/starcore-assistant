@@ -48,3 +48,25 @@ test('self-check is explicit settings-only and uses native private temp data rat
   assert.match(read('desktop/frontend/probe.jsx'), /view === 'settings' && params.get\('sidecarCheck'\) === '1'/);
   for (const path of ['desktop/src-tauri/build.rs', 'desktop/src-tauri/permissions/sidecar.toml', 'desktop/src-tauri/src/main.rs']) assert.ok(read(path).includes('sidecar_check_finish'));
 });
+
+test('active exit clicks quit without calling stop or replacing the production quit path', async () => {
+  const h = dom(); const calls = [];
+  const select = h.document.querySelector;
+  h.document.querySelector = selector => selector === '[data-probe-quit]' ? { disabled: false, click: () => calls.push('quit') } : select(selector);
+  await runSidecarSelfCheck(h.document, async (name, args) => calls.push([name, args]), async () => {}, true);
+  assert.deepEqual(h.calls, ['sidecar_start', 'sidecar_service_check', 'sidecar_ping']);
+  assert.deepEqual(calls, [['sidecar_check_finish', { passed: true }], 'quit']);
+  assert.match(read('desktop/frontend/probe.jsx'), /data-probe-quit[^\n]*command\('probe_quit'\)/);
+  assert.match(read('desktop/src-tauri/src/main.rs'), /RunEvent::Exit\)[\s\S]*Bridge>\(\)\.shutdown\(\);[\s\S]*observe_exit\(&result\)/);
+});
+test('active exit runner requires native shutdown PASS not merely arming or normal WebView success', () => {
+  const stdout = ['T1_WEBVIEW_STEP start', 'T1_WEBVIEW_STEP service', 'T1_WEBVIEW_STEP ping', 'T1_ACTIVE_EXIT ARMED', 'T1_ACTIVE_EXIT PASS'].join('\n');
+  assert.equal(verifySidecarWebview({ status: 0, stdout }, true).length, 5);
+  for (const text of [stdout.replace('\nT1_ACTIVE_EXIT PASS', ''), stdout.replace('PASS', 'FAIL'), stdout + '\nT1_ACTIVE_EXIT PASS']) assert.throws(() => verifySidecarWebview({ status: 0, stdout: text }, true));
+  assert.throws(() => verifySidecarWebview({ status: 0, stdout, signal: 'SIGKILL' }, true));
+});
+test('parent kill test observes real kernel exit and separate lock contender without killing grandchild by PID', () => {
+  const rust = read('desktop/src-tauri/src/sidecar.rs');
+  for (const term of ['owner_process_helper', 'owner.0.kill()', 'libc::SIGKILL', 'libc::EVFILT_PROC', 'libc::NOTE_EXIT', 'contender(&area.0, false)', 'contender(&area.0, true)', 'fresh.service_check()']) assert.ok(rust.includes(term));
+  assert.doesNotMatch(rust, /libc::kill\(child_pid/);
+});

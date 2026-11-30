@@ -40,7 +40,9 @@ T1服务适配检查点（SC-20261130-001）：新增显式服务适配层，创
 
 T1固定服务检查点（SC-20261130-002）：固定服务模块已嵌入受管Node，settings显式本地服务检查可经Rust接通真实服务并返回空历史/外部能力关闭/数据库已关闭的定长回执；序号、失败退出、真实子进程回收与锁释放已有测试。T1已启动、未验收，尚未开放任意聊天或配置。下一批做新增按钮WKWebView端到端受控验收，并区分优雅关闭/强制退休，再推进请求身份/取消/事件ACK；本批未安装，旧产品不变。见 [本地服务IPC证据](docs/verification/2026-11-30-tauri-t1-service-ipc.md)。
 
-当前下一步（SC-20261130-003）：实际WKWebView内部按钮→Rust→Node→隔离服务两轮start/service/ping/stop已通过受控自检，原生确认进度/实际进程回收与锁释放；stop明确区分graceful/forced/exited/not-running。T1已启动、未验收，自检不等于物理点击/视觉/真实业务验收，本批未安装。下一批优先验证带活动服务整壳退出/失联回收，再推进显式配置与请求身份/取消/事件ACK。见 [WebView证据](docs/verification/2026-11-30-tauri-t1-webview.md)。
+T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→Node→隔离服务两轮start/service/ping/stop已通过受控自检，原生确认进度/实际进程回收与锁释放；stop明确区分graceful/forced/exited/not-running。T1已启动、未验收，自检不等于物理点击/视觉/真实业务验收，本批未安装。下一批优先验证带活动服务整壳退出/失联回收，再推进显式配置与请求身份/取消/事件ACK。见 [WebView证据](docs/verification/2026-11-30-tauri-t1-webview.md)。
+
+当前下一步（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
 ## 当前目标与边界
 

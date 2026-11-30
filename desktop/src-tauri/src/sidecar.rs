@@ -96,7 +96,7 @@ pub struct Bridge(Mutex<Option<Session>>, AtomicBool);
 #[serde(rename_all = "camelCase")]
 pub struct Status { pub phase: &'static str, pub(crate) production_services: bool, pub stop_outcome: Option<StopOutcome> }
 impl Bridge {
-    pub fn shutdown(&self) { self.1.store(true, Ordering::SeqCst); let _ = self.stop(); }
+    pub fn shutdown(&self) -> Result<Status, String> { self.1.store(true, Ordering::SeqCst); self.stop() }
     pub fn stop(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let outcome = if let Some(session) = guard.as_mut() { session.stop()? } else { StopOutcome::NotRunning };
@@ -236,6 +236,61 @@ mod tests {
         }
         assert_eq!(Bridge::default().stop().unwrap().stop_outcome, Some(StopOutcome::NotRunning));
     }
+    // Separate Rust owner process: SIGKILL cannot run Bridge/Session destructors.
+    #[test] fn owner_process_helper() {
+        let Some(base) = std::env::var_os("MOSS_T1_OWNER_BASE") else { return; };
+        let bridge = Bridge::default();
+        bridge.start(node(), PathBuf::from(base)).unwrap();
+        bridge.service_check().unwrap();
+        let pid = bridge.0.lock().unwrap().as_ref().unwrap().child.id();
+        println!("OWNER_CHILD {pid}"); std::io::stdout().flush().unwrap();
+        std::thread::sleep(Duration::from_secs(15)); // bounded fallback if test owner disappears
+        bridge.shutdown().unwrap();
+    }
+    #[test] fn killed_owner_closes_pipe_orphan_exits_and_releases_lease() {
+        use std::os::fd::{FromRawFd, AsRawFd};
+        struct Owner(Child);
+        impl Drop for Owner { fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); } }
+        let area = crate::isolation::tests::Area::new();
+        let mut owner = Owner(Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "sidecar::tests::owner_process_helper", "--nocapture"])
+            .env_clear().env("MOSS_T1_OWNER_BASE", &area.0).env("MOSS_T1_NODE", node())
+            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap());
+        let output = owner.0.stdout.take().unwrap();
+        let (tx, rx) = mpsc::sync_channel(1);
+        let reader = thread::spawn(move || {
+            let mut reader = BufReader::new(output);
+            for _ in 0..8 {
+                let mut line = String::new();
+                if reader.by_ref().take(129).read_line(&mut line).unwrap_or(0) == 0 { break; }
+                if let Some(pid) = line.trim().strip_prefix("OWNER_CHILD ").and_then(|s| s.parse::<u32>().ok()) { let _ = tx.try_send(pid); break; }
+            }
+        });
+        let child_pid = rx.recv_timeout(Duration::from_secs(5)).expect("owner readiness timeout");
+        reader.join().unwrap();
+        crate::isolation::tests::contender(&area.0, false);
+        // Register kernel exit observation while the original child is alive;
+        // no polling ambiguous PID absence and no signals to a grandchild PID.
+        let fd = unsafe { libc::kqueue() }; assert!(fd >= 0);
+        let queue = unsafe { std::fs::File::from_raw_fd(fd) };
+        let change = libc::kevent { ident: child_pid as _, filter: libc::EVFILT_PROC,
+            flags: libc::EV_ADD | libc::EV_ENABLE | libc::EV_ONESHOT, fflags: libc::NOTE_EXIT, data: 0, udata: std::ptr::null_mut() };
+        assert_eq!(unsafe { libc::kevent(queue.as_raw_fd(), &change, 1, std::ptr::null_mut(), 0, std::ptr::null()) }, 0);
+        assert!(owner.0.try_wait().unwrap().is_none());
+        owner.0.kill().unwrap();
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(owner.0.wait().unwrap().signal(), Some(libc::SIGKILL));
+        let mut event: libc::kevent = unsafe { std::mem::zeroed() };
+        let timeout = libc::timespec { tv_sec: 5, tv_nsec: 0 };
+        assert_eq!(unsafe { libc::kevent(queue.as_raw_fd(), std::ptr::null(), 0, &mut event, 1, &timeout) }, 1);
+        assert_eq!({ event.ident }, child_pid as libc::uintptr_t);
+        assert_eq!(event.flags & libc::EV_ERROR, 0);
+        assert_ne!(event.fflags & libc::NOTE_EXIT, 0);
+        crate::isolation::tests::contender(&area.0, true);
+        let fresh = Bridge::default(); fresh.start(node(), area.0.clone()).unwrap();
+        fresh.service_check().unwrap();
+        assert_eq!(fresh.shutdown().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+    }
     #[test] fn caller_boundary() { assert!(authorize("settings").is_ok()); for name in ["overlay", "history", "chooser", ""] { assert!(authorize(name).is_err()); } }
     #[test] fn real_child_lifecycle_and_duplicate_start() {
         let area = crate::isolation::tests::Area::new();
@@ -248,7 +303,7 @@ mod tests {
     }
     #[test] fn shutdown_is_irreversible() {
         let area = crate::isolation::tests::Area::new();
-        let bridge = Bridge::default(); bridge.start(node(), area.0.clone()).unwrap(); bridge.shutdown();
+        let bridge = Bridge::default(); bridge.start(node(), area.0.clone()).unwrap(); bridge.shutdown().unwrap();
         assert!(bridge.start(node(), area.0.clone()).is_err()); assert!(bridge.ping().is_err());
     }
     #[test] fn crash_does_not_revive_and_is_reaped() {

@@ -328,7 +328,7 @@ fn window(
     let query = if app.state::<check::Check>().enabled {
         "&selfCheck=1"
     } else if app.state::<sidecar_check::Check>().base.is_some() && label == "settings" {
-        "&sidecarCheck=1"
+        if app.state::<sidecar_check::Check>().exit_mode { "&sidecarCheck=1&exitCheck=1" } else { "&sidecarCheck=1" }
     } else {
         ""
     };
@@ -366,6 +366,8 @@ fn main() {
     let controls = ControlMode::from_args(std::env::args());
     let self_check = std::env::args().any(|arg| arg == "--self-check");
     let sidecar_check = std::env::args().any(|arg| arg == "--sidecar-self-check");
+    let exit_check = std::env::args().any(|arg| arg == "--sidecar-exit-check");
+    if exit_check && !sidecar_check { eprintln!("exit check requires self-check"); std::process::exit(2); }
     if sidecar_check && (self_check || controls.diagnostic || controls.show_page.is_some() || std::env::args().any(|a| a == "--show-chooser")) {
         eprintln!("incompatible sidecar check mode"); std::process::exit(2);
     }
@@ -380,7 +382,7 @@ fn main() {
     tauri::Builder::default()
         .manage(controls)
         .manage(sidecar::Bridge::default())
-        .manage(sidecar_check::Check::new(sidecar_check).expect("sidecar self-check setup failed"))
+        .manage(sidecar_check::Check::with_exit(sidecar_check, exit_check).expect("sidecar self-check setup failed"))
         .manage(check::Check::new(self_check))
         .manage(Probe(Mutex::new(Snapshot::default())))
         .plugin(
@@ -566,7 +568,8 @@ fn main() {
         .expect("isolated T0 probe failed to start")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
-                app.state::<sidecar::Bridge>().shutdown();
+                let result = app.state::<sidecar::Bridge>().shutdown();
+                app.state::<sidecar_check::Check>().observe_exit(&result);
             }
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen {

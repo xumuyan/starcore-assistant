@@ -1,5 +1,5 @@
 //! Explicit debug-only WebView integration check; native-owned temporary data.
-use std::{path::PathBuf, sync::Mutex};
+use std::{path::PathBuf, sync::{Mutex, atomic::{AtomicBool, Ordering}}};
 use tauri::{Manager, WebviewWindow};
 use crate::sidecar::{Status, StopOutcome};
 const STEPS: [&str; 8] = ["start", "service", "ping", "stop", "start", "service", "ping", "stop"];
@@ -17,14 +17,25 @@ impl Progress {
         self.next += 1;
         println!("T1_WEBVIEW_STEP {command}");
     }
+    fn arm_exit(&mut self, passed: bool) -> bool {
+        if !passed || self.failed || self.finished || self.next != 3 {
+            self.failed = true; return false;
+        }
+        self.finished = true; true
+    }
     fn finish(&mut self, passed: bool) -> bool {
         let valid = passed && !self.failed && !self.finished && self.next == STEPS.len();
         self.finished = true; valid
     }
 }
-pub struct Check { pub base: Option<PathBuf>, progress: Mutex<Progress> }
+pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress> }
 impl Check {
+    #[cfg(test)]
     pub fn new(enabled: bool) -> Result<Self, String> {
+        Self::with_exit(enabled, false)
+    }
+    pub fn with_exit(enabled: bool, exit_mode: bool) -> Result<Self, String> {
+        if exit_mode && !enabled { return Err("exit check requires explicit self-check".into()); }
         let base = if enabled {
             if !cfg!(debug_assertions) || !cfg!(target_os = "macos") { return Err("debug macOS check required".into()); }
             // Exclusive creation: never delete or reuse a pre-existing path.
@@ -35,7 +46,17 @@ impl Check {
             builder.create(&base).map_err(|_| "temporary check directory failed")?;
             Some(base.canonicalize().map_err(|_| "temporary root unavailable")?)
         } else { None };
-        Ok(Self { base, progress: Mutex::new(Progress::default()) })
+        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()) })
+    }
+    pub fn observe_exit(&self, result: &Result<Status, String>) {
+        if !self.exit_mode { return; }
+        let passed = self.armed.swap(false, Ordering::SeqCst)
+            && self.progress.lock().is_ok_and(|p| p.finished && !p.failed && p.next == 3)
+            && result.as_ref().is_ok_and(|s| s.stop_outcome == Some(StopOutcome::Graceful));
+        let cleaned = self.base.as_ref().is_some_and(|base| {
+            crate::isolation::Lease::acquire(base).is_ok() && std::fs::remove_dir_all(base).is_ok()
+        });
+        println!("T1_ACTIVE_EXIT {}", if passed && cleaned { "PASS" } else { "FAIL" });
     }
     pub fn record(&self, command: &str, status: Option<&Status>) {
         if self.base.is_some() {
@@ -48,8 +69,15 @@ pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool) -> Result<(), S
     let check = caller.state::<Check>();
     let base = check.base.as_ref().ok_or("self-check disabled")?;
     if caller.label() != "settings" { return Err("settings window required".into()); }
+    if check.exit_mode {
+        let mut progress = check.progress.lock().map_err(|_| "check unavailable")?;
+        if !progress.arm_exit(passed) { return Err("exit check not ready".into()); }
+        check.armed.store(true, Ordering::SeqCst);
+        println!("T1_ACTIVE_EXIT ARMED");
+        return Ok(());
+    }
     let passed = check.progress.lock().map_err(|_| "check unavailable")?.finish(passed);
-    caller.state::<crate::sidecar::Bridge>().shutdown();
+    let _ = caller.state::<crate::sidecar::Bridge>().shutdown();
     // A second open must acquire the lease after the actual child has been reaped.
     let released = crate::isolation::Lease::acquire(base).is_ok();
     let cleaned = released && std::fs::remove_dir_all(base).is_ok();
@@ -75,6 +103,19 @@ mod tests {
             }
             assert_eq!(p.finish(true), outcome == StopOutcome::Graceful);
             assert!(!p.finish(true));
+        }
+    }
+    #[test] fn exit_can_only_arm_after_live_sequence_once() {
+        assert!(Check::with_exit(false, true).is_err());
+        for count in 0..=4 {
+            let mut progress = Progress::default();
+            progress.next = count;
+            assert_eq!(progress.arm_exit(true), count == 3);
+            assert!(!progress.arm_exit(true));
+        }
+        for failed in [false, true] {
+            let mut progress = Progress { next: 3, failed, finished: false };
+            assert!(!progress.arm_exit(false));
         }
     }
     #[test] fn out_of_order_and_failed_results_are_terminal() {

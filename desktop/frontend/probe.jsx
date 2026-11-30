@@ -24,7 +24,7 @@ function Probe() {
   }
   useEffect(() => {
     if (view === 'settings' && params.get('sidecarCheck') === '1') {
-      runSidecarSelfCheck(document, invoke).catch(() => invoke('sidecar_check_finish', { passed: false }).catch(() => {}));
+      runSidecarSelfCheck(document, invoke, undefined, params.get('exitCheck') === '1').catch(() => invoke('sidecar_check_finish', { passed: false }).catch(() => {}));
     }
   }, []);
   useEffect(() => {
@@ -76,7 +76,7 @@ function Probe() {
       <Input label="键盘输入验证" placeholder="仅当前页面，不保存" className="probe-input" />
     </>}
     {error && <p role="alert">{error}</p>}
-    <Button variant="outline" size="sm" onClick={() => command('probe_quit')}>退出验证壳</Button>
+    <Button data-probe-quit variant="outline" size="sm" onClick={() => command('probe_quit')}>退出验证壳</Button>
   </BeamPanel></main>;
 }
 createRoot(document.getElementById('root')).render(<Probe />);

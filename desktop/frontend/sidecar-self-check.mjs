@@ -1,5 +1,5 @@
 // Click only our own fixed controls. Not OS input or a physical usability test.
-export async function runSidecarSelfCheck(document, invoke, pause = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+export async function runSidecarSelfCheck(document, invoke, pause = ms => new Promise(resolve => setTimeout(resolve, ms)), exitCheck = false) {
   async function click(command, phase, outcome = '') {
     const button = document.querySelector(`[data-sidecar-command="${command}"]`);
     const status = document.querySelector('[data-sidecar-status]');
@@ -15,11 +15,16 @@ export async function runSidecarSelfCheck(document, invoke, pause = ms => new Pr
     }
     throw new Error('control result timeout');
   }
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (exitCheck ? 1 : 2); i++) {
     await click('sidecar_start', 'ready');
     await click('sidecar_service_check', 'service-checked');
     await click('sidecar_ping', 'ready');
-    await click('sidecar_stop', 'stopped', 'graceful');
+    if (!exitCheck) await click('sidecar_stop', 'stopped', 'graceful');
   }
   await invoke('sidecar_check_finish', { passed: true });
+  if (exitCheck) {
+    const quit = document.querySelector('[data-probe-quit]');
+    if (!quit || quit.disabled) throw new Error('quit control unavailable');
+    quit.click();
+  }
 }

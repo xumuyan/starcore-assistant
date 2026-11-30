@@ -1708,3 +1708,13 @@
 - 验证结果：Rust35/35、相关16/16、Tauri debug构建、真实WKWebView两轮八步T1_WEBVIEW_CHECK PASS（直接运行及runner复跑）、原九点T0_SELF_CHECK PASS、build:mac:check通过。最终含文档相关79/79、完整npm test 989/989通过，零失败/取消/跳过；git diff --check通过；未安装。
 - 遗留问题：T1未验收；实际物理点击/视觉/键盘、forced在WebView人为卡死验收、带活动任务整壳退出/父进程SIGKILL、网络语音/Windows/运行时分发/迁移仍待补。超时可能遗留本次临时目录，不扫除其他目录；graceful仅当前固定子进程EOF后成功退出证据。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261130-003] verify sidecar WebView controls and stop outcomes`。
+
+## SC-20261130-004 存活Node退出与父进程失联
+
+- 北京时间：2026-11-30 12:04:25 +08:00（记录时刻）。
+- 修改或新增：显式exit自检在实际WebView三步后激活原退出按钮，真正Exit回调返回停止结果并核对正常回收/取锁/清理；独立Rust父进程SIGKILL后使用macOS kqueue观察Node退出、独立争锁及新Bridge再次启动；补测试/证据/计划/README。
+- 遇到的难题：旧自检先点stop，无法证明带存活子进程整壳退出；杀父后孤儿不能由原测试直接wait。新增内核事件断言类型推导失败，随后两轮并发旧锁重取断言失败（real_lock/separate_bridges、real_child_lifecycle）。
+- 处理方式：shutdown返回结果而不提前停止；只杀自己spawn的父Child，先注册NOTE_EXIT后观察Node退出再争锁。修正明确类型；未修改原断言/时限/并发，后续37/37及新增边界后38/38通过；并发失败原因未确认，列为下一批优先阻碍，不以重跑通过冒充修复。
+- 验证结果：Rust38/38、Tauri debug构建、实际WebView三步/ARMED/ACTIVE_EXIT PASS；最终相关83/83、完整npm test 993/993通过（零失败/取消/跳过）；最终Rust38/38、Tauri debug构建、新退出WebView与原两轮WebView均PASS、原T0九点PASS、build:mac:check及git diff --check通过。未安装。
+- 遗留问题：T1未验收；并发锁重取偶发失败未定位；整GUI SIGKILL、在途网络/语音drain、自然睡眠/物理输入/Windows/分发/迁移待验。当前Node退出时无在途业务；孤儿退出由内核通知确认，不声称测试wait回收孤儿。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261130-004] verify live sidecar exit and killed owner recovery`。
