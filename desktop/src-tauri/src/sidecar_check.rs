@@ -1,0 +1,83 @@
+//! Explicit debug-only WebView integration check; native-owned temporary data.
+use std::{path::PathBuf, sync::Mutex};
+use tauri::{Manager, WebviewWindow};
+use crate::sidecar::{Status, StopOutcome};
+const STEPS: [&str; 8] = ["start", "service", "ping", "stop", "start", "service", "ping", "stop"];
+#[derive(Default)]
+struct Progress { next: usize, failed: bool, finished: bool }
+impl Progress {
+    fn record(&mut self, command: &str, status: Option<&Status>) {
+        let valid = status.is_some_and(|s| match command {
+            "start" | "ping" => s.phase == "ready" && s.stop_outcome.is_none(),
+            "service" => s.phase == "service-checked" && s.stop_outcome.is_none(),
+            "stop" => s.phase == "stopped" && s.stop_outcome == Some(StopOutcome::Graceful),
+            _ => false,
+        });
+        if self.finished || STEPS.get(self.next) != Some(&command) || !valid { self.failed = true; return; }
+        self.next += 1;
+        println!("T1_WEBVIEW_STEP {command}");
+    }
+    fn finish(&mut self, passed: bool) -> bool {
+        let valid = passed && !self.failed && !self.finished && self.next == STEPS.len();
+        self.finished = true; valid
+    }
+}
+pub struct Check { pub base: Option<PathBuf>, progress: Mutex<Progress> }
+impl Check {
+    pub fn new(enabled: bool) -> Result<Self, String> {
+        let base = if enabled {
+            if !cfg!(debug_assertions) || !cfg!(target_os = "macos") { return Err("debug macOS check required".into()); }
+            // Exclusive creation: never delete or reuse a pre-existing path.
+            let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_| "clock unavailable")?.as_nanos();
+            let base = std::env::temp_dir().join(format!("moss-t1-webview-{}-{stamp}", std::process::id()));
+            let mut builder = std::fs::DirBuilder::new();
+            #[cfg(unix)] { use std::os::unix::fs::DirBuilderExt; builder.mode(0o700); }
+            builder.create(&base).map_err(|_| "temporary check directory failed")?;
+            Some(base.canonicalize().map_err(|_| "temporary root unavailable")?)
+        } else { None };
+        Ok(Self { base, progress: Mutex::new(Progress::default()) })
+    }
+    pub fn record(&self, command: &str, status: Option<&Status>) {
+        if self.base.is_some() {
+            if let Ok(mut progress) = self.progress.lock() { progress.record(command, status); }
+        }
+    }
+}
+#[tauri::command]
+pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool) -> Result<(), String> {
+    let check = caller.state::<Check>();
+    let base = check.base.as_ref().ok_or("self-check disabled")?;
+    if caller.label() != "settings" { return Err("settings window required".into()); }
+    let passed = check.progress.lock().map_err(|_| "check unavailable")?.finish(passed);
+    caller.state::<crate::sidecar::Bridge>().shutdown();
+    // A second open must acquire the lease after the actual child has been reaped.
+    let released = crate::isolation::Lease::acquire(base).is_ok();
+    let cleaned = released && std::fs::remove_dir_all(base).is_ok();
+    let passed = passed && cleaned;
+    println!("T1_WEBVIEW_CHECK {}", if passed { "PASS" } else { "FAIL" });
+    caller.app_handle().exit(if passed { 0 } else { 1 });
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn check_is_inert_by_default_and_cannot_finish_empty_or_twice() {
+        assert!(Check::new(false).unwrap().base.is_none());
+        let mut p = Progress::default(); assert!(!p.finish(true)); assert!(!p.finish(true));
+    }
+    #[test] fn full_sequence_requires_graceful_stops_and_cannot_repeat_finish() {
+        for outcome in [StopOutcome::Graceful, StopOutcome::Forced, StopOutcome::Exited] {
+            let mut p = Progress::default();
+            for step in STEPS {
+                let status = Status { phase: match step { "service" => "service-checked", "stop" => "stopped", _ => "ready" }, production_services: false,
+                    stop_outcome: if step == "stop" { Some(outcome) } else { None } };
+                p.record(step, Some(&status));
+            }
+            assert_eq!(p.finish(true), outcome == StopOutcome::Graceful);
+            assert!(!p.finish(true));
+        }
+    }
+    #[test] fn out_of_order_and_failed_results_are_terminal() {
+        let mut p = Progress::default(); p.record("stop", None); assert!(p.failed); assert!(!p.finish(true));
+    }
+}

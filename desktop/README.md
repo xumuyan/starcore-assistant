@@ -368,3 +368,7 @@ macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox
 ### T1固定本地服务检查（SC-20261130-002）
 
 后续接线已将适配器经`build-sidecar.mjs`打包并由Cargo嵌入。先显式启用T1通信，再点“检查本地服务”，仅创建新会话、确认空历史并关闭数据库；不接收聊天正文或路径，不启用网络/音频/Codex。回执与进程退出分离，超时仍强制回收；未安装与未完成新增按钮WebView验收。旧`bootstrap.cjs`仅保留为纯传输测试fixture。见 [证据](../docs/verification/2026-11-30-tauri-t1-service-ipc.md)。
+
+### T1 WebView检查与停止结果（SC-20261130-003）
+
+构建后运行`node desktop/check-sidecar-webview.mjs`：仅debug macOS显式模式，由原生新建临时根目录，实际页面按钮程序化激活两轮start/service/ping/stop，核对页面结果与原生进度并验证释放锁后清理本次目录。非OS输入、非视觉验收；普通启动不自动运行。停止结果区分正常/强制/提前或异常退出/未运行，不能把forced当drain。详见 [验证证据及缺口](../docs/verification/2026-11-30-tauri-t1-webview.md)。

@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { ConversationEffect, DictationEffect } from './effects.jsx';
 import { Button, Input, Switch } from './beui.jsx';
+import { runSidecarSelfCheck } from './sidecar-self-check.mjs';
 import { SidecarControls } from './sidecar-controls.jsx';
 import { BeamPanel } from './beam-panel.jsx';
 import { runSelfCheck, renderedDemo } from './self-check.mjs';
@@ -21,6 +22,11 @@ function Probe() {
     try { await invoke(name, args); setError(''); }
     catch { setError('验证动作失败（可能热键冲突）；未修改用户配置'); }
   }
+  useEffect(() => {
+    if (view === 'settings' && params.get('sidecarCheck') === '1') {
+      runSidecarSelfCheck(document, invoke).catch(() => invoke('sidecar_check_finish', { passed: false }).catch(() => {}));
+    }
+  }, []);
   useEffect(() => {
     let disposed = false;
     const subscription = listen('probe-state', event => { if (!disposed) setState(event.payload); });

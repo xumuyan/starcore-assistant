@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod check;
 mod sidecar;
+mod sidecar_check;
 mod isolation;
 mod model;
 mod placement;
@@ -326,6 +327,8 @@ fn window(
     let diagnostic = app.state::<ControlMode>().diagnostic;
     let query = if app.state::<check::Check>().enabled {
         "&selfCheck=1"
+    } else if app.state::<sidecar_check::Check>().base.is_some() && label == "settings" {
+        "&sidecarCheck=1"
     } else {
         ""
     };
@@ -362,6 +365,10 @@ fn window(
 fn main() {
     let controls = ControlMode::from_args(std::env::args());
     let self_check = std::env::args().any(|arg| arg == "--self-check");
+    let sidecar_check = std::env::args().any(|arg| arg == "--sidecar-self-check");
+    if sidecar_check && (self_check || controls.diagnostic || controls.show_page.is_some() || std::env::args().any(|a| a == "--show-chooser")) {
+        eprintln!("incompatible sidecar check mode"); std::process::exit(2);
+    }
     if self_check
         && (controls.diagnostic
             || controls.show_page.is_some()
@@ -373,6 +380,7 @@ fn main() {
     tauri::Builder::default()
         .manage(controls)
         .manage(sidecar::Bridge::default())
+        .manage(sidecar_check::Check::new(sidecar_check).expect("sidecar self-check setup failed"))
         .manage(check::Check::new(self_check))
         .manage(Probe(Mutex::new(Snapshot::default())))
         .plugin(
@@ -412,6 +420,7 @@ fn main() {
             sidecar::sidecar_ping,
             sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
+            sidecar_check::sidecar_check_finish,
             check::probe_check_ready,
             check::probe_check_rendered,
             check::probe_check,
@@ -504,6 +513,13 @@ fn main() {
                             toggle_chooser_from_tray(&inner, &chooser, rect);
                         });
                     }
+                });
+            }
+            if sidecar_check {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(20));
+                    eprintln!("T1_WEBVIEW_CHECK TIMEOUT"); handle.exit(1);
                 });
             }
             if self_check {

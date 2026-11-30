@@ -1698,3 +1698,13 @@
 - 验证结果：Rust31/31、Tauri debug构建、原九点T0_SELF_CHECK PASS、build:mac:check均通过；相关Node/文档80/80、完整npm test 984/984通过，零失败/取消/跳过；git diff --check通过。九点不覆盖新增T1按钮，不作WebView验收；未安装。
 - 遗留问题：T1未验收；通用配置/正文/取消/事件ACK未开放，500ms回收不冒充真实业务优雅drain。新增按钮WebView端到端、强制退休结果区分、GUI崩溃/真实语音聊天/Windows/运行时分发/数据迁移仍待验；检查新会话不自动清理。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261130-002] wire bounded isolated service checks through Node`。
+
+## SC-20261130-003 WebView端到端检查与停止结果
+
+- 北京时间：2026-11-30 11:21:47 +08:00（记录时刻）。
+- 修改或新增：显式debug macOS WebView自检，原生独占新建临时根目录，页面实际按钮两轮启用/服务检查/PING/停止，DOM结果与原生命令进度双核对、再次取锁并清理；停止结果缓存并区分graceful/forced/exited/not-running，页面不再把强制回收当优雅关闭。测试/证据/计划/README同步。
+- 遇到的难题：原自检不覆盖T1；停止只有stopped无法区分强制路径。测试误引用serde_json导致编译失败；后续runner一次101和首轮WebView失败未保留正文，根因未定位。
+- 处理方式：不改变T0入口与时限，增加默认关闭settings限定自检，直接调用Button.click触发真实业务invoke；使用原生临时目录不接受页面路径。改为实际停止结果与进度状态机断言，不引入额外依赖；直接Cargo35/35、直接WebView及随后独立runner均通过，不冒充失败轮通过。
+- 验证结果：Rust35/35、相关16/16、Tauri debug构建、真实WKWebView两轮八步T1_WEBVIEW_CHECK PASS（直接运行及runner复跑）、原九点T0_SELF_CHECK PASS、build:mac:check通过。最终含文档相关79/79、完整npm test 989/989通过，零失败/取消/跳过；git diff --check通过；未安装。
+- 遗留问题：T1未验收；实际物理点击/视觉/键盘、forced在WebView人为卡死验收、带活动任务整壳退出/父进程SIGKILL、网络语音/Windows/运行时分发/迁移仍待补。超时可能遗留本次临时目录，不扫除其他目录；graceful仅当前固定子进程EOF后成功退出证据。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261130-003] verify sidecar WebView controls and stop outcomes`。

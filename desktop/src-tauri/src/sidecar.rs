@@ -12,6 +12,7 @@ struct Session {
     reader: Option<thread::JoinHandle<()>>,
     seq: u64,
     _lease: Option<crate::isolation::Lease>,
+    stopped: Option<StopOutcome>,
 }
 impl Session {
     #[cfg(test)]
@@ -43,7 +44,7 @@ impl Session {
                 if tx.try_send(line).is_err() { break; }
             }
         });
-        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0, _lease: lease };
+        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0, _lease: lease, stopped: None };
         session.expect("MOSS_SIDECAR/1 READY\n")?;
         Ok(session)
     }
@@ -62,34 +63,45 @@ impl Session {
         writeln!(self.input.as_mut().ok_or("sidecar closed")?, "SERVICE_CHECK {}", self.seq).map_err(|_| "sidecar write failed")?;
         self.expect(&format!("SERVICE_OK {} CLOSED EMPTY OFF\n", self.seq))
     }
-    fn stop(&mut self) -> Result<(), String> {
+    fn stop(&mut self) -> Result<StopOutcome, String> {
+        if let Some(outcome) = self.stopped { return Ok(outcome); }
+        let already_exited = self.child.try_wait().map_err(|_| "sidecar status unavailable")?.is_some();
+        let mut forced = false;
         self.input.take(); // EOF is graceful shutdown; wait for actual process exit.
         let until = Instant::now() + Duration::from_millis(500);
         let status = loop {
             match self.child.try_wait() {
                 Ok(Some(status)) => break Ok(status),
                 Ok(None) if Instant::now() < until => thread::sleep(Duration::from_millis(10)),
-                _ => { let _ = self.child.kill(); break self.child.wait(); }
+                _ => { forced = true; let _ = self.child.kill(); break self.child.wait(); }
             }
         };
         // The fixed bootstrap creates no descendants holding stdout open.
         if let Some(reader) = self.reader.take() { let _ = reader.join(); }
-        status.map(|_| ()).map_err(|_| "sidecar reap failed".into())
+        let status = status.map_err(|_| "sidecar reap failed")?;
+        let outcome = if forced { StopOutcome::Forced } else if already_exited || !status.success() { StopOutcome::Exited } else { StopOutcome::Graceful };
+        self.stopped = Some(outcome);
+        Ok(outcome)
     }
 }
 impl Drop for Session { fn drop(&mut self) { let _ = self.stop(); } }
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StopOutcome { Graceful, Forced, Exited, NotRunning }
 
 #[derive(Default)]
 pub struct Bridge(Mutex<Option<Session>>, AtomicBool);
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Status { phase: &'static str, production_services: bool }
+pub struct Status { pub phase: &'static str, pub(crate) production_services: bool, pub stop_outcome: Option<StopOutcome> }
 impl Bridge {
     pub fn shutdown(&self) { self.1.store(true, Ordering::SeqCst); let _ = self.stop(); }
     pub fn stop(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
-        if let Some(mut session) = guard.take() { session.stop()?; }
-        Ok(Status { phase: "stopped", production_services: false })
+        let outcome = if let Some(session) = guard.as_mut() { session.stop()? } else { StopOutcome::NotRunning };
+        guard.take();
+        Ok(Status { phase: "stopped", production_services: false, stop_outcome: Some(outcome) })
     }
     fn start(&self, node: PathBuf, base: PathBuf) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
@@ -99,20 +111,24 @@ impl Bridge {
         let mut session = Session::launch_with_lease(node, SCRIPT, Some(lease))?;
         session.ping()?;
         *guard = Some(session);
-        Ok(Status { phase: "ready", production_services: false })
+        Ok(Status { phase: "ready", production_services: false, stop_outcome: None })
     }
     fn service_check(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let result = guard.as_mut().ok_or("sidecar disabled")?.service_check();
         if result.is_err() { guard.take(); }
-        result.map(|_| Status { phase: "service-checked", production_services: false })
+        result.map(|_| Status { phase: "service-checked", production_services: false, stop_outcome: None })
     }
     fn ping(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let result = guard.as_mut().ok_or("sidecar disabled")?.ping();
         if result.is_err() { guard.take(); }
-        result.map(|_| Status { phase: "ready", production_services: false })
+        result.map(|_| Status { phase: "ready", production_services: false, stop_outcome: None })
     }
+}
+fn observed(caller: &WebviewWindow, command: &str, result: Result<Status, String>) -> Result<Status, String> {
+    caller.state::<crate::sidecar_check::Check>().record(command, result.as_ref().ok());
+    result
 }
 fn authorize(label: &str) -> Result<(), String> {
     if label != "settings" { return Err("settings window required".into()); }
@@ -125,26 +141,28 @@ pub async fn sidecar_start(caller: WebviewWindow) -> Result<Status, String> {
     // remains blocked until a signed bundled runtime is selected and verified.
     if !cfg!(debug_assertions) { return Err("bundled runtime not available".into()); }
     let node = std::env::var_os("MOSS_T1_NODE").ok_or("set MOSS_T1_NODE to opt in for development")?;
-    let base = caller.path().data_dir().map_err(|_| "OS app-data parent unavailable")?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().start(node.into(), base))
+    let base = if let Some(base) = &caller.state::<crate::sidecar_check::Check>().base {
+        base.clone()
+    } else { caller.path().data_dir().map_err(|_| "OS app-data parent unavailable")? };
+    tauri::async_runtime::spawn_blocking(move || observed(&caller, "start", caller.state::<Bridge>().start(node.into(), base)))
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]
 pub async fn sidecar_service_check(caller: WebviewWindow) -> Result<Status, String> {
     authorize(caller.label())?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().service_check())
+    tauri::async_runtime::spawn_blocking(move || observed(&caller, "service", caller.state::<Bridge>().service_check()))
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]
 pub async fn sidecar_ping(caller: WebviewWindow) -> Result<Status, String> {
     authorize(caller.label())?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().ping())
+    tauri::async_runtime::spawn_blocking(move || observed(&caller, "ping", caller.state::<Bridge>().ping()))
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]
 pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
     authorize(caller.label())?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().stop())
+    tauri::async_runtime::spawn_blocking(move || observed(&caller, "stop", caller.state::<Bridge>().stop()))
         .await.map_err(|_| "sidecar worker failed")?
 }
 
@@ -203,6 +221,20 @@ mod tests {
             let mut session = Session::launch(node(), &script).unwrap();
             assert!(session.service_check().is_err()); session.stop().unwrap();
         }
+    }
+    #[test] fn stop_distinguishes_eof_timeout_and_failed_exit_and_is_idempotent() {
+        for (tail, expected) in [
+            ("process.stdin.resume();process.stdin.on('end',()=>process.exit(0))", StopOutcome::Graceful),
+            ("process.stdin.resume();process.stdin.on('end',()=>{});setInterval(()=>{},1000)", StopOutcome::Forced),
+            ("process.stdin.resume();process.stdin.on('end',()=>process.exit(2))", StopOutcome::Exited),
+        ] {
+            let script = format!("process.stdout.write('MOSS_SIDECAR/1 READY\\n');{tail}");
+            let mut session = Session::launch(node(), &script).unwrap();
+            assert_eq!(session.stop().unwrap(), expected);
+            assert_eq!(session.stop().unwrap(), expected);
+            assert!(session.child.try_wait().unwrap().is_some());
+        }
+        assert_eq!(Bridge::default().stop().unwrap().stop_outcome, Some(StopOutcome::NotRunning));
     }
     #[test] fn caller_boundary() { assert!(authorize("settings").is_ok()); for name in ["overlay", "history", "chooser", ""] { assert!(authorize(name).is_err()); } }
     #[test] fn real_child_lifecycle_and_duplicate_start() {
