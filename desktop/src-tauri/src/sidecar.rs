@@ -1,8 +1,8 @@
-//! Opt-in development transport. No production data/voice services or shell API.
+//! Opt-in development transport and isolated empty service check. No user data/voice or shell API.
 use serde::Serialize;
 use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, process::{Child, ChildStdin, Command, Stdio}, sync::{mpsc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
 use tauri::{Manager, WebviewWindow};
-const SCRIPT: &str = include_str!("../../sidecar/bootstrap.cjs");
+const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/service-sidecar.cjs"));
 const DEADLINE: Duration = Duration::from_secs(3);
 
 struct Session {
@@ -57,6 +57,11 @@ impl Session {
         writeln!(self.input.as_mut().ok_or("sidecar closed")?, "PING {}", self.seq).map_err(|_| "sidecar write failed")?;
         self.expect(&format!("PONG {}\n", self.seq))
     }
+    fn service_check(&mut self) -> Result<(), String> {
+        self.seq = self.seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
+        writeln!(self.input.as_mut().ok_or("sidecar closed")?, "SERVICE_CHECK {}", self.seq).map_err(|_| "sidecar write failed")?;
+        self.expect(&format!("SERVICE_OK {} CLOSED EMPTY OFF\n", self.seq))
+    }
     fn stop(&mut self) -> Result<(), String> {
         self.input.take(); // EOF is graceful shutdown; wait for actual process exit.
         let until = Instant::now() + Duration::from_millis(500);
@@ -96,6 +101,12 @@ impl Bridge {
         *guard = Some(session);
         Ok(Status { phase: "ready", production_services: false })
     }
+    fn service_check(&self) -> Result<Status, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        let result = guard.as_mut().ok_or("sidecar disabled")?.service_check();
+        if result.is_err() { guard.take(); }
+        result.map(|_| Status { phase: "service-checked", production_services: false })
+    }
     fn ping(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let result = guard.as_mut().ok_or("sidecar disabled")?.ping();
@@ -116,6 +127,12 @@ pub async fn sidecar_start(caller: WebviewWindow) -> Result<Status, String> {
     let node = std::env::var_os("MOSS_T1_NODE").ok_or("set MOSS_T1_NODE to opt in for development")?;
     let base = caller.path().data_dir().map_err(|_| "OS app-data parent unavailable")?;
     tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().start(node.into(), base))
+        .await.map_err(|_| "sidecar worker failed")?
+}
+#[tauri::command]
+pub async fn sidecar_service_check(caller: WebviewWindow) -> Result<Status, String> {
+    authorize(caller.label())?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().service_check())
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]
@@ -158,6 +175,34 @@ mod tests {
         a.start(node(), area.0.clone()).unwrap();
         assert!(b.start(node(), area.0.clone()).is_err());
         a.stop().unwrap(); b.start(node(), area.0.clone()).unwrap(); b.stop().unwrap();
+    }
+    #[test] fn real_service_receipt_and_process_reap_under_lease() {
+        let area = crate::isolation::tests::Area::new();
+        let bridge = Bridge::default();
+        assert!(bridge.service_check().is_err());
+        bridge.start(node(), area.0.clone()).unwrap();
+        assert_eq!(bridge.service_check().unwrap().phase, "service-checked");
+        assert!(bridge.ping().is_ok());
+        assert!(bridge.service_check().is_ok());
+        let root = area.0.join("dev.starcore.moss.t1-sandbox");
+        let sessions: Vec<_> = std::fs::read_dir(&root).unwrap().filter_map(|e| {
+            let p = e.unwrap().path(); if p.is_dir() { Some(p) } else { None }
+        }).collect();
+        assert_eq!(sessions.len(), 2);
+        for p in sessions { assert!(p.join("assistant/conversations.sqlite").is_file()); }
+        let mut guard = bridge.0.lock().unwrap();
+        let session = guard.as_mut().unwrap();
+        session.stop().unwrap();
+        assert!(session.child.try_wait().unwrap().unwrap().success());
+        drop(guard); bridge.stop().unwrap();
+        crate::isolation::tests::contender(&area.0, true);
+    }
+    #[test] fn service_receipt_must_match_sequence_and_closed_facts() {
+        for reply in ["SERVICE_OK 0 CLOSED EMPTY OFF", "SERVICE_OK 1 READY EMPTY OFF", "SERVICE_OK 1 CLOSED FULL OFF"] {
+            let script = format!("process.stdout.write('MOSS_SIDECAR/1 READY\\n');process.stdin.on('data',()=>process.stdout.write('{reply}\\n'))");
+            let mut session = Session::launch(node(), &script).unwrap();
+            assert!(session.service_check().is_err()); session.stop().unwrap();
+        }
     }
     #[test] fn caller_boundary() { assert!(authorize("settings").is_ok()); for name in ["overlay", "history", "chooser", ""] { assert!(authorize(name).is_err()); } }
     #[test] fn real_child_lifecycle_and_duplicate_start() {

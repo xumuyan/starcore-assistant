@@ -410,6 +410,7 @@ fn main() {
             probe_quit,
             sidecar::sidecar_start,
             sidecar::sidecar_ping,
+            sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
             check::probe_check_ready,
             check::probe_check_rendered,

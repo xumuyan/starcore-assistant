@@ -1688,3 +1688,13 @@
 - 验证结果：相关41/41通过，临时目录实际加密写读/真实服务调用、取消/重入/启动关闭边界及受控Promise等待；最终相关含文档102/102、完整npm test 977/977通过，零失败/取消/跳过；git diff --check通过。仅JS改动，无原生修改，不重复原生构建。
 - 遗留问题：尚未接入bootstrap或页面业务IPC，未安装；取消不回滚已写入历史，同步执行不能抢占；事件ACK/身份、进程退休期限与构造异常资源释放仍需全链路验证。无真实网络/音频/旧数据接入，T1整阶段未验收。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261130-001] add explicit isolated assistant service adapter`。
+
+## SC-20261130-002 固定本地服务检查链路
+
+- 北京时间：2026-11-30 10:15:24 +08:00（记录时刻）。
+- 修改或新增：固定服务入口经esbuild/Cargo嵌入Node eval；新增settings唯一显式服务检查命令/按钮与ACL，真实start/history/close后只返回定长事实回执，保留限帧/序号/租约/超时回收；测试与证据/计划/README同步。
+- 遇到的难题：真实服务事件包含配置及潜在正文，不能照搬到128字节传输；旧bootstrap只支持PING，数据库关闭也不等于进程已退出。初次runner status=101缺少Cargo正文，原因未定位。
+- 处理方式：本批不开放聊天，只检查新会话空历史与外部能力关闭，过滤为固定回执；EOF等待实际操作关闭后退出，原生仍负责有界强制回收与持锁。直接Cargo29/29、新增测试后runner31/31通过，不改变原测试超时。
+- 验证结果：Rust31/31、Tauri debug构建、原九点T0_SELF_CHECK PASS、build:mac:check均通过；相关Node/文档80/80、完整npm test 984/984通过，零失败/取消/跳过；git diff --check通过。九点不覆盖新增T1按钮，不作WebView验收；未安装。
+- 遗留问题：T1未验收；通用配置/正文/取消/事件ACK未开放，500ms回收不冒充真实业务优雅drain。新增按钮WebView端到端、强制退休结果区分、GUI崩溃/真实语音聊天/Windows/运行时分发/数据迁移仍待验；检查新会话不自动清理。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261130-002] wire bounded isolated service checks through Node`。

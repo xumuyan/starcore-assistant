@@ -1,4 +1,12 @@
 fn main() {
+    println!("cargo:rerun-if-changed=../sidecar");
+    println!("cargo:rerun-if-changed=../build-sidecar.mjs");
+    println!("cargo:rerun-if-changed=../../src");
+    println!("cargo:rerun-if-changed=../../package-lock.json");
+    let output = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("service-sidecar.cjs");
+    let status = std::process::Command::new("node").arg("../build-sidecar.mjs").arg(output)
+        .status().expect("Node build runtime required");
+    assert!(status.success(), "fixed sidecar bundle failed");
     let manifest = tauri_build::AppManifest::new().commands(&[
         "probe_snapshot",
         "probe_open",
@@ -8,6 +16,7 @@ fn main() {
         "probe_quit",
         "sidecar_start",
         "sidecar_ping",
+        "sidecar_service_check",
         "sidecar_stop",
         "probe_check_ready",
         "probe_check_rendered",

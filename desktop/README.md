@@ -364,3 +364,7 @@ macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox
 ### T1显式服务适配（SC-20261130-001）
 
 `sidecar/service-adapter.mjs`是尚未接入bootstrap的本地服务接口。创建无IO，start才在调用方提供的私有规范根目录下建唯一会话、实例化真实加密记忆；网络/音频/Codex均拒绝。调用方须持有原生租约直到close完成；cancel不代表drain，关闭后不得重用。该模块不是完整业务IPC，也不迁移或恢复旧历史；见 [证据与限制](../docs/verification/2026-11-30-tauri-t1-service-adapter.md)。
+
+### T1固定本地服务检查（SC-20261130-002）
+
+后续接线已将适配器经`build-sidecar.mjs`打包并由Cargo嵌入。先显式启用T1通信，再点“检查本地服务”，仅创建新会话、确认空历史并关闭数据库；不接收聊天正文或路径，不启用网络/音频/Codex。回执与进程退出分离，超时仍强制回收；未安装与未完成新增按钮WebView验收。旧`bootstrap.cjs`仅保留为纯传输测试fixture。见 [证据](../docs/verification/2026-11-30-tauri-t1-service-ipc.md)。

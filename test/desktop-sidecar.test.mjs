@@ -26,7 +26,7 @@ test('T1 transport is fixed, private, opt-in and settings-only without broadenin
   assert.doesNotMatch(read('desktop/src-tauri/permissions/probe.toml'), /sidecar_start/);
   const config = JSON.parse(read('desktop/src-tauri/tauri.conf.json'));
   assert.ok(config.app.security.capabilities.includes('sidecar'));
-  for (const command of ['sidecar_start', 'sidecar_ping', 'sidecar_stop']) {
+  for (const command of ['sidecar_start', 'sidecar_ping', 'sidecar_stop', 'sidecar_service_check']) {
     for (const file of ['desktop/src-tauri/permissions/sidecar.toml', 'desktop/src-tauri/build.rs', 'desktop/src-tauri/src/main.rs', 'desktop/frontend/sidecar-controls.jsx']) assert.ok(read(file).includes(command));
   }
   const rust = read('desktop/src-tauri/src/sidecar.rs');
@@ -50,4 +50,14 @@ test('macOS consumer ownership is acquired before spawn and inherited until chil
   const implementation = isolation.split('#[cfg(all(test,')[0];
   assert.doesNotMatch(implementation, /remove_file|LOCK_UN\)|set_permissions|MuYan|codex-weixin/);
   assert.doesNotMatch(read('desktop/check-sidecar.mjs'), /'sidecar::tests'/);
+});
+
+test('native build embeds the fixed service entry rather than resolving runtime scripts', () => {
+  assert.match(read('desktop/src-tauri/build.rs'), /build-sidecar\.mjs/);
+  assert.match(read('desktop/src-tauri/src/sidecar.rs'), /include_str!\(concat!\(env!\("OUT_DIR"\), "\/service-sidecar\.cjs"\)\)/);
+  const entry = read('desktop/sidecar/service-bootstrap.mjs');
+  assert.match(entry, /createServiceAdapter/);
+  assert.match(entry, /await adapter\.close\(\)/);
+  assert.match(entry, /SERVICE_OK/);
+  assert.doesNotMatch(entry, /JSON\.stringify|assistant-host|process\.argv|fetch\(/);
 });
