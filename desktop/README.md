@@ -360,3 +360,7 @@ node desktop/package-probe.mjs --verify /path/to/moss-t0-artifact-directory
 ### T1隔离租约（SC-20261129-002）
 
 macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox承载隔离目录；不使用生产配置。0700目录/0600锁文件错误权限直接拒绝，不修复用户文件。进程间flock在spawn前获得，Node继承fd3，父端退出仍由子端持锁直到真实结束。Windows尚未实现，失败关闭；当前是开发隔离消费者锁，不是生产迁移或整个应用单例。check-sidecar现在运行全部原生测试以覆盖锁。真实GUI崩溃与业务接线未验收，见 [证据和限制](../docs/verification/2026-11-29-tauri-t1-isolation.md)。
+
+### T1显式服务适配（SC-20261130-001）
+
+`sidecar/service-adapter.mjs`是尚未接入bootstrap的本地服务接口。创建无IO，start才在调用方提供的私有规范根目录下建唯一会话、实例化真实加密记忆；网络/音频/Codex均拒绝。调用方须持有原生租约直到close完成；cancel不代表drain，关闭后不得重用。该模块不是完整业务IPC，也不迁移或恢复旧历史；见 [证据与限制](../docs/verification/2026-11-30-tauri-t1-service-adapter.md)。

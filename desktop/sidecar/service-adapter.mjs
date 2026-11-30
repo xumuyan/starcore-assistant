@@ -1,0 +1,83 @@
+// Local-only service integration seam. Not yet exposed through renderer IPC.
+// Construction/import performs no disk/network/audio work. The native owner must
+// retain its isolation lease until close() resolves; cancellation is not drain.
+import { lstatSync, realpathSync, mkdtempSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
+import { AssistantService } from '../../src/assistant-service.mjs';
+
+export function createServiceAdapter({ root, emit } = {}) {
+  if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
+  let phase = 'disabled', service, pending, closing, sessionDir;
+  let acceptingEvents = false, generation = 0, activeGeneration;
+  const status = () => Object.freeze({ phase, network: false, audio: false, codex: false });
+  const sink = event => {
+    if (!acceptingEvents || (activeGeneration !== undefined && activeGeneration !== generation)) return;
+    // A broken presentation sink must not skip database cleanup or abort drain.
+    try { emit(event); } catch { /* caller owns delivery/ACK; no retry here */ }
+  };
+  function ready() { if (phase !== 'ready') throw new Error('service not ready'); }
+  async function start() {
+    if (phase !== 'disabled') throw new Error('service already started or retired');
+    phase = 'starting';
+    try {
+      const stat = lstatSync(root);
+      if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700 || realpathSync(root) !== root) throw new Error('private canonical root required');
+      // New session only: no implicit migration/open of any existing history.
+      sessionDir = mkdtempSync(join(root, 'service-'));
+      service = new AssistantService({
+        dir: sessionDir, emit: sink, migrateRequests: false,
+        codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
+        getTargets: () => [], getLatest: () => null, getThread: () => null, getProjectThread: () => null,
+        submit: async () => { throw new Error('Codex disabled'); },
+        fetchRequest: async () => { throw new Error('network disabled'); },
+        asr: Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
+      });
+      acceptingEvents = true;
+      await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
+      // close() may have retired the adapter during configure's promise turn.
+      if (phase === 'starting') phase = 'ready';
+      return status();
+    } catch {
+      acceptingEvents = false;
+      service?.memory.close(); service = undefined; phase = 'failed';
+      throw new Error('isolated service start failed');
+    }
+  }
+  function text(value) {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    if (typeof value !== 'string' || !value.trim() || value.length > 8000) throw new Error('invalid text');
+    // Reserve before executing: an event callback cannot reenter another command.
+    const acceptedGeneration = generation;
+    pending = Promise.resolve().then(() => {
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      activeGeneration = acceptedGeneration;
+      return service.text(value, 'chat');
+    }).finally(() => { pending = undefined; activeGeneration = undefined; });
+    return pending;
+  }
+  function cancel() {
+    ready();
+    // Cancel invalidates results, but pending stays occupied until completion.
+    generation++; service.cancel(); return status();
+  }
+  function history() {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    service.historyPage();
+  }
+  function close() {
+    if (closing) return closing;
+    if (phase === 'closed') return Promise.resolve(status());
+    phase = 'draining'; acceptingEvents = false;
+    service?.cancel();
+    closing = (async () => {
+      try { await pending; } catch { /* original caller receives operation failure */ }
+      try { service?.memory.close(); }
+      finally { service = undefined; phase = 'closed'; }
+      return status();
+    })();
+    return closing;
+  }
+  return Object.freeze({ status, start, text, cancel, history, close });
+}

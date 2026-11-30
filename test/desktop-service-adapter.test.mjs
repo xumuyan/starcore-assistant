@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, realpathSync, readdirSync, readFileSync, rmSync, symlinkSync, chmodSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServiceAdapter } from '../desktop/sidecar/service-adapter.mjs';
+import { AssistantService } from '../src/assistant-service.mjs';
+
+function fixture(t, emit) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-service-adapter-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const events = [];
+  const adapter = createServiceAdapter({ root, emit: emit ?? (event => events.push(event)) });
+  t.after(() => adapter.close());
+  return { root, events, adapter };
+}
+test('construction is inert; explicit start uses real encrypted memory in a fresh session', async t => {
+  const { root, events, adapter } = fixture(t);
+  assert.deepEqual(readdirSync(root), []); assert.equal(adapter.status().phase, 'disabled');
+  assert.throws(() => adapter.text('before start'));
+  assert.equal((await adapter.start()).phase, 'ready');
+  assert.deepEqual(events.find(e => e.type === 'targets').targets, []);
+  const settings = events.find(e => e.type === 'configured').settings;
+  assert.equal(settings.speak, false); assert.equal(settings.autoListen, false); assert.equal(settings.target, '');
+  const text = '仅用于隔离验证的合成文字';
+  await adapter.text(text); adapter.history();
+  assert.ok(events.find(e => e.type === 'historyPage').messages.some(m => m.content === text));
+  const session = readdirSync(root)[0]; assert.match(session, /^service-/);
+  const db = join(root, session, 'assistant/conversations.sqlite');
+  assert.equal(readFileSync(db).includes(Buffer.from(text)), false);
+  assert.equal(events.some(e => ['speak', 'play', 'capture'].includes(e.type)), false);
+  assert.equal((await adapter.close()).phase, 'closed');
+  await assert.rejects(adapter.start()); assert.throws(() => adapter.history());
+});
+test('cancel invalidates queued work without freeing its drain slot; close is terminal', async t => {
+  const { adapter, events } = fixture(t); await adapter.start();
+  const pending = adapter.text('cancelled synthetic request'); adapter.cancel();
+  assert.throws(() => adapter.text('overlap'), /draining/);
+  await assert.rejects(pending, /cancelled/);
+  assert.equal(events.some(e => e.content === 'cancelled synthetic request'), false);
+  const second = adapter.text('closed synthetic request');
+  const close = adapter.close(); assert.equal(adapter.close(), close);
+  assert.equal(adapter.status().phase, 'draining');
+  await assert.rejects(second); await close;
+  assert.equal(adapter.status().phase, 'closed'); assert.throws(() => adapter.cancel());
+});
+test('close during event dispatch drains operation and suppresses remaining events', async t => {
+  let adapter, closing; const events = [];
+  ({ adapter } = fixture(t, event => {
+    events.push(event);
+    if (event.type === 'message' && event.role === 'user') closing = adapter.close();
+  }));
+  await adapter.start(); await adapter.text('synthetic reentrant shutdown'); await closing;
+  assert.equal(adapter.status().phase, 'closed');
+  assert.equal(events.filter(e => e.type === 'message').length, 1);
+});
+test('invalid root rejects without repairs and fresh sessions do not import existing files', async t => {
+  const { root, adapter } = fixture(t);
+  writeFileSync(join(root, 'history.json'), 'sentinel');
+  chmodSync(root, 0o755); await assert.rejects(adapter.start());
+  assert.equal(readFileSync(join(root, 'history.json'), 'utf8'), 'sentinel');
+  chmodSync(root, 0o700);
+  const link = join(root, 'alias'); symlinkSync(root, link);
+  await assert.rejects(createServiceAdapter({ root: link, emit() {} }).start());
+  const fresh = createServiceAdapter({ root, emit() { throw new Error('sink failed'); } });
+  await fresh.start(); await fresh.text('synthetic text'); await fresh.close();
+  assert.equal(readFileSync(join(root, 'history.json'), 'utf8'), 'sentinel');
+});
+test('service dependency injection avoids target discovery and request migration', async t => {
+  const { root } = fixture(t);
+  const database = join(root, 'explicit.sqlite'); let observed;
+  const service = new AssistantService({ dir: root, emit() {}, migrateRequests: false,
+    codexDatabase: database, getTargets: path => { observed = path; return []; }, getLatest: () => null });
+  t.after(() => service.memory.close());
+  await service.configure({ speak: false }, {}); assert.equal(observed, database);
+  assert.equal(readdirSync(root).includes('remote-requests'), false);
+});
+
+test('cancellation during synchronous service events suppresses later presentation', async t => {
+  let adapter; const events = [];
+  ({ adapter } = fixture(t, event => {
+    events.push(event);
+    if (event.type === 'message' && event.role === 'user') adapter.cancel();
+  }));
+  await adapter.start(); await adapter.text('synthetic cancel on receipt');
+  assert.equal(events.filter(e => e.type === 'message').length, 1);
+  await adapter.close();
+});
+test('close during startup cannot resurrect ready state or reopen the service', async t => {
+  let adapter, closing;
+  ({ adapter } = fixture(t, event => { if (event.type === 'configured') closing = adapter.close(); }));
+  await adapter.start(); await closing;
+  assert.equal(adapter.status().phase, 'closed');
+  await assert.rejects(adapter.start());
+});
+test('close waits for actual asynchronous completion, not just cancel acknowledgement', async t => {
+  const { adapter } = fixture(t); await adapter.start();
+  let release;
+  t.mock.method(AssistantService.prototype, 'text', () => new Promise(resolve => { release = resolve; }));
+  const pending = adapter.text('synthetic drain'); await Promise.resolve();
+  const closing = adapter.close();
+  await Promise.resolve(); assert.equal(adapter.status().phase, 'draining');
+  assert.throws(() => adapter.text('new request'));
+  release(); await pending; await closing;
+  assert.equal(adapter.status().phase, 'closed');
+});

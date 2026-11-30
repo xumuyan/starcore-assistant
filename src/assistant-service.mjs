@@ -31,16 +31,16 @@ function hasDiscussedPlan(context) {
 }
 
 export class AssistantService {
-  constructor({ emit, fetchRequest = fetch, asr, dir = stateDir, submit = runExistingThread, getThread = threadInfo, getLatest = latestTarget, getProjectThread = projectThread } = {}) {
+  constructor({ emit, fetchRequest = fetch, asr, dir = stateDir, submit = runExistingThread, getThread = threadInfo, getLatest = latestTarget, getProjectThread = projectThread, getTargets = listTargets, codexDatabase = join(homedir(), '.codex/state_5.sqlite'), migrateRequests = true } = {}) {
     this.emit = emit; this.fetch = fetchRequest; this.asr = asr; this.dir = dir; this.submit = submit;
     this.getThread = getThread; this.getLatest = getLatest; this.config = assistantDefaults; this.keys = {};
-    this.getProjectThread=getProjectThread;
+    this.getProjectThread=getProjectThread; this.getTargets = getTargets; this.codexDatabase = codexDatabase;
     this.wake = new WakeSession(); this.generation = 0; this.controller = null; this.busy = false;
     this.asrBusy = false; this.asrReady = false; this.history = []; this.listening = false; this.playing = false;
     this.root = join(dir, 'assistant'); mkdirSync(this.root, { recursive: true, mode: 0o700 });
     this.memory = new ConversationMemory(this.root);
     this.history = this.memory.context(40, 100000);
-    for (const request of requests(this.dir).filter(r => r.source === 'mac-assistant' && typeof r.text === 'string')) saveRequest(request, this.dir);
+    if (migrateRequests) for (const request of requests(this.dir).filter(r => r.source === 'mac-assistant' && typeof r.text === 'string')) saveRequest(request, this.dir);
   }
   state(name, detail) { this.emit({ type: 'state', name, detail }); }
   error(message) { this.emit({ type: 'error', message }); }
@@ -58,7 +58,7 @@ export class AssistantService {
     this.emit({ type: 'history', messages: this.history }); this.targets();
   }
   targets() {
-    try { this.emit({ type: 'targets', targets: listTargets(), latestId: this.getLatest(this.dir)?.threadId ?? '' }); }
+    try { this.emit({ type: 'targets', targets: this.getTargets(this.codexDatabase), latestId: this.getLatest(this.dir)?.threadId ?? '' }); }
     catch { this.error('无法读取本机聊天列表，请确认 Codex 已启动'); }
   }
   async prepareASR() {
@@ -102,7 +102,7 @@ export class AssistantService {
     if (/^(?:结束对话|休眠|退下吧)[。！!\s]*$/.test(text)) { this.sleep(); return; }
     const explicit = explicitCodex(text);
     if (mode === 'codex' || explicit !== null) { await this.codex(mode === 'codex' ? text : explicit); return; }
-    const project=selectedProject({target:this.config.target,latest:()=>this.getLatest(this.dir),database:join(homedir(),'.codex/state_5.sqlite'),getThread:this.getProjectThread});
+    const project=selectedProject({target:this.config.target,latest:()=>this.getLatest(this.dir),database:this.codexDatabase,getThread:this.getProjectThread});
     this.emit({ type: 'message', role: 'user', content: text });
     this.record('user', text, source.voice ? 'voice' : 'chat');
     if(isProjectQuestion(text)){
@@ -204,7 +204,7 @@ export class AssistantService {
     const threadId = this.config.target;
     if (!threadId) { this.error('请先选择一个原 Codex 聊天'); return; }
     let thread;
-    try { thread = this.getThread(join(homedir(), '.codex/state_5.sqlite'), threadId); } catch {}
+    try { thread = this.getThread(this.codexDatabase, threadId); } catch {}
     if (!thread) { this.error('目标聊天不可用，请重新选择'); return; }
     let runtime;
     try { runtime = JSON.parse(readFileSync(join(this.dir, 'runtime-settings.json'), 'utf8')); } catch {}
