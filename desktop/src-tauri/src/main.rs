@@ -3,6 +3,8 @@ mod check;
 mod sidecar;
 mod sidecar_check;
 mod isolation;
+#[cfg(target_os = "macos")]
+mod sidecar_process;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};

@@ -1728,3 +1728,13 @@
 - 验证结果：专项机制通过；诊断后三轮完整Rust40/40、40/40、39/40（旧separate_bridges失败），未修复状态保留。最终Rust40/40、相关78/78、完整npm test 995/995（零失败/取消/跳过）、build:mac:check及git diff --check通过；单轮通过不撤回偶发失败。未安装。
 - 遗留问题：并发fork继承导致的锁/EOF风险仍阻碍T1业务接入，整GUI SIGKILL/在途drain/Windows/分发/迁移未验收。下一步评估原子spawn及明确fd映射，不用单次全绿冒充稳定。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261130-005] reproduce fork-window lease and pipe inheritance`。
+
+## SC-20261202-001 macOS受管spawn与租约关闭边界
+
+- 北京时间：2026-12-02 23:26:53 +08:00（本次记录时刻）。
+- 修改或新增：显式posix_spawn/fd白名单/私有环境/fchdir；Child精确waitpid与退出缓存、构造失败回收；租约取得及close与受管spawn短窗口的读写边界。spawn相互仍并发，测试/子进程运行不串行。新增两Node同时存活/无关fd拒绝/无效可执行文件回收及独立并发边界检查，移除生产pre_exec；PLAN/README/证据/测试同步，完整目标未缩减。
+- 遇到的难题：仅替换spawn四轮42/42后第五轮40/42；临时两组采样分别第5/6轮旧锁断言失败，一次lsof空输出不作为无持有者证据。两次Python编码SyntaxError未落盘；组合构建180秒及后续Cargo50秒外层工具超时均不记通过。
+- 处理方式：恢复原断言、删除临时采样；新增租约取得/close对并发spawn描述符快照的边界，未LOCK_UN/删锁/重试、未延长原测试/协议/500ms期限。spawn共享读锁可并行，租约写边界不覆盖子进程生命周期。中断后核对日志/进程/工作区，未重复安装或停止旧产品；使用明确Node路径写文档、HOME与PATH分开设置。
+- 验证结果：组合方案默认并发Rust连续10轮42/42；最终Rust42/42、相关81/81、完整npm test 998/998（零失败/取消/跳过）、build:mac:check通过。Tauri debug构建、实际WKWebView两轮启停PASS、原退出按钮ACTIVE_EXIT PASS、原T0九点PASS；git diff --check通过。前述超时及失败保留，未安装，非物理交互验收。
+- 遗留问题：T1已启动、未验收；不受管第三方fork/任意后代持fd/系统spawn挂起不由进程内边界覆盖，未唯一归责每次历史失败。整GUI SIGKILL、在途业务drain、真实配置聊天/唤醒/听写/数据迁移/提醒与macOS正式分发/Windows仍待完成，下一批推进请求身份与取消/事件ACK，不以本批代替完整目标。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261202-001] bound managed spawn descriptor inheritance`。

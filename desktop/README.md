@@ -380,3 +380,7 @@ macOS显式启用后由原生OS数据目录下固定dev.starcore.moss.t1-sandbox
 ### fork/exec窗口诊断（SC-20261130-005）
 
 Rust新增独立夹具重现无关pre_exec子进程继承锁和stdin写端：CLOEXEC不等于fork时关闭，可能使Node停止走强制路径且回收后锁仍占用。本批未修复生产实现，不更改原并发或超时。详见 [可重复机制与阻碍](../docs/verification/2026-11-30-tauri-t1-fork-window.md)。
+
+### macOS受管spawn（SC-20261202-001）
+
+当前Node启动采用posix_spawn + CLOEXEC_DEFAULT + 显式0/1/2/3映射，已移除生产pre_exec。租约取得/close与并发spawn短窗口互斥，但spawn相互并行、子进程运行不持进程内边界。不是进程间flock的替代，不修改500ms退出宽限/3秒协议期限。两真实Node同时运行及失败回收测试、原并发重复回归与实际WebView检查见 [证据与限制](../docs/verification/2026-12-02-tauri-t1-spawn.md)。外部不受管fork的诊断反例仍有效，T1未整体验收，未安装。完整聊天/语音/听写/数据/提醒及macOS、Windows交付范围继续保留。

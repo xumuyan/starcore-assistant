@@ -1,10 +1,25 @@
 //! macOS-only local sandbox ownership. Never locks or migrates production data.
 use std::path::Path;
 
+// All managed spawns may overlap (read guards). Lease acquisition/last parent
+// close waits only for those short spawn syscalls, not child lifetime or tests.
+// CLOEXEC_DEFAULT filters the exec image, not necessarily the kernel snapshot
+// during a concurrent spawn. Keep close -> reacquire outside that window.
+#[cfg(target_os = "macos")]
+static DESCRIPTORS: std::sync::RwLock<()> = std::sync::RwLock::new(());
+#[cfg(target_os = "macos")]
+pub fn spawn_boundary() -> std::sync::RwLockReadGuard<'static, ()> {
+    DESCRIPTORS.read().unwrap_or_else(|e| e.into_inner())
+}
+#[cfg(target_os = "macos")]
+fn descriptor_boundary() -> std::sync::RwLockWriteGuard<'static, ()> {
+    DESCRIPTORS.write().unwrap_or_else(|e| e.into_inner())
+}
+
 #[cfg(target_os = "macos")]
 mod platform {
-    use std::{ffi::CString, fs::File, io, os::{fd::{AsRawFd, FromRawFd}, unix::process::CommandExt}, path::{Path, PathBuf}, process::Command};
-    pub struct Lease { file: File, _directory: File, pub root: PathBuf }
+    use std::{ffi::CString, fs::File, io, os::fd::{AsRawFd, FromRawFd}, path::{Path, PathBuf}};
+    pub struct Lease { file: Option<File>, _directory: File, pub root: PathBuf }
     fn error() -> String { "isolated directory or lock unavailable".into() }
     fn open_at(parent: i32, name: &str, flags: i32, mode: u32) -> Result<File, String> {
         let name = CString::new(name).map_err(|_| error())?;
@@ -12,8 +27,17 @@ mod platform {
         if fd < 0 { return Err(error()); }
         Ok(unsafe { File::from_raw_fd(fd) })
     }
+    impl Drop for Lease {
+        fn drop(&mut self) {
+            // No close while another managed spawn owns a transient descriptor
+            // table snapshot. Never unlock the shared open-file description.
+            let _boundary = super::descriptor_boundary();
+            self.file.take();
+        }
+    }
     impl Lease {
         pub fn acquire(base: &Path) -> Result<Self, String> {
+            let _boundary = super::descriptor_boundary();
             // Base is selected by native code, not renderer IPC. Existing OS app-data
             // parent only; no recursive creation through unvalidated path components.
             let base = base.canonicalize().map_err(|_| error())?;
@@ -30,22 +54,13 @@ mod platform {
             let meta = file.metadata().map_err(|_| error())?;
             if !meta.is_file() || meta.nlink() != 1 || meta.uid() != unsafe { libc::geteuid() } || meta.mode() & 0o777 != 0o600 { return Err(error()); }
             if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 { return Err("isolated consumer already owned or lock unavailable".into()); }
-            Ok(Self { file, _directory: directory, root: base.join(name.to_str().unwrap()) })
+            Ok(Self { file: Some(file), _directory: directory, root: base.join(name.to_str().unwrap()) })
         }
         #[cfg(test)]
-        pub fn test_fd(&self) -> i32 { self.file.as_raw_fd() }
-        pub fn attach(&self, command: &mut Command) {
-            let fd = self.file.as_raw_fd();
-            // Share the SAME open-file description with the child. Never LOCK_UN:
-            // dropping the parent's handle must not release a live child's lock.
-            // pre_exec uses only async-signal-safe syscalls; no allocations/locks.
-            unsafe { command.pre_exec(move || {
-                if fd != 3 && libc::dup2(fd, 3) < 0 { return Err(io::Error::last_os_error()); }
-                if libc::fcntl(3, libc::F_SETFD, 0) < 0 { return Err(io::Error::last_os_error()); }
-                Ok(())
-            }); }
-            command.current_dir(&self.root).env("HOME", &self.root).env("TMPDIR", &self.root);
-        }
+        pub fn test_fd(&self) -> i32 { self.file.as_ref().expect("live lease").as_raw_fd() }
+        pub fn lock_fd(&self) -> i32 { self.file.as_ref().expect("live lease").as_raw_fd() }
+        pub fn directory_fd(&self) -> i32 { self._directory.as_raw_fd() }
+
     }
 }
 #[cfg(target_os = "macos")]
@@ -79,11 +94,11 @@ pub mod tests {
     }
     pub fn contender(base: &Path, acquire: bool) {
         use std::{process::{Command, Stdio}, time::{Duration, Instant}, thread};
-        let mut child = Command::new(std::env::current_exe().unwrap())
+        let mut child = { let _boundary = spawn_boundary(); Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "isolation::tests::lock_contender_process"])
             .env_clear().env("MOSS_T1_TEST_LOCK_BASE", base)
             .env("MOSS_T1_TEST_ACQUIRE", if acquire { "yes" } else { "no" })
-            .stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+            .stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap() };
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             if let Some(status) = child.try_wait().unwrap() { assert!(status.success()); break; }
@@ -152,8 +167,28 @@ pub mod tests {
         assert!(Lease::acquire(&area.0).is_ok());
         contender(&area.0, true);
     }
+    fn managed_spawns_can_overlap_but_close_waits_for_snapshot_release() {
+        use std::{sync::mpsc, time::Duration, thread};
+        let area = Area::new(); let lease = Lease::acquire(&area.0).unwrap();
+        let first = spawn_boundary();
+        // Two readers prove managed spawn calls are NOT serialized.
+        let second = DESCRIPTORS.try_read().expect("spawn must remain concurrent");
+        assert!(DESCRIPTORS.try_write().is_err());
+        let (started, ready) = mpsc::sync_channel(1);
+        let (closed, done) = mpsc::sync_channel(1);
+        let worker = thread::spawn(move || { started.send(()).unwrap(); drop(lease); closed.send(()).unwrap(); });
+        ready.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert_eq!(done.recv_timeout(Duration::from_millis(50)), Err(mpsc::RecvTimeoutError::Timeout));
+        drop(first);
+        assert!(DESCRIPTORS.try_write().is_err());
+        drop(second);
+        done.recv_timeout(Duration::from_secs(3)).unwrap(); worker.join().unwrap();
+        assert!(Lease::acquire(&area.0).is_ok());
+        contender(&area.0, true);
+    }
     #[test] fn inherited_descriptor_fixture_process() {
         match std::env::var("MOSS_T1_FORK_FIXTURE").as_deref() {
+            Ok("boundary") => managed_spawns_can_overlap_but_close_waits_for_snapshot_release(),
             Ok("lock") => cloexec_does_not_release_lock_held_by_unrelated_pre_exec_child(),
             Ok("pipe-and-lock") => crate::sidecar::tests::reaped_session_cannot_reacquire_while_unrelated_child_is_pre_exec(),
             Err(_) => {},
@@ -162,14 +197,14 @@ pub mod tests {
     }
     #[test] fn unrelated_pre_exec_inheritance_is_reproduced_in_isolated_processes() {
         use std::{process::{Command, Stdio}, time::{Duration, Instant}, thread};
-        for fixture in ["lock", "pipe-and-lock"] {
+        for fixture in ["lock", "pipe-and-lock", "boundary"] {
             // Deliberate pre-exec pause lives in a fresh process, not among
             // the original parallel regression tests' descriptors.
-            let mut child = Command::new(std::env::current_exe().unwrap())
+            let mut child = { let _boundary = spawn_boundary(); Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "isolation::tests::inherited_descriptor_fixture_process"])
                 .env_clear().env("MOSS_T1_FORK_FIXTURE", fixture)
                 .env("MOSS_T1_NODE", std::env::var_os("MOSS_T1_NODE").expect("explicit runtime required"))
-                .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+                .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap() };
             let deadline = Instant::now() + Duration::from_secs(10);
             loop {
                 if let Some(status) = child.try_wait().unwrap() { assert!(status.success(), "inheritance fixture {fixture} failed: {status}"); break; }

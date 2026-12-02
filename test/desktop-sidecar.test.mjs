@@ -43,10 +43,13 @@ test('macOS consumer ownership is acquired before spawn and inherited until chil
   const rust = read('desktop/src-tauri/src/sidecar.rs');
   assert.match(rust, /Lease::acquire\(&base\)\?;\s*let mut session = Session::launch_with_lease/);
   assert.match(rust, /caller\.path\(\)\.data_dir\(\)/);
-  assert.match(rust, /lease\.attach\(&mut command\)/);
+  assert.match(rust, /sidecar_process::spawn\(&node, script, lease.as_ref\(\)\)/);
   const isolation = read('desktop/src-tauri/src/isolation.rs');
-  for (const text of ['O_NOFOLLOW', 'O_CLOEXEC', 'O_NONBLOCK', 'O_DIRECTORY', 'LOCK_EX | libc::LOCK_NB', 'libc::dup2(fd, 3)', 'meta.nlink() != 1', '0o700', '0o600', 'platform isolation not implemented']) assert.ok(isolation.includes(text));
-  assert.match(isolation, /current_dir\(&self\.root\)\.env\("HOME", &self\.root\)\.env\("TMPDIR", &self\.root\)/);
+  for (const text of ['O_NOFOLLOW', 'O_CLOEXEC', 'O_NONBLOCK', 'O_DIRECTORY', 'LOCK_EX | libc::LOCK_NB', 'meta.nlink() != 1', '0o700', '0o600', 'platform isolation not implemented']) assert.ok(isolation.includes(text));
+  const spawn = read('desktop/src-tauri/src/sidecar_process.rs');
+  assert.ok(spawn.includes('actions.map(fd.as_raw_fd(), 3)?'));
+  assert.ok(spawn.includes('posix_spawn_file_actions_addfchdir_np'));
+  assert.ok(spawn.includes('b"HOME="')); assert.ok(spawn.includes('b"TMPDIR="'));
   const implementation = isolation.split('#[cfg(all(test,')[0];
   assert.doesNotMatch(implementation, /remove_file|LOCK_UN\)|set_permissions|MuYan|codex-weixin/);
   assert.doesNotMatch(read('desktop/check-sidecar.mjs'), /'sidecar::tests'/);
@@ -71,4 +74,28 @@ test('fork-window diagnostic isolates deliberate pause and does not weaken produ
   for (const term of ['session.service_check()', 'StopOutcome::Forced', 'Some(libc::SIGKILL)', 'drop(session)', 'Lease::acquire(&area.0).is_err()', 'contender(&area.0, false)', 'held.finish()', 'bridge.start(', 'StopOutcome::Graceful', 'contender(&area.0, true)']) assert.ok(diagnosis.includes(term));
   assert.doesNotMatch(isolation.split('#[cfg(all(test,')[0], /LOCK_UN\)|remove_file|thread::sleep|handoff_to_child/);
   assert.doesNotMatch(read('desktop/check-sidecar.mjs'), /test-threads|retry/);
+});
+
+
+test('macOS uses atomic spawn and explicit fd actions without a production pre_exec callback', () => {
+  const source = read('desktop/src-tauri/src/sidecar_process.rs');
+  for (const token of ['libc::posix_spawn(', 'POSIX_SPAWN_CLOEXEC_DEFAULT', 'F_DUPFD_CLOEXEC, 4', 'posix_spawn_file_actions_adddup2', 'posix_spawn_file_actions_addfchdir_np', 'envp.push(ptr::null_mut())', 'libc::waitpid(self.pid', 'self.status = Some(status)', 'if self.try_wait()?.is_some()', 'impl Drop for Child']) assert.ok(source.includes(token), token);
+  assert.doesNotMatch(source, /command\.spawn|Command::new|\.pre_exec\(|libc::fork\(|posix_spawnp\(/);
+  const sidecar = read('desktop/src-tauri/src/sidecar.rs');
+  assert.match(sidecar, /crate::sidecar_process::spawn\(&node, script, lease.as_ref\(\)\)/);
+  assert.ok(sidecar.includes('concurrent_spawn_excludes_foreign_fds_and_does_not_hold_other_sessions_open'));
+  assert.ok(sidecar.includes('native_spawn_failure_releases_lease_without_retry_or_unlock'));
+  assert.doesNotMatch(read('desktop/src-tauri/src/isolation.rs').split('#[cfg(all(test,')[0], /pre_exec/);
+});
+
+
+test('lease acquire and close exclude spawn snapshots while spawn calls stay concurrent', () => {
+  const isolation = read('desktop/src-tauri/src/isolation.rs');
+  assert.match(isolation, /static DESCRIPTORS: std::sync::RwLock/);
+  assert.match(isolation, /pub fn spawn_boundary[\s\S]*DESCRIPTORS.read\(\)/);
+  assert.match(isolation, /impl Drop for Lease[\s\S]*descriptor_boundary\(\);[\s\S]*self.file.take\(\)/);
+  assert.match(isolation, /pub fn acquire[\s\S]*descriptor_boundary\(\);/);
+  assert.ok(isolation.includes('spawn must remain concurrent'));
+  assert.ok(isolation.includes('managed_spawns_can_overlap_but_close_waits_for_snapshot_release'));
+  assert.match(read('desktop/src-tauri/src/sidecar_process.rs'), /pub fn spawn[\s\S]*spawn_boundary\(\)/);
 });

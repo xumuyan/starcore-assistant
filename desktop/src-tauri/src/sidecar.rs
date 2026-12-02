@@ -1,7 +1,13 @@
 //! Opt-in development transport and isolated empty service check. No user data/voice or shell API.
 use serde::Serialize;
-use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, process::{Child, ChildStdin, Command, Stdio}, sync::{mpsc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
+use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, sync::{mpsc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
 use tauri::{Manager, WebviewWindow};
+#[cfg(target_os = "macos")]
+use crate::sidecar_process::Child;
+#[cfg(target_os = "macos")]
+use std::os::unix::net::UnixStream as ChildStdin;
+#[cfg(not(target_os = "macos"))]
+use std::process::{Child, ChildStdin, Command, Stdio};
 const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/service-sidecar.cjs"));
 const DEADLINE: Duration = Duration::from_secs(3);
 
@@ -21,12 +27,17 @@ impl Session {
     }
     fn launch_with_lease(node: PathBuf, script: &str, lease: Option<crate::isolation::Lease>) -> Result<Self, String> {
         if !node.is_absolute() || !node.is_file() { return Err("absolute Node runtime required".into()); }
-        // Fixed script, no shell, no inherited NODE_OPTIONS/preload or service secrets.
-        let mut command = Command::new(node);
-        command.args(["--eval", script]).env_clear()
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        if let Some(lease) = &lease { lease.attach(&mut command); }
-        let mut child = command.spawn().map_err(|_| "sidecar spawn failed")?;
+        #[cfg(target_os = "macos")]
+        let mut child = crate::sidecar_process::spawn(&node, script, lease.as_ref()).map_err(|_| "sidecar spawn failed")?;
+        #[cfg(not(target_os = "macos"))]
+        let mut child = {
+            // No production path reaches this until platform isolation exists.
+            let mut command = Command::new(node);
+            command.args(["--eval", script]).env_clear()
+                .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+            if let Some(lease) = &lease { lease.attach(&mut command); }
+            command.spawn().map_err(|_| "sidecar spawn failed")?
+        };
         let input = child.stdin.take();
         let output = child.stdout.take().ok_or("sidecar stdout unavailable")?;
         let (tx, replies) = mpsc::sync_channel(2);
@@ -169,6 +180,7 @@ pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
 #[cfg(all(test, target_os = "macos"))]
 pub mod tests {
     use super::*;
+    use std::process::{Child, Command, Stdio};
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
     #[test] fn child_keeps_lock_after_parent_handle_loss_until_actual_exit() {
         let area = crate::isolation::tests::Area::new();
@@ -205,6 +217,46 @@ pub mod tests {
         bridge.service_check().unwrap();
         assert_eq!(bridge.shutdown().unwrap().stop_outcome, Some(StopOutcome::Graceful));
         crate::isolation::tests::contender(&area.0, true);
+    }
+    #[test] fn concurrent_spawn_excludes_foreign_fds_and_does_not_hold_other_sessions_open() {
+        use std::{os::{fd::AsRawFd, unix::fs::MetadataExt}, fs::File};
+        let first = crate::isolation::tests::Area::new();
+        let second = crate::isolation::tests::Area::new();
+        let lease = crate::isolation::Lease::acquire(&first.0).unwrap();
+        let lock_meta = std::fs::metadata(lease.root.join("consumer.lock")).unwrap();
+        let mut a = Session::launch_with_lease(node(), SCRIPT, Some(lease)).unwrap();
+        // An intentionally inheritable unrelated file must also be excluded by
+        // CLOEXEC_DEFAULT, not merely by its own close-on-exec flag.
+        let foreign_path = first.0.join("foreign-sentinel");
+        std::fs::write(&foreign_path, b"synthetic").unwrap();
+        let foreign = File::open(foreign_path).unwrap();
+        assert_eq!(unsafe { libc::fcntl(foreign.as_raw_fd(), libc::F_SETFD, 0) }, 0);
+        let foreign_meta = foreign.metadata().unwrap();
+        let mut input_meta: libc::stat = unsafe { std::mem::zeroed() };
+        assert_eq!(unsafe { libc::fstat(a.input.as_ref().unwrap().as_raw_fd(), &mut input_meta) }, 0);
+        let script = format!("const fs=require('node:fs');const forbidden=[['{}','{}'],['{}','{}'],['{}','{}']];for(let fd=3;fd<1024;fd++){{let s;try{{s=fs.fstatSync(fd,{{bigint:true}})}}catch{{continue}}if(forbidden.some(([d,i])=>s.dev.toString()===d&&s.ino.toString()===i))process.exit(81);}}{}",
+            lock_meta.dev(), lock_meta.ino(), foreign_meta.dev(), foreign_meta.ino(), input_meta.st_dev, input_meta.st_ino, SCRIPT);
+        let mut b = Session::launch_with_lease(node(), &script, Some(crate::isolation::Lease::acquire(&second.0).unwrap())).unwrap();
+        b.ping().unwrap();
+        assert_eq!(a.stop().unwrap(), StopOutcome::Graceful);
+        drop(a);
+        crate::isolation::tests::contender(&first.0, true);
+        assert!(b.child.try_wait().unwrap().is_none());
+        b.ping().unwrap();
+        assert_eq!(b.stop().unwrap(), StopOutcome::Graceful);
+    }
+    #[test] fn native_spawn_failure_releases_lease_without_retry_or_unlock() {
+        use std::os::unix::fs::PermissionsExt;
+        for executable in [false, true] {
+            let area = crate::isolation::tests::Area::new();
+            let invalid = area.0.join("not-a-runtime");
+            std::fs::write(&invalid, b"invalid executable").unwrap();
+            std::fs::set_permissions(&invalid, std::fs::Permissions::from_mode(if executable { 0o700 } else { 0o600 })).unwrap();
+            let lease = crate::isolation::Lease::acquire(&area.0).unwrap();
+            assert!(Session::launch_with_lease(invalid, SCRIPT, Some(lease)).is_err());
+            crate::isolation::tests::contender(&area.0, true);
+        }
+        assert!(Session::launch(node(), "invalid\0script").is_err());
     }
     #[test] fn separate_bridges_contend_and_failed_spawn_releases_lock() {
         let area = crate::isolation::tests::Area::new();
@@ -272,10 +324,10 @@ pub mod tests {
         struct Owner(Child);
         impl Drop for Owner { fn drop(&mut self) { let _ = self.0.kill(); let _ = self.0.wait(); } }
         let area = crate::isolation::tests::Area::new();
-        let mut owner = Owner(Command::new(std::env::current_exe().unwrap())
+        let mut owner = Owner({ let _boundary = crate::isolation::spawn_boundary(); Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "sidecar::tests::owner_process_helper", "--nocapture"])
             .env_clear().env("MOSS_T1_OWNER_BASE", &area.0).env("MOSS_T1_NODE", node())
-            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap());
+            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap() });
         let output = owner.0.stdout.take().unwrap();
         let (tx, rx) = mpsc::sync_channel(1);
         let reader = thread::spawn(move || {
