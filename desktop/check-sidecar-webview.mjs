@@ -15,7 +15,13 @@ export function checkSidecarWebview(exitCheck = false) {
   const result = spawnSync(binary, exitCheck ? ['--sidecar-self-check', '--sidecar-exit-check'] : ['--sidecar-self-check'], {
     env: { ...process.env, MOSS_T1_NODE: process.execPath }, encoding: 'utf8', timeout: 30_000, maxBuffer: 64 * 1024,
   });
-  for (const line of verifySidecarWebview(result, exitCheck)) console.log(line);
+  try { for (const line of verifySidecarWebview(result, exitCheck)) console.log(line); }
+  catch (error) {
+    // Fixed lifecycle markers only: never forward arbitrary stderr or payloads.
+    const markers = String(result.stdout ?? '').split(/\r?\n/).filter(line => /^(T1_WEBVIEW_STEP (start|service|ping|stop)|T1_WEBVIEW_CHECK (PASS|FAIL)|T1_ACTIVE_EXIT (ARMED|PASS|FAIL))$/.test(line)).slice(0, 12);
+    console.error(JSON.stringify({ status: result.status, signal: result.signal ?? null, error: result.error?.code ?? null, timeout: String(result.stderr ?? '').includes('T1_WEBVIEW_CHECK TIMEOUT'), markers }));
+    throw error;
+  }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { checkSidecarWebview(process.argv.includes('--exit')); }

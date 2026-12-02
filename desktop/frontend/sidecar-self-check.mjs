@@ -1,19 +1,13 @@
+import { waitForControlCommit } from './committed-control.mjs';
 // Click only our own fixed controls. Not OS input or a physical usability test.
-export async function runSidecarSelfCheck(document, invoke, pause = ms => new Promise(resolve => setTimeout(resolve, ms)), exitCheck = false) {
+export async function runSidecarSelfCheck(document, invoke, wait = waitForControlCommit, exitCheck = false) {
   async function click(command, phase, outcome = '') {
     const button = document.querySelector(`[data-sidecar-command="${command}"]`);
     const status = document.querySelector('[data-sidecar-status]');
     if (!button || button.disabled || !status) throw new Error('control unavailable');
     const before = status.dataset.revision;
     button.click();
-    for (let i = 0; i < 160; i++) {
-      await pause(25);
-      if (!button.disabled && status.dataset.revision !== before) {
-        if (status.dataset.phase !== phase || status.dataset.outcome !== outcome || !status.textContent.trim()) throw new Error('unexpected committed result');
-        return;
-      }
-    }
-    throw new Error('control result timeout');
+    await wait(button, status, before, phase, outcome);
   }
   for (let i = 0; i < (exitCheck ? 1 : 2); i++) {
     await click('sidecar_start', 'ready');

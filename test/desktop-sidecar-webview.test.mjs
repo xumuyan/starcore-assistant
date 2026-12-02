@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { steps, verifySidecarWebview } from '../desktop/check-sidecar-webview.mjs';
+import { waitForControlCommit } from '../desktop/frontend/committed-control.mjs';
 import { runSidecarSelfCheck } from '../desktop/frontend/sidecar-self-check.mjs';
+const wait = (...args) => waitForControlCommit(...args, { Observer: class { observe() {} disconnect() {} }, schedule: callback => setTimeout(callback, 0), cancel: clearTimeout });
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 function dom({ stuck = false, wrong = false, disabled = false } = {}) {
   const calls = [];
@@ -16,17 +18,17 @@ function dom({ stuck = false, wrong = false, disabled = false } = {}) {
 }
 test('WebView rehearsal clicks actual control selectors twice and requires committed results', async () => {
   const h = dom(); const finish = [];
-  await runSidecarSelfCheck(h.document, async (...args) => finish.push(args), async () => {});
+  await runSidecarSelfCheck(h.document, async (...args) => finish.push(args), wait);
   assert.deepEqual(h.calls, ['sidecar_start', 'sidecar_service_check', 'sidecar_ping', 'sidecar_stop', 'sidecar_start', 'sidecar_service_check', 'sidecar_ping', 'sidecar_stop']);
   assert.deepEqual(finish, [['sidecar_check_finish', { passed: true }]]);
 });
 test('missing disabled stale or failed controls cannot acknowledge success', async () => {
   for (const options of [{ stuck: true }, { wrong: true }, { disabled: true }]) {
     let finished = false;
-    await assert.rejects(runSidecarSelfCheck(dom(options).document, async () => { finished = true; }, async () => {}));
+    await assert.rejects(runSidecarSelfCheck(dom(options).document, async () => { finished = true; }, wait));
     assert.equal(finished, false);
   }
-  await assert.rejects(runSidecarSelfCheck({ querySelector: () => null }, async () => {}, async () => {}));
+  await assert.rejects(runSidecarSelfCheck({ querySelector: () => null }, async () => {}, wait));
 });
 test('native runner rejects partial repeated failed signalled and timed out reports', () => {
   const stdout = [...steps.map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_WEBVIEW_CHECK PASS'].join('\n');
@@ -53,7 +55,7 @@ test('active exit clicks quit without calling stop or replacing the production q
   const h = dom(); const calls = [];
   const select = h.document.querySelector;
   h.document.querySelector = selector => selector === '[data-probe-quit]' ? { disabled: false, click: () => calls.push('quit') } : select(selector);
-  await runSidecarSelfCheck(h.document, async (name, args) => calls.push([name, args]), async () => {}, true);
+  await runSidecarSelfCheck(h.document, async (name, args) => calls.push([name, args]), wait, true);
   assert.deepEqual(h.calls, ['sidecar_start', 'sidecar_service_check', 'sidecar_ping']);
   assert.deepEqual(calls, [['sidecar_check_finish', { passed: true }], 'quit']);
   assert.match(read('desktop/frontend/probe.jsx'), /data-probe-quit[^\n]*command\('probe_quit'\)/);
@@ -69,4 +71,31 @@ test('parent kill test observes real kernel exit and separate lock contender wit
   const rust = read('desktop/src-tauri/src/sidecar.rs');
   for (const term of ['owner_process_helper', 'owner.0.kill()', 'libc::SIGKILL', 'libc::EVFILT_PROC', 'libc::NOTE_EXIT', 'contender(&area.0, false)', 'contender(&area.0, true)', 'fresh.service_check()']) assert.ok(rust.includes(term));
   assert.doesNotMatch(rust, /libc::kill\(child_pid/);
+});
+
+test('DOM commit observer progresses without a timer tick and removes both subscriptions', async () => {
+  let notify, deadline, disconnected = 0, cancelled = 0;
+  const observed = [];
+  const options = { Observer: class { constructor(callback) { notify = callback; } observe(node) { observed.push(node); } disconnect() { disconnected++; } },
+    schedule(callback, ms) { assert.equal(ms, 4000); deadline = callback; return 7; }, cancel(id) { assert.equal(id, 7); cancelled++; } };
+  const button = { disabled: true }, status = { dataset: { revision: '0' }, textContent: 'committed' };
+  let done = false;
+  const pending = waitForControlCommit(button, status, '0', 'ready', '', options).then(() => { done = true; });
+  assert.deepEqual(observed, [status, button]);
+  status.dataset = { revision: '1', phase: 'ready', outcome: '' }; notify(); await Promise.resolve(); assert.equal(done, false);
+  button.disabled = false; notify(); await pending;
+  assert.equal(done, true); assert.equal(disconnected, 1); assert.equal(cancelled, 1);
+  deadline(); assert.equal(disconnected, 1);
+});
+test('DOM observer rejects committed error and unchanged deadline; no timeout inflation', async () => {
+  for (const changed of [false, true]) {
+    let notify, deadline, disconnected = false;
+    const status = { dataset: { revision: '0' }, textContent: 'status' };
+    const promise = waitForControlCommit({ disabled: false }, status, '0', 'ready', '', {
+      Observer: class { constructor(fn) { notify = fn; } observe() {} disconnect() { disconnected = true; } },
+      schedule(fn, ms) { assert.equal(ms, 4000); deadline = fn; }, cancel() {},
+    });
+    if (changed) { status.dataset = { revision: '1', phase: 'error', outcome: '' }; notify(); } else deadline();
+    await assert.rejects(promise, changed ? /unexpected committed/ : /timeout/); assert.equal(disconnected, true);
+  }
 });

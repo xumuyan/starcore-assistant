@@ -1758,3 +1758,13 @@
 - 验证结果：Rust45/45，最终相关92/92，完整npm test 1011/1011（零失败/取消/跳过），Tauri debug和build:mac:check通过；原WebView两模式诊断status0/signal null/无error，原两轮启停PASS及ACTIVE_EXIT PASS。git diff --check通过，未安装。
 - 遗留问题：页面尚未接线，不是业务UI或页面commit ACK验收；首次WebView失败未定位。T1已启动、未验收，真实配置网络聊天/唤醒语音/听写/旧数据迁移/提醒/完整视觉性能矩阵/macOS正式分发/Windows仍待完成，完整目标不缩减。下一批接默认关闭隔离文本UI并做实际WebView业务验证。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261202-003] bridge typed isolated requests through native IPC`。
+
+## SC-20261203-001 隐藏WebView提交等待修复
+
+- 北京时间：2026-12-03 00:18:23 +08:00。
+- 修改或新增：MutationObserver提交等待、固定字段失败诊断、模拟测试与证据/计划同步；未改变生产协议、权限或安装。
+- 遇到的难题：原包第二轮start后超时，20秒退出1；历史第二轮service超时仍保留。最初测试迁移遗漏一个注入导致8/9。
+- 处理方式：移除160次25ms轮询依赖，观察真实DOM revision/phase/outcome及disabled，4秒单步/20秒原生/30秒进程不变；模拟使用真实waiter，不放松断言，不以重复通过唯一归因历史失败。
+- 验证结果：相关9/9，完整npm test 1013/1013，Tauri debug构建通过；实际WKWebView五次两轮PASS、ACTIVE_EXIT PASS。git diff --check通过；原生无修改，本批未重复Mac或安装。
+- 遗留问题：T1已启动、未验收；页面文本/commit ACK尚未接线，真实聊天/语音/听写/数据迁移/提醒/完整矩阵/macOS正式分发/Windows未完成；下一批页面接线，完整目标不缩减。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-001] observe committed WebView controls without timer polling`。
