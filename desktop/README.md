@@ -392,3 +392,7 @@ Rust新增独立夹具重现无关pre_exec子进程继承锁和stdin写端：CLO
 ### 原生请求接线（SC-20261202-003）
 
 settings-only sidecar_session_open/sidecar_request已接入真实Node，严格会话身份、类型、字节上限和回执投影。页面尚未接线，业务展示ACK/真实网络语音/旧数据仍未验收；未安装。见 [证据及首次WebView失败记录](../docs/verification/2026-12-02-tauri-t1-native-requests.md)。
+
+### 隔离文本页面（SC-20261203-002）
+
+设置页启用通信后可显式打开隔离会话、提交测试文字并显示实际服务消息；React DOM提交后才ACK。默认关闭、禁网络/音频/旧数据，未安装，T1未整体验收。两轮实际WebView业务检查通过不等于物理交互/真实在线聊天。见 [页面证据](../docs/verification/2026-12-03-tauri-request-ui.md)。

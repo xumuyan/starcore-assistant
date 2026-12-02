@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequestController } from '../desktop/frontend/request-controller.mjs';
+import { readFileSync } from 'node:fs';
+function fixture() {
+  const calls = [], states = [], pending = []; let tick;
+  const controller = createRequestController((name, args) => { calls.push([name,args]); return new Promise(resolve => pending.push(resolve)); }, state => states.push(state), { schedule: fn => { tick = fn; }, unschedule: () => { tick = null; } });
+  return { controller, calls, states, pending, tick: () => tick?.() };
+}
+const turn = () => new Promise(resolve => setImmediate(resolve));
+const frame = extra => ({ session:'s', phase:'ready', activeRequest:null, queued:0, completion:null, event:null, ...extra });
+test('controller is inert and one-inflight; exact committed event required before ACK', async () => {
+  const h=fixture(); assert.equal(h.calls.length,0);
+  const opening=h.controller.open(); h.pending.shift()('s'); await opening;
+  const text=h.controller.text('synthetic'); assert.equal(await h.controller.text('overlap'), false);
+  h.pending.shift()(frame({ activeRequest:1 })); await text; h.tick();
+  const event={ session:'s',request:1,revision:1,type:'message',content:'synthetic',role:'user' };
+  h.pending.shift()(frame({queued:1,event})); await turn();
+  assert.equal(h.calls.length,3); h.tick(); assert.equal(h.calls.length,3);
+  assert.equal(await h.controller.commit({...event}),false);
+  const ack=h.controller.commit(event); assert.deepEqual(h.calls.at(-1)[1].command,{type:'ack',request:1,revision:1});
+  assert.equal(await h.controller.commit(event),false); h.pending.shift()(frame()); await ack; h.controller.dispose();
+});
+test('disposed or foreign responses cannot publish or schedule ACK; invalid text stays local', async () => {
+  for(const disposed of [true,false]) {
+    const h=fixture(); const open=h.controller.open();h.pending.shift()('s');await open;
+    assert.equal(await h.controller.text(' '),false); assert.equal(await h.controller.text('x'.repeat(8001)),false);
+    const text=h.controller.text('synthetic');const before=h.states.length;
+    if(disposed)h.controller.dispose();h.pending.shift()(frame({session:'foreign'}));await text;
+    assert.equal(h.states.length,disposed?before:before+1);if(!disposed)assert.equal(h.states.at(-1).phase,'error');
+    h.tick();assert.equal(h.calls.length,2);
+  }
+});
+test('cancel suppresses old event ACK and retains active slot until actual drain', async () => {
+  const h=fixture();const open=h.controller.open();h.pending.shift()('s');await open;
+  const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+  const cancel=h.controller.cancel();assert.deepEqual(h.calls.at(-1)[1].command,{type:'cancel',request:1});
+  h.pending.shift()(frame({activeRequest:1}));await cancel;
+  assert.equal(await h.controller.text('overlap'),false);assert.equal(await h.controller.cancel(),false);
+  h.tick();h.pending.shift()(frame({completion:{request:1,outcome:'cancelled'}}));await turn();h.controller.dispose();
+});
+test('React ACK is layout-effect bound to committed revision; real self-check verifies both messages and empty queue', () => {
+  const read=p=>readFileSync(new URL('../desktop/frontend/'+p,import.meta.url),'utf8');
+  const ui=read('request-controls.jsx');assert.match(ui,/useLayoutEffect/);assert.match(ui,/shown.current\?\.dataset.revision === String\(event.revision\)/);assert.match(ui,/commit\(event\)/);assert.match(ui,/current.dispose\(\)/);assert.match(ui,/slice\(-32\)/);
+  const check=read('request-self-check.mjs');for(const term of ['requestComplete', 'requestQueued', 'data-request-role="user"', 'data-request-role="assistant"']) assert.ok(check.includes(term));
+});

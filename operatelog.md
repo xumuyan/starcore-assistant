@@ -1768,3 +1768,13 @@
 - 验证结果：相关9/9，完整npm test 1013/1013，Tauri debug构建通过；实际WKWebView五次两轮PASS、ACTIVE_EXIT PASS。git diff --check通过；原生无修改，本批未重复Mac或安装。
 - 遗留问题：T1已启动、未验收；页面文本/commit ACK尚未接线，真实聊天/语音/听写/数据迁移/提醒/完整矩阵/macOS正式分发/Windows未完成；下一批页面接线，完整目标不缩减。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-001] observe committed WebView controls without timer polling`。
+
+## SC-20261203-002 隔离文本页面与提交ACK
+
+- 北京时间：2026-12-03 00:25:22 +08:00。
+- 修改或新增：默认关闭的隔离文本UI、单在途controller、匹配DOM revision的layout-effect ACK、取消/dispose迟到抑制、有界消息；两轮实际WebView合成文本业务检查与测试/证据/计划/README同步。上批已推送并核对abd850d1a44bb64958c21dc54ecdd7ea48d23031。
+- 遇到的难题：首次业务WebView第一轮ping后FAIL，临时原生无会话打开记录；按钮DOM已提交但被动effect未初始化controller。
+- 处理方式：controller改layout effect初始化，原生临时诊断完整撤回；不放宽原20/30秒期限，业务两轮必须展示用户/助手文本且completed/queued=0才finish。
+- 验证结果：相关29/29、完整npm test 1018/1018，Tauri debug构建通过；实际两轮业务WebView PASS、原ACTIVE_EXIT PASS，git diff --check通过。原生无最终改动，本批未重复Mac安装/构建。
+- 遗留问题：真实WebView取消竞争/实际网络drain未验收，取消在其他IPC在途时拒绝；当前仅隔离文字，不是生产聊天。T1已启动、未验收；配置网络/语音/听写/旧数据迁移/项目/Codex/提醒/浏览器/完整矩阵/macOS正式分发/Windows仍待完成。下一步取消完成竞争和会话生命周期再接真实配置业务，完整目标不缩减。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-002] connect isolated text UI with committed event acknowledgements`。

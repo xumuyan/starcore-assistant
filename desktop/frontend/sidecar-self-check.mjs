@@ -1,6 +1,7 @@
+import { runRequestSelfCheck } from './request-self-check.mjs';
 import { waitForControlCommit } from './committed-control.mjs';
 // Click only our own fixed controls. Not OS input or a physical usability test.
-export async function runSidecarSelfCheck(document, invoke, wait = waitForControlCommit, exitCheck = false) {
+export async function runSidecarSelfCheck(document, invoke, wait = waitForControlCommit, exitCheck = false, requestCheck = runRequestSelfCheck) {
   async function click(command, phase, outcome = '') {
     const button = document.querySelector(`[data-sidecar-command="${command}"]`);
     const status = document.querySelector('[data-sidecar-status]');
@@ -13,6 +14,7 @@ export async function runSidecarSelfCheck(document, invoke, wait = waitForContro
     await click('sidecar_start', 'ready');
     await click('sidecar_service_check', 'service-checked');
     await click('sidecar_ping', 'ready');
+    if (!exitCheck) await requestCheck(document);
     if (!exitCheck) await click('sidecar_stop', 'stopped', 'graceful');
   }
   await invoke('sidecar_check_finish', { passed: true });

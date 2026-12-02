@@ -18,7 +18,7 @@ function dom({ stuck = false, wrong = false, disabled = false } = {}) {
 }
 test('WebView rehearsal clicks actual control selectors twice and requires committed results', async () => {
   const h = dom(); const finish = [];
-  await runSidecarSelfCheck(h.document, async (...args) => finish.push(args), wait);
+  await runSidecarSelfCheck(h.document, async (...args) => finish.push(args), wait, false, async () => {});
   assert.deepEqual(h.calls, ['sidecar_start', 'sidecar_service_check', 'sidecar_ping', 'sidecar_stop', 'sidecar_start', 'sidecar_service_check', 'sidecar_ping', 'sidecar_stop']);
   assert.deepEqual(finish, [['sidecar_check_finish', { passed: true }]]);
 });
@@ -98,4 +98,13 @@ test('DOM observer rejects committed error and unchanged deadline; no timeout in
     if (changed) { status.dataset = { revision: '1', phase: 'error', outcome: '' }; notify(); } else deadline();
     await assert.rejects(promise, changed ? /unexpected committed/ : /timeout/); assert.equal(disconnected, true);
   }
+});
+
+test('two-round rehearsal requires both business checks and never finishes after business failure', async () => {
+  const h = dom(); let count = 0, finished = false;
+  await runSidecarSelfCheck(h.document, async () => { finished = true; }, wait, false, async () => { count++; });
+  assert.equal(count, 2); assert.equal(finished, true);
+  finished = false;
+  await assert.rejects(runSidecarSelfCheck(dom().document, async () => { finished = true; }, wait, false, async () => { throw new Error('business commit failed'); }), /business commit failed/);
+  assert.equal(finished, false);
 });
