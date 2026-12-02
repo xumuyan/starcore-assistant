@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261202-002）：实际Node入口新增显式SESSION_OPEN隔离文本/请求身份/事件poll-ACK/取消与关闭等待；真实加密服务及子进程协议验证通过，Rust/UI尚未接线，不是用户可用聊天。下一批完成受限原生命令与页面commit后ACK，再接真实配置聊天、唤醒语音、右Ctrl听写、历史设置兼容迁移、提醒与macOS正式交付、Windows；完整目标不缩减。T1已启动、未验收，T0/T2～T4未整阶段验收，本批未安装。见 [请求协议证据](docs/verification/2026-12-02-tauri-t1-requests.md)。
+当前下一步（SC-20261202-003）：新增settings-only原生会话打开/请求命令，身份从调用者校验到Node，严格类型/有界读取/事件投影及真实文本-ACK-重启隔离Rust验证通过；页面尚未接线。下一步做默认关闭隔离文本UI与页面commit后ACK/失效，再推进真实配置聊天、唤醒语音、右Ctrl听写、历史设置迁移、提醒及macOS正式交付/Windows，完整目标不缩减。T1已启动、未验收，本批未安装；首次原WebView失败根因未明，后续相同期限两模式通过不撤销失败。见 [原生请求证据](docs/verification/2026-12-02-tauri-t1-native-requests.md)。
+
+Node请求检查点（SC-20261202-002）：实际Node入口新增显式SESSION_OPEN隔离文本/请求身份/事件poll-ACK/取消与关闭等待；真实加密服务及子进程协议验证通过，Rust/UI尚未接线，不是用户可用聊天。下一批完成受限原生命令与页面commit后ACK，再接真实配置聊天、唤醒语音、右Ctrl听写、历史设置兼容迁移、提醒与macOS正式交付、Windows；完整目标不缩减。T1已启动、未验收，T0/T2～T4未整阶段验收，本批未安装。见 [请求协议证据](docs/verification/2026-12-02-tauri-t1-requests.md)。
 
 spawn修复检查点（SC-20261202-001）：完整目标不缩减：稳定性→真实聊天→唤醒语音→右Ctrl听写→历史设置/数据兼容/提醒→macOS正式交付→Windows。当前实现macOS受管posix_spawn显式fd映射与租约取得/close对spawn短窗口的读写边界，spawn之间仍并发；仅替换spawn仍失败的记录保留，组合方案原并发Rust连续10轮42/42及实际WebView两轮/空闲存活Node整壳退出通过。生产受管创建路径已修正，不声称外部任意fork或所有历史失败均解决。下一步按T1依赖继续请求身份/取消/事件ACK及在途任务关闭，真实用户库/配置接入前补数据策略；整GUI SIGKILL、分发/迁移/Windows等仍未验收。T1已启动、未验收，T0/T2～T4未整阶段验收；本批未安装。见 [spawn修复证据](docs/verification/2026-12-02-tauri-t1-spawn.md)。
 

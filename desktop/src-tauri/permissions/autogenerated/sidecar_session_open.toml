@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sidecar-session-open"
+description = "Enables the sidecar_session_open command without any pre-configured scope."
+commands.allow = ["sidecar_session_open"]
+
+[[permission]]
+identifier = "deny-sidecar-session-open"
+description = "Denies the sidecar_session_open command without any pre-configured scope."
+commands.deny = ["sidecar_session_open"]

@@ -1,6 +1,7 @@
 //! Opt-in development transport and isolated empty service check. No user data/voice or shell API.
 use serde::Serialize;
-use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, sync::{mpsc, Mutex, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
+use crate::request_protocol::{Request, Reply, identity};
+use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, sync::{mpsc, Mutex, Arc, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
 use tauri::{Manager, WebviewWindow};
 #[cfg(target_os = "macos")]
 use crate::sidecar_process::Child;
@@ -19,6 +20,9 @@ struct Session {
     seq: u64,
     _lease: Option<crate::isolation::Lease>,
     stopped: Option<StopOutcome>,
+    business: Arc<AtomicBool>,
+    session_id: Option<String>,
+    request_seq: u64,
 }
 impl Session {
     #[cfg(test)]
@@ -41,21 +45,25 @@ impl Session {
         let input = child.stdin.take();
         let output = child.stdout.take().ok_or("sidecar stdout unavailable")?;
         let (tx, replies) = mpsc::sync_channel(2);
+        let business = Arc::new(AtomicBool::new(false));
+        let reader_business = business.clone();
         let reader = thread::spawn(move || {
             let mut reader = BufReader::new(output);
             loop {
-                let mut line = Vec::new();
-                // Bound allocation before decoding; unsolicited floods never queue indefinitely.
-                match reader.by_ref().take(129).read_until(b'\n', &mut line) {
-                    Ok(0) | Err(_) => break,
-                    Ok(_) if line.len() > 128 || line.last() != Some(&b'\n') => break,
-                    _ => {}
+                let mut first = [0];
+                if reader.read_exact(&mut first).is_err() { break; }
+                // Select after input arrives, not before the blocking read.
+                let limit = if reader_business.load(Ordering::SeqCst) { 65_536 } else { 128 };
+                let mut line = vec![first[0]];
+                if first[0] != b'\n' {
+                    if reader.by_ref().take(limit as u64).read_until(b'\n', &mut line).is_err() { break; }
                 }
+                if line.len() > limit || line.last() != Some(&b'\n') { break; }
                 let Ok(line) = String::from_utf8(line) else { break; };
                 if tx.try_send(line).is_err() { break; }
             }
         });
-        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0, _lease: lease, stopped: None };
+        let mut session = Self { child, input, replies, reader: Some(reader), seq: 0, _lease: lease, stopped: None, business, session_id: None, request_seq: 0 };
         session.expect("MOSS_SIDECAR/1 READY\n")?;
         Ok(session)
     }
@@ -73,6 +81,30 @@ impl Session {
         self.seq = self.seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
         writeln!(self.input.as_mut().ok_or("sidecar closed")?, "SERVICE_CHECK {}", self.seq).map_err(|_| "sidecar write failed")?;
         self.expect(&format!("SERVICE_OK {} CLOSED EMPTY OFF\n", self.seq))
+    }
+    fn open_requests(&mut self) -> Result<String, String> {
+        if self.session_id.is_some() { return Err("session already open".into()); }
+        self.seq = self.seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
+        writeln!(self.input.as_mut().ok_or("sidecar closed")?, "SESSION_OPEN {}", self.seq).map_err(|_| "sidecar write failed")?;
+        let line = self.replies.recv_timeout(DEADLINE).map_err(|_| "session response unavailable")?;
+        let prefix = format!("SESSION_READY {} ", self.seq);
+        let id = line.strip_prefix(&prefix).and_then(|v| v.strip_suffix('\n')).ok_or("session protocol mismatch")?;
+        if !identity(id) { return Err("invalid session identity".into()); }
+        self.session_id = Some(id.to_owned()); self.business.store(true, Ordering::SeqCst);
+        Ok(id.to_owned())
+    }
+    fn request(&mut self, command: Request) -> Result<Reply, String> {
+        let id = self.session_id.as_ref().ok_or("session not open")?;
+        self.request_seq = self.request_seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
+        let mut value = serde_json::to_value(command).map_err(|_| "invalid request")?;
+        value["session"] = id.clone().into(); value["sequence"] = self.request_seq.into();
+        let line = serde_json::to_string(&value).map_err(|_| "invalid request")?;
+        if line.len() + 1 > 65_536 { return Err("request too large".into()); }
+        writeln!(self.input.as_mut().ok_or("sidecar closed")?, "{}", line).map_err(|_| "sidecar write failed")?;
+        let line = self.replies.recv_timeout(DEADLINE).map_err(|_| "request response unavailable")?;
+        let reply: Reply = serde_json::from_str(&line).map_err(|_| "invalid response")?;
+        if !reply.valid(id, self.request_seq) { return Err("invalid response identity or payload".into()); }
+        Ok(reply)
     }
     fn stop(&mut self) -> Result<StopOutcome, String> {
         if let Some(outcome) = self.stopped { return Ok(outcome); }
@@ -130,6 +162,19 @@ impl Bridge {
         if result.is_err() { guard.take(); }
         result.map(|_| Status { phase: "service-checked", production_services: false, stop_outcome: None })
     }
+    fn open_requests(&self) -> Result<String, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        let result = guard.as_mut().ok_or("sidecar disabled")?.open_requests();
+        if result.is_err() { guard.take(); } result
+    }
+    fn request(&self, identity: &str, command: Request) -> Result<Reply, String> {
+        let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        let session = guard.as_mut().ok_or("sidecar disabled")?;
+        // Stale UI must not kill or send commands to a new session.
+        if session.session_id.as_deref() != Some(identity) || !command.valid() { return Err("invalid request identity or payload".into()); }
+        let result = session.request(command);
+        if result.is_err() { guard.take(); } result
+    }
     fn ping(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let result = guard.as_mut().ok_or("sidecar disabled")?.ping();
@@ -177,11 +222,55 @@ pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
         .await.map_err(|_| "sidecar worker failed")?
 }
 
+#[tauri::command]
+pub async fn sidecar_session_open(caller: WebviewWindow) -> Result<String, String> {
+    authorize(caller.label())?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().open_requests()).await.map_err(|_| "sidecar worker failed")?
+}
+#[tauri::command]
+pub async fn sidecar_request(caller: WebviewWindow, session: String, command: Request) -> Result<Reply, String> {
+    authorize(caller.label())?;
+    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().request(&session, command)).await.map_err(|_| "sidecar worker failed")?
+}
+
 #[cfg(all(test, target_os = "macos"))]
 pub mod tests {
     use super::*;
     use std::process::{Child, Command, Stdio};
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
+    #[test] fn real_request_frames_ack_restart_and_stale_identity_isolation() {
+        let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap();
+        let id = bridge.open_requests().unwrap();
+        assert!(bridge.request("stale", Request::Poll {}).is_err());
+        assert!(bridge.request(&id, Request::Text { text: " ".into() }).is_err());
+        let reply = bridge.request(&id, Request::Text { text: "synthetic native request".into() }).unwrap();
+        assert_eq!(reply.active_request, Some(1));
+        let mut messages = 0; let mut done = false;
+        for _ in 0..32 {
+            let reply = bridge.request(&id, Request::Poll {}).unwrap();
+            if let Some(event) = reply.event {
+                if event.kind == "message" { messages += 1; }
+                let repeated = bridge.request(&id, Request::Poll {}).unwrap().event.unwrap();
+                assert_eq!(repeated.revision, event.revision);
+                bridge.request(&id, Request::Ack { request: event.request, revision: event.revision }).unwrap();
+            } else if reply.completion.is_some() { done = true; break; }
+        }
+        assert!(done); assert_eq!(messages, 2);
+        assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+        bridge.start(node(), area.0.clone()).unwrap(); let next = bridge.open_requests().unwrap(); assert_ne!(id, next);
+        assert!(bridge.request(&id, Request::Cancel { request: 1 }).is_err());
+        bridge.request(&next, Request::Poll {}).unwrap();
+        assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+        crate::isolation::tests::contender(&area.0, true);
+    }
+    #[test] fn request_payload_reader_stays_bounded_and_checks_reply_identity() {
+        for reply in ["x".repeat(65_537), "{}".into()] {
+            let script = format!("process.stdout.write('MOSS_SIDECAR/1 READY\\n');let n=0;process.stdin.on('data',()=>{{if(n++===0)process.stdout.write('SESSION_READY 1 00000000-0000-4000-8000-000000000000\\n');else process.stdout.write({});}});", serde_json::to_string(&(reply + "\n")).unwrap());
+            let mut session = Session::launch(node(), &script).unwrap(); session.open_requests().unwrap();
+            assert!(session.request(Request::Poll {}).is_err()); session.stop().unwrap();
+        }
+    }
     #[test] fn child_keeps_lock_after_parent_handle_loss_until_actual_exit() {
         let area = crate::isolation::tests::Area::new();
         let lease = crate::isolation::Lease::acquire(&area.0).unwrap();

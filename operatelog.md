@@ -1748,3 +1748,13 @@
 - 验证结果：相关31/31、完整npm test 1008/1008、Rust42/42通过；新增文档守护后相关98/98、最终完整1009/1009通过。首次最终全回归漏设RUSTUP_TOOLCHAIN而使用缺manifest的stable工具链失败；恢复既定1.100.0进程环境后通过，未修改断言。真实子进程文本/事件/ACK/拒绝/EOF与真实加密库通过；异步取消仅受控Promise证据，不是实际网络验收。原生代码未改，未重复Mac或UI验收；git diff --check通过。
 - 遗留问题：Rust/页面尚未接线，ACK还不是页面commit确认；真实配置聊天/唤醒/听写/数据迁移/提醒/整GUI异常退出/正式分发/Windows未完成，T1已启动、未验收，本批未安装，完整目标不缩减。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261202-002] add bounded isolated service request protocol`。
+
+## SC-20261202-003 原生隔离请求接线
+
+- 北京时间：2026-12-02 23:59:59 +08:00（记录时刻）。
+- 修改或新增：settings-only session_open/request命令及ACL，Serde严格请求/回执，调用者会话ID与Node身份检查、升级后有界读取、真实文本/事件ACK/重启隔离测试；计划/README/证据/守护同步。上一批实际提交81eaf3526598f5740d65326e788422c4780f7638，push成功而两次远端独立查询超时，未冒充核对一致。
+- 遇到的难题：首次Rust43项中1项失败，Serde unit Poll未拒绝额外字段；原WebView runner通用失败未给底层状态，后续链式exit/Mac未执行。
+- 处理方式：Poll改为空结构，原断言不放松；首字节到达后选择读取上限，旧128字节/3秒/500ms保留。查无残留探针后用同30秒边界采集原WebView两模式真实退出状态，保留先前失败未定因。旧页面身份在写入前拒绝，不退休新会话。
+- 验证结果：Rust45/45，最终相关92/92，完整npm test 1011/1011（零失败/取消/跳过），Tauri debug和build:mac:check通过；原WebView两模式诊断status0/signal null/无error，原两轮启停PASS及ACTIVE_EXIT PASS。git diff --check通过，未安装。
+- 遗留问题：页面尚未接线，不是业务UI或页面commit ACK验收；首次WebView失败未定位。T1已启动、未验收，真实配置网络聊天/唤醒语音/听写/旧数据迁移/提醒/完整视觉性能矩阵/macOS正式分发/Windows仍待完成，完整目标不缩减。下一批接默认关闭隔离文本UI并做实际WebView业务验证。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261202-003] bridge typed isolated requests through native IPC`。

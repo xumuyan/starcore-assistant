@@ -30,7 +30,7 @@ test('T1 transport is fixed, private, opt-in and settings-only without broadenin
     for (const file of ['desktop/src-tauri/permissions/sidecar.toml', 'desktop/src-tauri/build.rs', 'desktop/src-tauri/src/main.rs', 'desktop/frontend/sidecar-controls.jsx']) assert.ok(read(file).includes(command));
   }
   const rust = read('desktop/src-tauri/src/sidecar.rs');
-  for (const pattern of [/env_clear\(\)/, /cfg!\(debug_assertions\)/, /MOSS_T1_NODE/, /sync_channel\(2\)/, /take\(129\)/, /recv_timeout\(DEADLINE\)/, /self\.child\.wait\(\)/, /sidecar retiring/]) assert.match(rust, pattern);
+  for (const pattern of [/env_clear\(\)/, /cfg!\(debug_assertions\)/, /MOSS_T1_NODE/, /sync_channel\(2\)/, /line.len\(\) > limit/, /recv_timeout\(DEADLINE\)/, /self\.child\.wait\(\)/, /sidecar retiring/]) assert.match(rust, pattern);
   assert.match(read('desktop/src-tauri/src/main.rs'), /RunEvent::Exit\)[\s\S]*sidecar::Bridge>\(\)\.shutdown\(\)/);
   assert.doesNotMatch(script.replace(/\/\/[^\n]*/g, ''), /require\(|import |fetch\(|child_process|assistant-host|assistant-service/);
   const frontend = read('desktop/frontend/sidecar-controls.jsx');
@@ -98,4 +98,20 @@ test('lease acquire and close exclude spawn snapshots while spawn calls stay con
   assert.ok(isolation.includes('spawn must remain concurrent'));
   assert.ok(isolation.includes('managed_spawns_can_overlap_but_close_waits_for_snapshot_release'));
   assert.match(read('desktop/src-tauri/src/sidecar_process.rs'), /pub fn spawn[\s\S]*spawn_boundary\(\)/);
+});
+
+test('request IPC is settings-only, identity-preserving and bounded after explicit upgrade', () => {
+  for (const command of ['sidecar_session_open', 'sidecar_request']) {
+    for (const file of ['desktop/src-tauri/build.rs', 'desktop/src-tauri/src/main.rs', 'desktop/src-tauri/permissions/sidecar.toml']) assert.ok(read(file).includes(command));
+    assert.doesNotMatch(read('desktop/src-tauri/permissions/probe.toml'), new RegExp(command));
+  }
+  const rust = read('desktop/src-tauri/src/sidecar.rs');
+  assert.match(rust, /session.session_id.as_deref\(\) != Some\(identity\) \|\| !command.valid\(\)/);
+  assert.match(rust, /reader_business.load\(Ordering::SeqCst\) \{ 65_536 \} else \{ 128 \}/);
+  assert.match(rust, /sidecar_request\(caller: WebviewWindow, session: String, command: Request\)[\s\S]*authorize\(caller.label\(\)\)\?/);
+  assert.match(rust, /reply.valid\(id, self.request_seq\)/);
+  const protocol = read('desktop/src-tauri/src/request_protocol.rs');
+  assert.match(protocol, /deny_unknown_fields/);
+  assert.match(protocol, /encode_utf16\(\).count\(\) <= 8000/);
+  assert.match(protocol, /self.queued > 32/);
 });

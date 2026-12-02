@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod check;
 mod sidecar;
+mod request_protocol;
 mod sidecar_check;
 mod isolation;
 #[cfg(target_os = "macos")]
@@ -424,6 +425,8 @@ fn main() {
             sidecar::sidecar_ping,
             sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
+            sidecar::sidecar_session_open,
+            sidecar::sidecar_request,
             sidecar_check::sidecar_check_finish,
             check::probe_check_ready,
             check::probe_check_rendered,

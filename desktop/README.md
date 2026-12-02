@@ -388,3 +388,7 @@ Rust新增独立夹具重现无关pre_exec子进程继承锁和stdin写端：CLO
 ### 隔离请求协议（SC-20261202-002）
 
 实际Node入口支持显式SESSION_OPEN及text/poll/ack/cancel。会话与命令/请求/事件身份严格匹配；事件有界、先投递后ACK、取消不等于drain。旧128字节传输不变，显式升级后65536字节帧，禁网络/音频/Codex。Rust/UI尚未接线，T1未整体验收、未安装，完整新版范围不变。见 [证据](../docs/verification/2026-12-02-tauri-t1-requests.md)。
+
+### 原生请求接线（SC-20261202-003）
+
+settings-only sidecar_session_open/sidecar_request已接入真实Node，严格会话身份、类型、字节上限和回执投影。页面尚未接线，业务展示ACK/真实网络语音/旧数据仍未验收；未安装。见 [证据及首次WebView失败记录](../docs/verification/2026-12-02-tauri-t1-native-requests.md)。
