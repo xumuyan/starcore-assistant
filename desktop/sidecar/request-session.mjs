@@ -1,0 +1,92 @@
+// Private, bounded request/event protocol. No renderer or production data access.
+import { randomUUID } from 'node:crypto';
+import { createServiceAdapter } from './service-adapter.mjs';
+
+const LIMIT = 65_536, EVENT_LIMIT = 32, QUEUE_BYTES = 131_072;
+const positive = n => Number.isSafeInteger(n) && n > 0;
+export function createRequestSession({ root, makeAdapter = createServiceAdapter } = {}) {
+  const session = randomUUID();
+  let phase = 'starting', command = 0, request = 0, revision = 0;
+  let active, operation, closing, delivered, bytes = 0, events = [], failed = false;
+  let completion = null;
+  const adapter = makeAdapter({ root, emit(event) {
+    if (phase !== 'ready' || !active || active.cancelled || failed) return;
+    // Explicit projection only. Never forward settings, paths, keys or raw errors.
+    let value;
+    if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
+      value = { type: 'message', role: event.role, content: event.content };
+    } else if (event.type === 'state' && typeof event.name === 'string') {
+      value = { type: 'state', name: event.name.slice(0, 32) };
+    } else if (event.type === 'error') value = { type: 'error', code: 'service-error' };
+    else return;
+    if (!Number.isSafeInteger(revision + 1)) { overflow(); return; }
+    const frame = Object.freeze({ session, request: active.id, revision: ++revision, ...value });
+    const size = Buffer.byteLength(JSON.stringify(frame));
+    if (size > LIMIT / 2 || events.length >= EVENT_LIMIT || bytes + size > QUEUE_BYTES) { overflow(); return; }
+    events.push({ frame, size }); bytes += size;
+  } });
+  function clear() { events = []; bytes = 0; delivered = undefined; }
+  function overflow() {
+    failed = true; clear();
+    if (active) active.cancelled = true;
+    adapter.cancel();
+  }
+  function snapshot() {
+    return { session, phase, activeRequest: active?.id ?? null, completion, queued: events.length };
+  }
+  async function start() {
+    if (phase !== 'starting') throw new Error('session retired');
+    try {
+      await adapter.start();
+      if (phase === 'starting') phase = 'ready';
+      return snapshot();
+    } catch { await close(); throw new Error('session unavailable'); }
+  }
+  function execute(input) {
+    if (phase !== 'ready' || failed) throw new Error('session unavailable');
+    if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
+    const keys = { text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
+    if (input.type === 'text') {
+      if (active || events.length) throw new Error('request still draining or unacknowledged');
+      if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1)) throw new Error('invalid text');
+      active = { id: ++request, cancelled: false }; completion = null;
+      const current = active;
+      // Reserve identity before running service callbacks; cancellation can arrive
+      // while the actual Promise is pending, without freeing its slot prematurely.
+      operation = Promise.resolve().then(() => {
+        if (!current.cancelled && phase === 'ready') return adapter.text(input.text);
+      }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
+    } else if (input.type === 'cancel') {
+      if (!active || input.request !== active.id || active.cancelled) throw new Error('invalid cancellation');
+      active.cancelled = true; clear(); adapter.cancel();
+    } else if (input.type === 'ack') {
+      const head = events[0];
+      if (!head || delivered !== head.frame.revision || input.request !== head.frame.request || input.revision !== head.frame.revision) throw new Error('invalid acknowledgement');
+      bytes -= head.size; events.shift(); delivered = undefined;
+    }
+    command = input.sequence;
+    let event = null;
+    if (input.type === 'poll' && events[0]) { event = events[0].frame; delivered = event.revision; }
+    return { sequence: command, ...snapshot(), event };
+  }
+  function finish(current, outcome) {
+    completion = Object.freeze({ request: current.id, outcome: current.cancelled ? 'cancelled' : outcome });
+    if (active === current) active = undefined;
+  }
+  function close() {
+    if (closing) return closing;
+    phase = 'draining'; clear(); if (active) active.cancelled = true;
+    // Install closing before invoking adapter callbacks, including synchronous ones.
+    closing = Promise.resolve().then(async () => {
+      const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), operation]);
+      phase = 'closed';
+      if (results.some(result => result.status === 'rejected')) throw new Error('session close failed');
+      return snapshot();
+    });
+    return closing;
+  }
+  return Object.freeze({ session, start, execute, close });
+}
+
+export const REQUEST_LINE_LIMIT = LIMIT;

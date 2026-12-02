@@ -60,3 +60,53 @@ test('fixed service bundle is deterministic and stays within eval budget', async
   assert.equal(await bundleSidecar(), script);
   assert.ok(Buffer.byteLength(script) < 100_000);
 });
+
+async function openSession(h) {
+  h.child.stdin.write('SESSION_OPEN 1\n');
+  await h.waitFor('SESSION_READY 1 ');
+  const session = h.output().match(/SESSION_READY 1 ([a-f0-9-]{36})\n/)[1];
+  let sequence = 0;
+  return async (type, extra = {}) => {
+    sequence++;
+    h.child.stdin.write(JSON.stringify({ session, sequence, type, ...extra }) + '\n');
+    await h.waitFor(`"sequence":${sequence},`);
+    return h.output().split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line)).find(frame => frame.sequence === sequence);
+  };
+}
+test('real bundled session accepts text, polls exact events and ACKs before another request', async t => {
+  const h = await harness(t), send = await openSession(h);
+  assert.equal((await send('text', { text: 'synthetic session protocol' })).activeRequest, 1);
+  let completed = false, messages = 0;
+  for (let i = 0; i < 32; i++) {
+    const result = await send('poll');
+    if (result.event) {
+      if (result.event.type === 'message') messages++;
+      const repeat = await send('poll'); assert.deepEqual(repeat.event, result.event);
+      await send('ack', { request: result.event.request, revision: result.event.revision });
+    } else if (result.completion) { completed = true; break; }
+  }
+  assert.equal(completed, true); assert.equal(messages, 2);
+  assert.equal((await send('text', { text: 'another synthetic request' })).activeRequest, 2);
+  h.child.stdin.end(); const [code, signal] = await h.exited;
+  assert.equal(code, 0); assert.equal(signal, null);
+});
+test('session rejects replay, foreign identity, bad UTF8, unsolicited ACK and oversized frame', async t => {
+  for (const invalid of ['foreign', 'replay', 'utf8', 'ack', 'oversize']) {
+    const h = await harness(t); const send = await openSession(h);
+    const poll = await send('poll');
+    const frame = { session: poll.session, sequence: 2, type: 'poll' };
+    if (invalid === 'foreign') frame.session = '00000000-0000-0000-0000-000000000000';
+    if (invalid === 'replay') frame.sequence = 1;
+    if (invalid === 'ack') Object.assign(frame, { type: 'ack', request: 1, revision: 1 });
+    h.child.stdin.write(invalid === 'utf8' ? Buffer.from([0xff, 10]) : invalid === 'oversize' ? 'x'.repeat(65_537) : JSON.stringify(frame) + '\n');
+    const [code, signal] = await h.exited;
+    assert.equal(code, 2); assert.equal(signal, null);
+  }
+});
+test('session IDs change across processes and legacy commands cannot bypass upgraded identity', async t => {
+  const first = await harness(t), second = await harness(t);
+  const sendFirst = await openSession(first), sendSecond = await openSession(second);
+  const a = await sendFirst('poll'), b = await sendSecond('poll'); assert.notEqual(a.session, b.session);
+  first.child.stdin.write('PING 2\n'); const [code] = await first.exited; assert.equal(code, 2);
+  second.child.stdin.end(); assert.equal((await second.exited)[0], 0);
+});

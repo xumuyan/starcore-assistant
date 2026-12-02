@@ -1738,3 +1738,13 @@
 - 验证结果：组合方案默认并发Rust连续10轮42/42；最终Rust42/42、相关81/81、完整npm test 998/998（零失败/取消/跳过）、build:mac:check通过。Tauri debug构建、实际WKWebView两轮启停PASS、原退出按钮ACTIVE_EXIT PASS、原T0九点PASS；git diff --check通过。前述超时及失败保留，未安装，非物理交互验收。
 - 遗留问题：T1已启动、未验收；不受管第三方fork/任意后代持fd/系统spawn挂起不由进程内边界覆盖，未唯一归责每次历史失败。整GUI SIGKILL、在途业务drain、真实配置聊天/唤醒/听写/数据迁移/提醒与macOS正式分发/Windows仍待完成，下一批推进请求身份与取消/事件ACK，不以本批代替完整目标。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261202-001] bound managed spawn descriptor inheritance`。
+
+## SC-20261202-002 隔离服务请求与事件协议
+
+- 北京时间：2026-12-02 23:49:06 +08:00（记录时刻）。
+- 修改或新增：真实Node入口显式SESSION_OPEN、随机会话/命令序号/请求ID/事件修订号、text/poll/ack/cancel，受限事件投影与有界队列、严格UTF-8与EOF关闭等待；真实服务/加密库/真实进程及受控异步测试、证据/计划/README同步。
+- 遇到的难题：原生接线脚本误用String.index触发TypeError，仅Cargo依赖一行落盘后已撤回；初次远端查询25秒超时不能算一致。同步服务事件不能天然异步背压，取消不能当作回收。
+- 处理方式：本批先完成独立可验证的Node协议，原生无差异；队列阈值失败关闭，关闭等待实际操作，关闭异常也不跳过drain，未改原传输/测试超时。后续原生/UI为完整目标剩余项。
+- 验证结果：相关31/31、完整npm test 1008/1008、Rust42/42通过；新增文档守护后相关98/98、最终完整1009/1009通过。首次最终全回归漏设RUSTUP_TOOLCHAIN而使用缺manifest的stable工具链失败；恢复既定1.100.0进程环境后通过，未修改断言。真实子进程文本/事件/ACK/拒绝/EOF与真实加密库通过；异步取消仅受控Promise证据，不是实际网络验收。原生代码未改，未重复Mac或UI验收；git diff --check通过。
+- 遗留问题：Rust/页面尚未接线，ACK还不是页面commit确认；真实配置聊天/唤醒/听写/数据迁移/提醒/整GUI异常退出/正式分发/Windows未完成，T1已启动、未验收，本批未安装，完整目标不缩减。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261202-002] add bounded isolated service request protocol`。

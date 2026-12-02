@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, realpathSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequestSession } from '../desktop/sidecar/request-session.mjs';
+import { dispatchRequest } from '../desktop/sidecar/request-wire.mjs';
+
+async function fixture(t, makeAdapter) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-request-')));
+  const session = createRequestSession({ root, makeAdapter });
+  t.after(async () => { await session.close(); rmSync(root, { recursive: true, force: true }); });
+  assert.equal(readdirSync(root).length, 0);
+  await session.start();
+  let sequence = 0;
+  const send = (type, extra = {}) => {
+    const result = session.execute({ session: session.session, sequence: sequence + 1, type, ...extra });
+    sequence++; return result;
+  };
+  return { root, session, send };
+}
+const turn = () => new Promise(resolve => setImmediate(resolve));
+test('real encrypted service text has unique request identity, explicit delivery and exact one-shot ACK', async t => {
+  const { root, session, send } = await fixture(t);
+  const accepted = send('text', { text: 'synthetic request identity' });
+  assert.equal(accepted.activeRequest, 1); assert.equal(accepted.event, null);
+  assert.throws(() => send('text', { text: 'overlap' }), /draining/);
+  await turn();
+  const first = send('poll'); assert.equal(first.completion.outcome, 'completed');
+  assert.equal(first.event.session, session.session); assert.equal(first.event.request, 1);
+  assert.equal(first.event.content, 'synthetic request identity');
+  assert.deepEqual(send('poll').event, first.event);
+  assert.throws(() => send('ack', { request: 2, revision: first.event.revision }), /acknowledgement/);
+  send('ack', { request: 1, revision: first.event.revision });
+  assert.throws(() => send('ack', { request: 1, revision: first.event.revision }), /acknowledgement/);
+  for (let i = 0; i < 32; i++) {
+    const event = send('poll').event;
+    if (!event) break;
+    send('ack', { request: event.request, revision: event.revision });
+  }
+  assert.equal(send('text', { text: 'second synthetic request' }).activeRequest, 2);
+  await turn(); await session.close();
+  const dir = readdirSync(root)[0];
+  assert.equal(readFileSync(join(root, dir, 'assistant/conversations.sqlite')).includes(Buffer.from('synthetic request identity')), false);
+});
+test('cross-session, replay, extra keys, premature ACK and invalid text cannot execute', async t => {
+  const { session, send } = await fixture(t);
+  for (const text of ['', ' ', 42, 'x'.repeat(8001)]) assert.throws(() => send('text', { text }));
+  assert.throws(() => session.execute({ session: 'wrong', sequence: 1, type: 'poll' }), /identity/);
+  assert.throws(() => send('poll', { path: '/private' }), /command/);
+  send('text', { text: 'synthetic' }); await turn();
+  assert.throws(() => send('ack', { request: 1, revision: 1 }), /acknowledgement/);
+  assert.throws(() => session.execute({ session: session.session, sequence: 1, type: 'poll' }), /identity/);
+});
+test('cancel keeps real pending slot; stale events suppressed; close waits actual completion', async t => {
+  let emit, release, closed = false, cancelled = 0;
+  const { session, send } = await fixture(t, options => {
+    emit = options.emit;
+    return {
+      start: async () => {},
+      text: () => new Promise(resolve => { release = resolve; }),
+      cancel: () => { cancelled++; },
+      close: async () => { closed = true; },
+    };
+  });
+  send('text', { text: 'controlled' }); await turn();
+  emit({ type: 'message', role: 'assistant', content: 'before cancel' });
+  const old = send('poll').event;
+  assert.throws(() => send('cancel', { request: 2 }));
+  assert.equal(send('cancel', { request: 1 }).activeRequest, 1); assert.equal(cancelled, 1);
+  emit({ type: 'message', role: 'assistant', content: 'late' });
+  assert.equal(send('poll').event, null);
+  assert.throws(() => send('ack', { request: 1, revision: old.revision }));
+  assert.throws(() => send('text', { text: 'must wait' }));
+  let drained = false;
+  const closing = session.close(); assert.equal(session.close(), closing);
+  closing.then(() => { drained = true; }); await turn();
+  assert.equal(closed, true); assert.equal(drained, false);
+  assert.throws(() => send('poll'));
+  release(); const result = await closing;
+  assert.equal(result.phase, 'closed'); assert.equal(result.completion.outcome, 'cancelled');
+});
+test('cancel before work begins prevents service execution and cannot cancel future request', async t => {
+  let calls = 0;
+  const { send } = await fixture(t, () => ({ start: async () => {}, text: async () => { calls++; }, cancel() {}, close: async () => {} }));
+  send('text', { text: 'queued' }); send('cancel', { request: 1 }); await turn();
+  assert.equal(calls, 0); assert.equal(send('poll').completion.outcome, 'cancelled');
+  send('text', { text: 'new' }); assert.throws(() => send('cancel', { request: 1 }));
+  await turn(); assert.equal(calls, 1);
+});
+test('overflow fails closed instead of dropping silently or growing an event backlog', async t => {
+  let emit, cancelled = 0;
+  const { send } = await fixture(t, options => {
+    emit = options.emit;
+    return { start: async () => {}, text: async () => {
+      for (let i = 0; i < 40; i++) emit({ type: 'state', name: 'thinking' });
+    }, cancel: () => { cancelled++; }, close: async () => {} };
+  });
+  send('text', { text: 'overflow' }); await turn();
+  assert.equal(cancelled, 1); assert.throws(() => send('poll'), /unavailable/);
+});
+test('only explicit event fields pass; malformed UTF-8 and blocked output fail closed', async t => {
+  const { session, send } = await fixture(t, ({ emit }) => ({ start: async () => {}, text: async () => {
+    emit({ type: 'configured', keys: 'synthetic-secret' });
+    emit({ type: 'error', message: 'synthetic-secret' });
+  }, cancel() {}, close: async () => {} }));
+  send('text', { text: 'projection' }); await turn();
+  const event = send('poll').event;
+  assert.equal(event.code, 'service-error'); assert.equal(event.message, undefined);
+  assert.throws(() => dispatchRequest(Buffer.from([0xff]), session, { write() { assert.fail(); } }));
+  assert.throws(() => dispatchRequest(Buffer.alloc(65_537), session, { write() { assert.fail(); } }));
+  const command = Buffer.from(JSON.stringify({ session: session.session, sequence: 3, type: 'poll' }));
+  assert.throws(() => dispatchRequest(command, session, { write: () => false }), /backpressure/);
+});
+
+test('adapter close failure still waits pending operation and reports failure', async t => {
+  let release;
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-request-close-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const session = createRequestSession({ root, makeAdapter: () => ({ start: async () => {},
+    text: () => new Promise(resolve => { release = resolve; }), cancel() {},
+    close: async () => { throw new Error('synthetic close failure'); } }) });
+  await session.start(); session.execute({ session: session.session, sequence: 1, type: 'text', text: 'pending' }); await turn();
+  let settled = false;
+  const closing = session.close(); const rejected = assert.rejects(closing, /close failed/).then(() => { settled = true; });
+  await turn(); assert.equal(settled, false); release(); await rejected;
+});
