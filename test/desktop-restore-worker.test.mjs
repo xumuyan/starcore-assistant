@@ -1,3 +1,4 @@
+import { launchPhaseWorker } from '../test-helpers/restore-phase-worker.mjs';
 import { createRestoreTestScope } from '../test-helpers/restore-test-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,7 +72,7 @@ test('actual worker authenticates 50000 encrypted rows, rejects row 50001, prese
  for(let id=1;id<=50000;id++)insert.run(id,vault.seal({role:'user',content:'synthetic maximum'},`message/${id}`));db.exec('COMMIT');db.close();
  mark('authenticate');
  const before=readFileSync(path);let ticks=0;const timer=setInterval(()=>ticks++,5);
- try {assert.equal(await scope.run(signal=>superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchRestoreWorker(data),fact=>t.diagnostic(fact)),signal})),join(root,id));} finally {clearInterval(timer);}
+ try {assert.equal(await scope.run(signal=>superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchPhaseWorker(data,fact=>t.diagnostic(fact)),fact=>t.diagnostic(fact)),signal})),join(root,id));} finally {clearInterval(timer);}
  assert.ok(ticks>0);assert.deepEqual(readFileSync(path),before);
  mark('over-limit');
  const writer=new DatabaseSync(path);writer.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(50001,vault.seal({role:'user',content:'synthetic over limit'},'message/50001'));writer.close();

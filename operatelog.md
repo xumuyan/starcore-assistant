@@ -2138,3 +2138,15 @@
 - 证据：docs/verification/2026-12-03-tauri-restore-key.md。
 - 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-034] reuse restore validation secret key handle`；普通push后只读核对远端，受阻如实报告。
 - 最终验证补记：相关含文档98/98、626.9905ms；完整回归/tmp/moss-r32-full.log1179/1179通过，0失败/取消/跳过，75493.558583ms。最大行累计setup0/populate21/authenticate3436/over-limit12337/corrupt-over-limit12702/complete13236ms；worker online161/sample8001/loop8001ms（active7862/idle0ms）、CPU8007ms（user757/system41ms）、receipt8632/exit8663ms。仍有明显wall/CPU差异，不证明密钥复用解决间歇超时，不撤销历史10秒监督及15秒外层失败。成功最终进程快照未见本任务探针/编译器/Git远程进程，git diff --check通过；不重复不变完整回归求PASS。
+
+## SC-20261203-035 测试worker内分段耗时观测
+
+- 北京时间：2026-12-03 21:06:29 +08:00。
+- 修改或新增：测试专用phase metrics/entry/factory，包装SQLite/crypto/yield原调用，import原固定产品入口；最大行仅首轮认证接线，计数/累计毫秒固定词汇最多2条，2048bytes输入上限，过滤stderr不记录载荷；新增真实129行认证/末行失败/字节不变/原worker选项与原期限守卫，更新计划和证据文档。
+- 遇到的难题：上轮独立监督器失败1178通过/1失败（84087.438583ms）与原执行1179通过不同，wall/CPU差异不能区分同步调用等待与主动yield；诊断包装自身可能改变时间。
+- 处理方式：读取原audit-full.log确认最大行15007.629666ms、restore-worker.mjs:50的10秒监督错误/exit10141无receipt，区别原15秒外层取消，不重跑不变实现求PASS。仅测试worker统计原调用，保留this/结果异常/协议/实际exit排空/10秒和15秒/默认并发；明确同步墙钟不等于CPU或纯I/O、遗漏构造fs/JSON/Buffer/GC等阶段，不做因果结论。起点6f5ec6601a03e5dff40692dd0fd195fb72c48635跟踪干净原.local/，已读规则计划日志无嵌套规则，远端只读仍e6ea581，033/034未上线；最后普通补推另核。
+- 验证结果：/tmp/moss-r33-related.log22/22、3113.053583ms；低负载最大行authenticate960/complete2601ms，worker online43/receipt1446/exit1450ms，sqlite50012次/233ms、crypto250000次/372ms、yield783次/405ms。不重复产品构建WebView/Mac/安装（产品及原生源码未变）。完整默认并发回归另记。
+- 遗留问题：诊断不是超时修复，终止可能缺最终样本/跨流无顺序保证，观测开销和未覆盖阶段需区分；继续长期稳定功耗异常I/O取消退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天连续语音ASR播报恢复监听/右Ctrl实际听写安全写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠付款真实页面手机实收焦点/macOS正式签名公证授权安装回滚与Windows真机。T1未整体验收、完整新版未交付、未安装；不改真实数据配置权限/.local/，不恢复移除工作台。
+- 证据：docs/verification/2026-12-03-tauri-phase-observation.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-035] measure restore worker call boundaries`；普通push并只读核对远端，受阻明确报告。
+- 最终验证补记：相关含文档99/99、684.134209ms；完整回归/tmp/moss-r33-full.log1183/1183通过，0失败取消跳过、75277.292875ms。最大行累计authenticate4924/over-limit13067/corrupt-over-limit13359/complete13674ms，worker online288/receipt7986/exit8037ms；最终sqlite50012次/1062ms、crypto250000次/1584ms、yield913次/3059ms。8秒外部采样在receipt之后，loop active=0/idle=0且cpu-unavailable，不能把零当作该次worker无活动/无CPU的证明。本次只有1条内部最终样本；未出现8秒局部样本。同步调用与主动让出均占显著墙钟，不能进一步断言系统I/O、调度、解密锁或历史失败根因；计时不覆盖所有阶段且观察器有开销。成功进程快照未见本任务探针/编译器/Git远程进程；不重复完整回归求PASS，不把诊断通过当完整交付。

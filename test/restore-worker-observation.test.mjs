@@ -28,7 +28,7 @@ test('unsupported sampling and failing reporter never replace worker outcomes',a
 });
 test('maximum-row observation retains original supervisor, worker factory, deadlines and assertions',()=>{
  const source=readFileSync(new URL('./desktop-restore-worker.test.mjs',import.meta.url),'utf8');
- for(const text of ['timeout:15000','superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchRestoreWorker(data)','assert.ok(ticks>0)','assert.deepEqual(readFileSync(path),before)','50000','50001'])assert.ok(source.includes(text));
+ for(const text of ['timeout:15000','superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchPhaseWorker(data','assert.ok(ticks>0)','assert.deepEqual(readFileSync(path),before)','50000','50001'])assert.ok(source.includes(text));
  const helper=readFileSync(new URL('../test-helpers/restore-worker-observation.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(helper,/\.terminate\(|\.postMessage\(|setInterval\(|\.workerData|JSON\.stringify/);
 });

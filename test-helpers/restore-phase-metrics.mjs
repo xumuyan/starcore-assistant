@@ -1,0 +1,19 @@
+// Test-worker only. Fixed aggregate vocabulary, no arguments/results retained.
+export function createPhaseMetrics(now = () => performance.now()) {
+  const totals = Object.fromEntries(['sqlite', 'crypto', 'yield'].map(k => [k, { count: 0, ms: 0 }]));
+  function begin(kind) {
+    const item = totals[kind];
+    if (!item) throw new Error('invalid phase');
+    const start = now(); item.count++;
+    let ended = false;
+    return () => { if (!ended) { ended = true; item.ms += Math.max(0, now() - start); } };
+  }
+  function line() {
+    return 'RESTORE_PHASE_TOTAL ' + Object.entries(totals).map(([k,v]) => `${k}=${v.count}/${Math.round(v.ms)}`).join(' ');
+  }
+  return Object.freeze({ begin, line });
+}
+// Reject arbitrary worker output; never log a raw diagnostic stream.
+export function phaseLine(value) {
+  return typeof value === 'string' && !value.includes('\n') && /^RESTORE_PHASE_TOTAL sqlite=\d{1,7}\/\d{1,7} crypto=\d{1,7}\/\d{1,7} yield=\d{1,7}\/\d{1,7}$/.test(value) ? value : null;
+}
