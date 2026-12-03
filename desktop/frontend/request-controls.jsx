@@ -62,8 +62,8 @@ export function RequestControls({ onOpen }) {
       <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
         setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');
         void controller.current?.recover(resume);
-      }}>保留原库，从回滚日志恢复副本</Button>
-      <p>仅离线且非当前编号；原库和日志不改动。仅支持rollback journal，不支持WAL/SHM。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
+      }}>保留原库，从回滚日志/WAL恢复副本</Button>
+      <p>仅离线且非当前编号；原库和日志不改动。支持完整rollback journal或WAL；WAL校验失败或尾部不完整会拒绝，不静默丢弃记录；SHM仅在副本重建。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
       <p>恢复会逐批认证全部密文，可取消；支持上限为64 MiB数据库、5万条、单条密文256 KiB及10秒校验预算，超限拒绝而不截断原记录。认证在独立工作线程执行，取消或超时请求终止后仍等待实际退出；系统I/O阻塞不保证即时终止；不是崩溃修复或旧数据迁移。恢复后联网仍关闭；以后启用联网会发送恢复的上下文，可能产生费用。</p>
     </details>
     <p>本会话联网：{network}</p>

@@ -440,3 +440,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 显式rollback journal副本恢复（SC-20261203-014）
 
 新增默认不执行的recover命令与按钮：离线、非当前隔离编号，保留原库/key/journal，只在私有副本上触发SQLite恢复并完整认证，再以新编号切换。真实热日志和打包子进程恢复已提交合成历史通过；WebView覆盖失败候选不改权威，成功热日志UI仍未验收。WAL/SHM、旧产品迁移、崩溃残留清理不支持；取消不等于副本发布/权威切换回滚，系统I/O不能保证即时终止。见[证据](../docs/verification/2026-12-03-tauri-recovery-copy.md)。完整目标不缩减、未交付未安装。
+
+### WAL副本恢复增量（SC-20261203-015）
+
+上一节WAL不支持描述为当时边界：现支持完整WAL，SHM安全验证后只在副本重建；逐帧checksum、盐值、完整尾部和数据库header匹配检查，checkpoint精确确认已提交帧全部应用，再完整schema/密文认证。源四文件不改。截断损坏/空WAL仍拒绝，绝不静默忽略后发布旧历史；不是全部崩溃恢复或成功按钮实机验收。固定嵌入bundle现在将所有warning视为失败，纠正上轮警告消失的过早结论。见[证据](../docs/verification/2026-12-03-tauri-wal-recovery.md)。完整新版未交付未安装，完整目标不缩减。

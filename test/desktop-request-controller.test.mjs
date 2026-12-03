@@ -157,5 +157,5 @@ test('recovery controller uses only explicit IDs and existing single-flight/ACK 
  assert.equal(await h.controller.recover('service-AbC123'),false);h.pending.shift()(frame({activeRequest:1}));await recovery;
  assert.equal(await h.controller.storage(),false);h.controller.dispose();assert.equal(await h.controller.recover('service-AbC123'),false);
  const source=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
- for(const text of ['data-storage-recover','resume === retained','回滚日志恢复副本','WAL/SHM','不自动扫描或删除'])assert.ok(source.includes(text));
+ for(const text of ['data-storage-recover','resume === retained','回滚日志/WAL恢复副本','SHM仅在副本重建','不自动扫描或删除'])assert.ok(source.includes(text));
 });

@@ -1905,3 +1905,14 @@
 - 上轮远端恢复：查询确认远端7e349b16ef5ddc0974a7a040852cec2e4477214d后普通补推95e5082c8bad1ef91595e4d00942cb9a11d7f610，独立ls-remote精确核对95e5082；不重复已确认成功推送。
 - 遗留问题：热日志成功UI/物理输入仍未验收；系统I/O不能保证即时终止、服务构造历史读取仍同步、无fsync持久性事务承诺/恶意同用户或外部writer防护。进程崩溃可能残留recovery-*或已发布副本，不自动清理扫描；WAL恢复/超限导出/旧设置加密历史迁移回滚生产单消费者、真实聊天/唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能完整生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机待完成。历史FAIL/TIMEOUT保留，完整目标不缩减；T1未整体验收、完整新版未交付、未安装，真实权限配置运行数据和原.local/未改，不恢复已移除面板。详见docs/verification/2026-12-03-tauri-recovery-copy.md。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-014] recover rollback journals on authenticated isolated copies`。
+
+## SC-20261203-015 完整WAL副本恢复与损坏拒绝
+
+- 北京时间：2026-12-03 15:21:40 +08:00。
+- 修改或新增：recoverCopy接受数据库/key/WAL及可选安全SHM，仍离线非当前编号；逐帧双端序checksum/盐值/完整帧/页数内存上限/至少一commit、数据库WAL header和页长匹配检查；副本FULL checkpoint精确核对最后commit帧数，TRUNCATE并转DELETE后完整schema/AES-GCM认证。SHM不复制，副本重建，原四文件不改。复用实际worker退出监督、业务槽/租约、candidate晋升与ACK。UI边界文字、PLAN/README/证据/测试同步。
+- 遇到的难题：SQLite可忽略损坏尾部或不适用WAL，不能把旧历史误报成功；SHM含易失锁索引不应作为权威。上轮独立审计仍见CJS import.meta警告，本轮纠正上一轮警告已消失的过早结论。初次编辑脚本const重赋值失败，已写recovery-copy而其余未执行。最终实际WebView首轮ping粗标记后TIMEOUT，未定位具体业务步骤。
+- 处理方式：仅副本checkpoint，先严校WAL并要求实际应用帧数精确匹配，损坏/部分尾帧/空WAL保守拒绝；源只读安全核对，SHM只在副本重建。打包阶段仅CJS define import.meta.url=undefined去除源码URL无效分支，worker/sidecar任何warning使构建失败，node-only与100000字节预算保持。编辑失败先检查diff副作用后只补未执行部分。WebView失败不重试，成功ps未见任务残留；保留3秒IPC/500ms stop/4秒页面/20秒native/30秒runner期限，UI状态记未验收。
+- 验证结果：相关138/138，完整npm test1103/1103，零失败取消跳过（/tmp/moss-r16-final-related.log/full.log）；Rust/真实IPC50/50、5.42s及T1_SIDECAR_TRANSPORT_PASS（rust.log）。真实SIGKILL WAL writer新增已提交加密记录恢复、未提交页不进入历史，源四文件字节不变；无SHM也成功。七类损坏、混合journal、权限/链接、无commit/超页编号、数据库header不匹配拒绝；活动取消清理自有stage。打包真实子进程DELETE/WAL恢复→storage/history→ACK→EOF exit[0,null]通过。初始Tauri1m17s通过，加强header/checkpoint后最终重建7.12s通过，无打包warning。实际WebView失败如上；没有原生源码改动，未重复Mac构建，未安装。git diff --check通过。
+- 远端与工作区核对：初始HEAD846eb1b351d65797172f10041e5aa879f6d653fe，已跟踪文件干净/原.local/保留，无残留探针编译Git进程。首次独立ls-remote25秒超时，不重复上轮已确认成功推送；本批提交后按规则普通推送并独立核对另报告。
+- 遗留问题：本批WebView未验收，成功WAL恢复按钮物理路径/全部崩溃尾部形态大库负载未验收；损坏/截断WAL仍拒绝，不是全面恢复策略或同key旧库组合密码学防护。系统I/O即时终止、同步构造历史边界、fsync发布/崩溃残留保留清理/超限导出、旧设置加密历史迁移回滚生产单消费者；真实聊天唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信/默认Beam弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能生命周期、付款手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机待完成。完整目标不缩减、不恢复已移除面板、历史FAIL/TIMEOUT不撤销；T1未整体验收、完整新版未交付、未安装，真实配置数据权限与.local/未改。见docs/verification/2026-12-03-tauri-wal-recovery.md。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-015] validate and recover committed WAL frames on isolated copies`。

@@ -157,14 +157,14 @@ test('bundled child restores an explicit closed encrypted database via async pol
  h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
 });
 
-test('bundled child recovers a real hot rollback journal without changing the source and closes cleanly',async t=>{
+for (const mode of ['DELETE','WAL']) test(`bundled child recovers a real ${mode} crash without changing the source and closes cleanly`,async t=>{
  const {createServiceAdapter}=await import('../desktop/sidecar/service-adapter.mjs');
  const {spawnSync}=await import('node:child_process');const {readFileSync}=await import('node:fs');
  const h=await harness(t),old=createServiceAdapter({root:h.root,emit(){}});await old.start();await old.text('synthetic bundled crash');const id=old.retainedSession();await old.close();
  const dir=join(h.root,id,'assistant'),path=join(dir,'conversations.sqlite');
- const crashed=spawnSync(process.execPath,['--input-type=module','-e',`import{DatabaseSync}from'node:sqlite';const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA cache_size=1;BEGIN IMMEDIATE');const s=d.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');for(let i=2;i<64;i++)s.run(i,Buffer.alloc(16384));process.kill(process.pid,'SIGKILL');`,path],{timeout:3000});
+ const crashed=spawnSync(process.execPath,['--input-type=module','-e',`import{DatabaseSync}from'node:sqlite';const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA journal_mode=${mode};PRAGMA wal_autocheckpoint=0;');if('${mode}'==='WAL')d.exec("INSERT INTO metadata(key,value) VALUES('wal-proof','committed')");d.exec('PRAGMA cache_size=1;BEGIN IMMEDIATE');const s=d.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');for(let i=2;i<64;i++)s.run(i,Buffer.alloc(16384));process.kill(process.pid,'SIGKILL');`,path],{timeout:3000});
  assert.equal(crashed.error,undefined);assert.equal(crashed.signal,'SIGKILL');
- const snapshot=()=>Object.fromEntries(readdirSync(dir).sort().map(n=>[n,readFileSync(join(dir,n))]));const original=snapshot();assert.ok(original['conversations.sqlite-journal']);
+ const snapshot=()=>Object.fromEntries(readdirSync(dir).sort().map(n=>[n,readFileSync(join(dir,n))]));const original=snapshot();assert.ok(original[mode==='WAL'?'conversations.sqlite-wal':'conversations.sqlite-journal']);
  const send=await openSession(h);await send('recover',{id});let recovered;
  for(let i=0;i<64;i++){const r=await send('poll');if(r.event){recovered=r.event.id;await send('ack',{request:r.event.request,revision:r.event.revision});}else if(!r.activeRequest){assert.equal(r.completion.outcome,'completed');break;}}
  assert.match(recovered,/^service-[A-Za-z0-9]{6}$/);assert.notEqual(recovered,id);

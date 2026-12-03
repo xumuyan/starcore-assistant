@@ -15,10 +15,11 @@ export async function bundleSidecar() {
   const result = await build({
     absWorkingDir: fileURLToPath(new URL('../', import.meta.url)),
     entryPoints: ['desktop/sidecar/service-bootstrap.mjs'], bundle: true,
-    define: { MOSS_RESTORE_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0].text) },
+    define: { 'import.meta.url': 'undefined', MOSS_RESTORE_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0].text) },
     platform: 'node', target: 'node24', format: 'cjs', write: false,
     minify: true, metafile: true, legalComments: 'none',
   });
+  if (worker.warnings.length || result.warnings.length) throw new Error('sidecar bundle warning');
   // Only Node builtins may remain external; never load user-resolvable modules.
   for (const output of Object.values(result.metafile.outputs)) {
     if (output.imports.some(item => !item.path.startsWith('node:'))) throw new Error('unexpected sidecar dependency');
