@@ -1,3 +1,4 @@
+import { drainRequest } from '../test-helpers/drain-request.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -144,13 +145,8 @@ test('bundled child restores an explicit closed encrypted database via async pol
  const {createServiceAdapter}=await import('../desktop/sidecar/service-adapter.mjs');
  const h=await harness(t), old=createServiceAdapter({root:h.root,emit(){}});
  await old.start();await old.text('synthetic bundled restoration');const id=old.retainedSession();await old.close();
- const send=await openSession(h);await send('restore',{id});let restored=false,completed=false;
- for(let i=0;i<64;i++){
-  const reply=await send('poll');
-  if(reply.event){if(reply.event.type==='storage'){assert.equal(reply.event.id,id);restored=true;}await send('ack',{request:reply.event.request,revision:reply.event.revision});}
-  else if(!reply.activeRequest){assert.equal(reply.completion.outcome,'completed');completed=true;break;}
- }
- assert.equal(restored,true);assert.equal(completed,true);
+ const send=await openSession(h);const accepted=await send('restore',{id});
+ const restored=await drainRequest(send,accepted);assert.equal(restored.length,1);assert.equal(restored[0].type,'storage');assert.equal(restored[0].id,id);
  await send('history',{before:Number.MAX_SAFE_INTEGER});const history=await send('poll');
  assert.equal(history.event.messages[0].content,'synthetic bundled restoration');
  await send('ack',{request:history.event.request,revision:history.event.revision});
@@ -165,8 +161,8 @@ for (const mode of ['DELETE','WAL']) test(`bundled child recovers a real ${mode}
  const crashed=spawnSync(process.execPath,['--input-type=module','-e',`import{DatabaseSync}from'node:sqlite';const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA journal_mode=${mode};PRAGMA wal_autocheckpoint=0;');if('${mode}'==='WAL')d.exec("INSERT INTO metadata(key,value) VALUES('wal-proof','committed')");d.exec('PRAGMA cache_size=1;BEGIN IMMEDIATE');const s=d.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');for(let i=2;i<64;i++)s.run(i,Buffer.alloc(16384));process.kill(process.pid,'SIGKILL');`,path],{timeout:3000});
  assert.equal(crashed.error,undefined);assert.equal(crashed.signal,'SIGKILL');
  const snapshot=()=>Object.fromEntries(readdirSync(dir).sort().map(n=>[n,readFileSync(join(dir,n))]));const original=snapshot();assert.ok(original[mode==='WAL'?'conversations.sqlite-wal':'conversations.sqlite-journal']);
- const send=await openSession(h);await send('recover',{id});let recovered;
- for(let i=0;i<64;i++){const r=await send('poll');if(r.event){recovered=r.event.id;await send('ack',{request:r.event.request,revision:r.event.revision});}else if(!r.activeRequest){assert.equal(r.completion.outcome,'completed');break;}}
+ const send=await openSession(h);const accepted=await send('recover',{id});
+ const events=await drainRequest(send,accepted);assert.equal(events.length,1);assert.equal(events[0].type,'storage');const recovered=events[0].id;
  assert.match(recovered,/^service-[A-Za-z0-9]{6}$/);assert.notEqual(recovered,id);
  await send('history',{before:Number.MAX_SAFE_INTEGER});const r=await send('poll');assert.equal(r.event.messages[0].content,'synthetic bundled crash');assert.equal(r.event.messages.length,1);
  await send('ack',{request:r.event.request,revision:r.event.revision});h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);assert.deepEqual(snapshot(),original);

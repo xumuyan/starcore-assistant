@@ -1938,3 +1938,13 @@
 - 初始状态：a2ff347ed0725ae0dbb8dab2c5aa33dfd9de0dab、已跟踪干净仅原.local/，沿用用户上轮精确远端核对，不重复其已成功push。本批提交后普通push并独立核对另报告。
 - 遗留问题：本次修复与WebView PASS不解释或撤销所有历史FAIL/TIMEOUT；诊断仅在renderer异常返回时有效，完全停滞仍可能仅粗标记。成功WAL恢复按钮/物理路径、全负载异常I/O、崩溃残留保留清理超限导出、旧设置加密历史迁移回滚生产单消费者；真实服务商对话/唤醒连续语音ASR播报/退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥；项目/Codex原聊天交接/微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音；参考动效/托盘穿透焦点多屏DPI睡眠性能完整生命周期、付款真实页面触发手机实收焦点保持、可信运行时macOS正式分发授权安装回滚与Windows构建打包真机仍未完成。完整目标不缩减、不恢复已移除面板，T1未整体验收、完整新版未交付、未安装，真实配置数据权限/原.local/不改。证据docs/verification/2026-12-03-tauri-transport-readiness.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-017] gate business controls on drained serial IPC`。
+
+## SC-20261203-018 恢复测试真实终态
+
+- 北京时间：2026-12-03 16:10:08 +08:00。
+- 修改或新增：test-helpers/drain-request及4项测试，打包子进程restore/DELETE/WAL恢复用原request/session精确ACK和终态排空，不再把64次快速poll当异步恢复完成；原新编号历史源字节不变EOF断言保留并加强恰好一个storage。同步PLAN和证据。
+- 遇到的难题：上轮独立日志确认WAL recovered=undefined，不可归因Rust工具链；UI第二轮disable deadline仍失败。固定次数循环无法覆盖线程启动/调度时间。
+- 处理方式：确定性81ms第81次才产生事件对照旧64次循环undefined；新helper保留既有3秒总预算/每回复3秒/5秒进程watchdog，不延长生产期限，不重试操作。验证实际完成/ACK/身份/失败/超时，历史WAL失败实际根因未充分证明，不因本轮通过撤销。
+- 验证结果：专项18/18，含文档最终相关110/110（/tmp/moss-r19-drain-related.log），完整npm test1124/1124（drain-full.log），零失败取消跳过；git diff --check通过。仅测试文档改动，不重复既有构建/原生/WebView成功操作，也不重新运行当前失败WebView来制造PASS。
+- 遗留问题：disable deadline尚未解决，成功WAL恢复按钮/物理验收、保留清理/旧设置加密历史迁移回滚生产单消费者/全负载异常I/O、真实聊天唤醒语音ASR播报退出恢复监听右Ctrl听写插入复制权限焦点互斥、项目Codex原聊天交接微信/默认Beam弹框/默认关闭HTTP/HTTPS浏览器语音、完整参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、macOS正式分发授权安装回滚Windows真机仍待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装；不恢复已移除面板、不改真实数据配置权限或原.local/。见docs/verification/2026-12-03-tauri-recovery-drain-check.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-018] observe recovery completion instead of polling counts`。
