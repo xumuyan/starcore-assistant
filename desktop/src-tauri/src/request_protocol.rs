@@ -14,7 +14,7 @@ fn retained_id(id: &str) -> bool {
 pub enum Request {
     Text { text: String }, Poll {},
     History { before: u64 },
-    Storage {}, Restore { id: String },
+    Storage {}, Restore { id: String }, Recover { id: String },
     Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
 }
@@ -28,7 +28,7 @@ impl Request {
                 key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
             }
             Self::Storage {} => true,
-            Self::Restore { id } => retained_id(id),
+            Self::Restore { id } | Self::Recover { id } => retained_id(id),
             Self::History { before } => positive(*before),
             Self::Poll {} => true,
             Self::Ack { request, revision } => positive(*request) && positive(*revision),
@@ -140,8 +140,10 @@ mod restoration_tests {
     use super::*;
     #[test] fn explicit_storage_commands_and_events_reject_paths_and_mixed_payloads() {
         assert!(Request::Storage {}.valid());
+        assert!(serde_json::from_str::<Request>(r#"{"type":"recover","id":"service-AbC123","path":"x"}"#).is_err());
         for (id, valid) in [("service-AbC123", true), ("service-AbC12\n", false), ("../service-AbC123", false), ("latest", false), ("service-中文", false)] {
             assert_eq!(Request::Restore { id: id.into() }.valid(), valid);
+            assert_eq!(Request::Recover { id: id.into() }.valid(), valid);
         }
         assert!(serde_json::from_str::<Request>(r#"{"type":"storage","id":"service-AbC123"}"#).is_err());
         let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"storage","id":"service-AbC123"}}"#).unwrap();

@@ -9,14 +9,14 @@ export function launchRestoreWorker(data) {
   const options = { workerData: data, execArgv: [], env: {}, stdout: true, stderr: true,
     resourceLimits: { maxOldGenerationSizeMb: 32, maxYoungGenerationSizeMb: 8, stackSizeMb: 2 } };
   if (typeof MOSS_RESTORE_WORKER_SOURCE !== 'undefined') return new Worker(MOSS_RESTORE_WORKER_SOURCE, { ...options, eval: true });
-  return new Worker(new URL('./restore-worker-entry.mjs', import.meta.url), options);
+  else return new Worker(new URL('./restore-worker-entry.mjs', import.meta.url), options);
 }
 export function validateInWorker(root, id, { signal } = {}) {
   return superviseRestore(root, id, { signal });
 }
 // Injection is module-test only, never reachable through the request protocol.
 export function superviseRestore(root, id, { signal, launch = launchRestoreWorker,
-  schedule = setTimeout, unschedule = clearTimeout } = {}) {
+  stage, schedule = setTimeout, unschedule = clearTimeout } = {}) {
   signal?.throwIfAborted();
   if (!validRetainedSession(id)) return Promise.reject(new Error('invalid retained session'));
   return new Promise((resolve, reject) => {
@@ -29,7 +29,7 @@ export function superviseRestore(root, id, { signal, launch = launchRestoreWorke
       try { worker.terminate().catch(() => {}); } catch { /* wait for exit */ }
     }
     const abort = () => stop(signal.reason ?? new DOMException('Aborted', 'AbortError'));
-    try { worker = launch({ root, id }); } catch { reject(new Error('restore worker unavailable')); return; }
+    try { worker = launch(stage === undefined ? { root, id } : { root, id, stage }); } catch { reject(new Error('restore worker unavailable')); return; }
     worker.stdout?.resume(); worker.stderr?.resume();
     worker.on('message', message => {
       if (stopping) return;

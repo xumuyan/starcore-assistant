@@ -9,7 +9,7 @@ import { createRestoreBudget, RESTORE_LIMITS } from './restore-budget.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
 export const validRetainedSession = value => typeof value === 'string' && /^service-[A-Za-z0-9]{6}$/.test(value);
-function privateNode(path, directory) {
+export function privateNode(path, directory) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink() || (directory ? !stat.isDirectory() : !stat.isFile()) || stat.uid !== process.getuid() || (stat.mode & 0o777) !== (directory ? 0o700 : 0o600) || (!directory && stat.nlink !== 1) || realpathSync(path) !== path) throw new Error('invalid retained session');
   return stat;

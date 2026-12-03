@@ -149,3 +149,13 @@ test('restore UI requires network off and discloses restored context and cancell
  const check=readFileSync(new URL('../desktop/frontend/request-self-check.mjs',import.meta.url),'utf8');
  assert.ok(check.includes('retainedCheck'));assert.ok(check.includes("await readHistory('synthetic WebView request')"));
 });
+
+test('recovery controller uses only explicit IDs and existing single-flight/ACK guards',async()=>{
+ const h=fixture();const opening=h.controller.open();h.pending.shift()('s');await opening;
+ assert.equal(await h.controller.recover('../escape'),false);
+ const recovery=h.controller.recover('service-AbC123');assert.deepEqual(h.calls.at(-1)[1].command,{type:'recover',id:'service-AbC123'});
+ assert.equal(await h.controller.recover('service-AbC123'),false);h.pending.shift()(frame({activeRequest:1}));await recovery;
+ assert.equal(await h.controller.storage(),false);h.controller.dispose();assert.equal(await h.controller.recover('service-AbC123'),false);
+ const source=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
+ for(const text of ['data-storage-recover','resume === retained','回滚日志恢复副本','WAL/SHM','不自动扫描或删除'])assert.ok(source.includes(text));
+});

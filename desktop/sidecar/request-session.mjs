@@ -2,6 +2,7 @@
 import { validRetainedSession } from './retained-session.mjs';
 import { validHistoryPage } from './history-page.mjs';
 import { validChatOptions } from './chat-options.mjs';
+import { recoverSession } from './recover-session.mjs';
 import { randomUUID } from 'node:crypto';
 import { createServiceAdapter } from './service-adapter.mjs';
 
@@ -12,7 +13,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   let phase = 'starting', command = 0, request = 0, revision = 0;
   let active, operation, closing, delivered, bytes = 0, events = [], failed = false;
   let completion = null;
-  let candidate;
+  let candidate, recoveryAbort;
   const emit = event => {
     if (phase !== 'ready' || !active || active.cancelled || failed) return;
     // Explicit projection only. Never forward settings, paths, keys or raw errors.
@@ -34,6 +35,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
     events.push({ frame, size }); bytes += size;
   };
   let adapter = makeAdapter({ root, emit });
+  async function recover(id, current) {
+    if (adapter.status().network || id === adapter.retainedSession()) throw new Error('offline inactive source required');
+    recoveryAbort = new AbortController();
+    try {
+      const copied = await recoverSession(root, id, { signal: recoveryAbort.signal });
+      if (!current.cancelled && phase === 'ready') await restore(copied, current);
+    } finally { recoveryAbort = undefined; }
+  }
   async function restore(id, current) {
     if (adapter.status().network) throw new Error('disable network before restore');
     if (id === adapter.retainedSession()) { emit({ type: 'storage', id }); return; }
@@ -56,7 +65,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function overflow() {
     failed = true; clear();
     if (active) active.cancelled = true;
-    adapter.cancel(); void candidate?.close().catch(() => {});
+    recoveryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {});
   }
   function snapshot() {
     return { session, phase, activeRequest: active?.id ?? null, completion, queued: events.length };
@@ -72,11 +81,11 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { storage: [], restore: ['id'], history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { storage: [], restore: ['id'], recover: ['id'], history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['text', 'configure', 'history', 'restore', 'storage'].includes(input.type)) {
+    if (['text', 'configure', 'history', 'restore', 'recover', 'storage'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
-      const restoring = input.type === 'restore', storage = input.type === 'storage';
+      const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
       const history = input.type === 'history';
       if (history && !positive(input.before)) throw new Error('invalid history cursor');
@@ -89,12 +98,12 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
       if (active) {
-        if (!active.cancelled) { active.cancelled = true; clear(); adapter.cancel(); void candidate?.close().catch(() => {}); }
+        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {}); }
       } else if (completion?.request === input.request) {
         // Completion can win the transport race. Retire pending presentation,
         // but never rewrite completed/failed as cancelled or roll back history.
@@ -116,7 +125,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   }
   function close() {
     if (closing) return closing;
-    phase = 'draining'; clear(); if (active) active.cancelled = true;
+    phase = 'draining'; recoveryAbort?.abort(); clear(); if (active) active.cancelled = true;
     // Install closing before invoking adapter callbacks, including synchronous ones.
     closing = Promise.resolve().then(async () => {
       const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), Promise.resolve().then(() => candidate?.close()), operation]);

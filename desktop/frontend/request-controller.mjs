@@ -63,9 +63,9 @@ export function createRequestController(invoke, publish, {
     if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
     cancelled = false; return command({ type: 'storage' });
   }
-  function restore(id) {
+  function restore(id, recover = false) {
     if (busy || waiting || state.activeRequest || state.queued || typeof id !== 'string' || !/^service-[A-Za-z0-9]{6}$/.test(id)) return Promise.resolve(false);
-    cancelled = false; return command({ type: 'restore', id });
+    cancelled = false; return command({ type: recover ? 'recover' : 'restore', id });
   }
   function configure(options) {
     if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
@@ -89,5 +89,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, configure, history, storage, restore, commit, cancel, dispose };
+  return { open, text, configure, history, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

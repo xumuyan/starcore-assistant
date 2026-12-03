@@ -46,6 +46,16 @@ export async function runRequestSelfCheck(document) {
     await readHistory('synthetic WebView request');
   } else await readHistory(null);
   retainedCheck = await queryStorageCommit(document, wait);
+  // Exercise the typed recovery command through the actual DOM/Rust path.
+  // This deliberately missing candidate must fail without changing authority.
+  const recoveryId = document.querySelector('[data-storage-id]');
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(recoveryId, 'service-ZZ0000');
+  recoveryId.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(() => !document.querySelector('[data-storage-recover]').disabled);
+  document.querySelector('[data-storage-recover]').click();
+  await wait(() => document.querySelector('[data-request-phase]').dataset.requestComplete === 'failed'
+    && !document.querySelector('[data-storage-query]').disabled);
+  if (await queryStorageCommit(document, wait) !== retainedCheck) throw new Error('failed recovery changed authority');
   const input = document.querySelector('[data-request-text]');
   const value = 'synthetic WebView request';
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);

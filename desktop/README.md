@@ -436,3 +436,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 全库认证线程与真实退出（SC-20261203-013）
 
 显式恢复认证在固定嵌入worker执行；取消或10秒监控请求terminate，仍等实际exit才结束startup/drain。真实50000条认证成功/50001条拒绝、同步停住线程取消退出以及当前构建WebView两轮PASS；系统I/O不能保证即时终止，后续服务构造与历史读取仍同步，不能当作完整恢复/迁移或产品交付。上轮7e349b1已补推并独立核对远端。见[证据](../docs/verification/2026-12-03-tauri-restore-worker.md)。
+
+### 显式rollback journal副本恢复（SC-20261203-014）
+
+新增默认不执行的recover命令与按钮：离线、非当前隔离编号，保留原库/key/journal，只在私有副本上触发SQLite恢复并完整认证，再以新编号切换。真实热日志和打包子进程恢复已提交合成历史通过；WebView覆盖失败候选不改权威，成功热日志UI仍未验收。WAL/SHM、旧产品迁移、崩溃残留清理不支持；取消不等于副本发布/权威切换回滚，系统I/O不能保证即时终止。见[证据](../docs/verification/2026-12-03-tauri-recovery-copy.md)。完整目标不缩减、未交付未安装。

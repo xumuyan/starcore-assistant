@@ -1894,3 +1894,14 @@
 - 上轮推送恢复：先成功查询远端b1f89329794bc291c221fdb363501b5fdbdb27cd，再普通补推7e349b16ef5ddc0974a7a040852cec2e4477214d并独立ls-remote精确确认；未重复已确认成功操作。
 - 遗留问题：系统I/O/native调用不能保证即时终止，认证后的服务构造配置/历史读取仍同步；强制terminate不保证JS finally/key擦除，V8资源限制非进程总内存边界；保留清理崩溃journal恢复/超限扩展导出/旧设置加密历史迁移回滚生产单消费者、真实服务商真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除面板）、默认Beam弹框与默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。历史FAIL/TIMEOUT不撤销，完整目标不缩减；T1未整体验收、完整新版未交付、未安装，真实权限配置运行数据和原.local/未改。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-013] isolate restoration authentication in an exit-supervised worker`。
+
+## SC-20261203-014 显式rollback journal副本恢复
+
+- 北京时间：2026-12-03 14:59:05 +08:00。
+- 修改或新增：recover-session/recovery-copy固定worker恢复链路；Node/Rust严格recover(id)、controller和设置显式按钮；仅离线非当前隔离编号。私有staging COPYFILE_EXCL复制经过owner/mode/link/canonical/size验证的库/key/journal，SQLite只修复副本，integrity_check及原全量schema/AES-GCM认证后发布新service编号并复用原candidate切换/ACK。原库和日志不写入删除，WAL/SHM及额外文件拒绝；取消/超时等待worker真实exit后才清理自有staging与结束业务槽。PLAN/README/证据及测试同步。
+- 遇到的难题：热journal只读打开不能完成SQLite回滚，直接打开原库会破坏只读承诺；成功回执不能代表退出，副本发布也不能等同权威切换或取消回滚。固定worker新增依赖后CJS import.meta分支出现警告。首次Rust命令外层90秒中断且日志为空，不能计为通过。
+- 处理方式：所有SQLite恢复写入限定独占副本，前后核对来源stat，完整认证后才新编号发布，保留原恢复候选/实际退出drain机制；用明确else使嵌入bundle剔除源码URL路径。中断后成功ps确认无任务残留，按runner原180秒内部预算重执行；未改原3秒IPC/500ms stop/4秒页面/20秒native/30秒WebView期限，无失败重跑至通过。
+- 验证结果：最终相关131/131、完整npm test1096/1096，零失败取消跳过（/tmp/moss-r15-final-related.log、full.log）；Rust/真实IPC50/50及T1_SIDECAR_TRANSPORT_PASS（rust2.log）；Tauri debug1m06s构建通过；当前实际WKWebView两轮PASS无重试，新增恢复失败旧权威保持+原restore/history步骤（webview.log）。热日志成功恢复由真实SIGKILL独立子进程和打包sidecar验证：已提交合成历史恢复、未提交页回滚、源库/key/journal逐字节不变；链接权限WAL错误key拒绝/活动取消保槽/仅自有staging清理通过。Mac非安装构建RUST_HOST_READY/APP_BUILT（mac.log）；git diff --check通过，成功ps未见探针编译器Git通信残留。
+- 上轮远端恢复：查询确认远端7e349b16ef5ddc0974a7a040852cec2e4477214d后普通补推95e5082c8bad1ef91595e4d00942cb9a11d7f610，独立ls-remote精确核对95e5082；不重复已确认成功推送。
+- 遗留问题：热日志成功UI/物理输入仍未验收；系统I/O不能保证即时终止、服务构造历史读取仍同步、无fsync持久性事务承诺/恶意同用户或外部writer防护。进程崩溃可能残留recovery-*或已发布副本，不自动清理扫描；WAL恢复/超限导出/旧设置加密历史迁移回滚生产单消费者、真实聊天/唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能完整生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机待完成。历史FAIL/TIMEOUT保留，完整目标不缩减；T1未整体验收、完整新版未交付、未安装，真实权限配置运行数据和原.local/未改，不恢复已移除面板。详见docs/verification/2026-12-03-tauri-recovery-copy.md。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-014] recover rollback journals on authenticated isolated copies`。
