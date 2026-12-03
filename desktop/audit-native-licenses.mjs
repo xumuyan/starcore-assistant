@@ -71,12 +71,27 @@ export function collectNativeLicenses(metadata,cacheRoot,supplementRoot=null){
    const vcs=JSON.parse(decode(bounded(member(base,'.cargo_vcs_info.json'),16384)));
    if(supplement.license!==p.license||supplement.repository!==p.repository||!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository)||!/^[a-f0-9]{40}$/.test(supplement.revision)||supplement.revision!==vcs.git?.sha1||supplement.pathInVcs!==vcs.path_in_vcs||!Array.isArray(supplement.files)||!supplement.files.length||supplement.files.length>10)throw new Error('supplement version provenance mismatch');
    for(const file of supplement.files){
-    if(!['license-text','declaration-only'].includes(file.kind)||!/^[a-f0-9]{40}$/.test(file.blob)||!/^[a-f0-9]{64}$/.test(file.sha256)||typeof file.upstreamPath!=='string'||!/^[A-Za-z0-9_.-]+$/.test(file.upstreamPath))throw new Error('invalid supplement file');
+    if(!['license-text','declaration-only'].includes(file.kind)||!/^[a-f0-9]{64}$/.test(file.sha256))throw new Error('invalid supplement file');
     const bytes=bounded(member(supplementRoot,file.file),1024*1024);decode(bytes);
-    const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
-    if(sha(bytes)!==file.sha256||blob!==file.blob||bytes.length!==file.bytes)throw new Error('supplement text mismatch');
+    if(sha(bytes)!==file.sha256||bytes.length!==file.bytes)throw new Error('supplement text mismatch');
+    let origin;
+    if(Object.hasOwn(file,'authority')){
+     // Only the canonical MPL text explicitly referenced by selectors is supported.
+     // No template substitution, network fetching or implicit license choice.
+     if(p.name!=='selectors'||p.version!=='0.38.0'||p.license!=='MPL-2.0'||file.kind!=='license-text'||file.authority!=='https://www.mozilla.org/media/MPL/2.0/index.txt'||file.sha256!=='3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04'||Object.hasOwn(file,'blob')||Object.hasOwn(file,'upstreamPath'))throw new Error('unsupported license authority');
+     const declaration=file.declaration;
+     if(!declaration||declaration.path!=='lib.rs'||!/^[a-f0-9]{64}$/.test(declaration.sha256)||typeof declaration.prefix!=='string'||declaration.prefix.length>4096||!declaration.prefix.includes('https://mozilla.org/MPL/2.0/'))throw new Error('invalid license declaration');
+     const source=bounded(member(base,declaration.path),1024*1024);
+     if(sha(source)!==declaration.sha256||!decode(source).startsWith(declaration.prefix+'\n\n'))throw new Error('license declaration mismatch');
+     origin={authority:file.authority,declaration:{...declaration},obligations:'MPL-source-availability-notices-and-distribution-review-pending'};
+    }else{
+     if(!/^[a-f0-9]{40}$/.test(file.blob)||typeof file.upstreamPath!=='string'||!/^[A-Za-z0-9_.-]+$/.test(file.upstreamPath))throw new Error('invalid supplement file');
+     const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+     if(blob!==file.blob)throw new Error('supplement text mismatch');
+     origin={path:file.upstreamPath,blob:file.blob};
+    }
     total+=bytes.length;if(total>32*1024*1024)throw new Error('license total limit');texts.set(file.sha256,bytes);
-    upstreamMaterials.push({kind:file.kind,repository:supplement.repository,revision:supplement.revision,pathInVcs:supplement.pathInVcs,path:file.upstreamPath,blob:file.blob,sha256:file.sha256,bytes:bytes.length,text:'texts/'+file.sha256+'.txt'});
+    upstreamMaterials.push({kind:file.kind,repository:supplement.repository,revision:supplement.revision,pathInVcs:supplement.pathInVcs,...origin,sha256:file.sha256,bytes:bytes.length,text:'texts/'+file.sha256+'.txt'});
    }
   }
   rows.push({name:p.name,version:p.version,source:p.source,license:p.license??null,licenseFile:p.license_file??null,files,upstreamMaterials,review:files.length||upstreamMaterials.some(f=>f.kind==='license-text')?'text-collected-review-required':'missing-license-text'});

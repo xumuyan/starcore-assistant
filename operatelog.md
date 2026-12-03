@@ -2328,3 +2328,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-014] pin upstream native license supplements`；验证后普通push并核对远端。
 
 - 最终验证：完整/tmp/moss-r46-full.log1245/1245通过，0失败/取消/跳过、92878.388834ms；最终实现专项含文档121/121、575.424792ms。最大行authenticate2991/complete10462ms，worker online188/receipt6886/exit6933ms；sqlite50012/1082ms、crypto250000/1251ms、yield880/2879ms。不据此宣称历史间歇问题修复。
+
+## SC-20261204-015 selectors官方MPL全文
+
+- 北京时间：2026-12-04 04:44:03 +08:00。
+- 修改或新增：Mozilla官方MPL2.0原始全文与selectors@0.38.0精确映射，collector固定authority/hash及lib.rs整文件摘要/首段声明，保留MPL源码/通知/最终分发pending。
+- 遇到的难题：仓库没有该包全文文件但源码明确指向官方MPL；有全文不代表源码提供等义务履行。起始远端20秒ETIMEDOUT，不能把上轮成功推送当失败重做。
+- 处理方式：缓存crate归档SHA256与Cargo.lock一致，固定tar成员与缓存源码字节一致；Mozilla HTTPS取全文原字节留存，禁止套用其他包许可/伪造blob或版权；仅精确包版本/许可/地址/hash可用，源码声明漂移拒绝。不重复成功操作。
+- 验证结果：16/16专项148.925834ms；实际新产物/private/tmp/moss-native-licenses-VMRLnI244依赖/419本地成员/15上游引用/170文本，缺全文12降11，complete:false。输出hash/长度/权限/锁文件以及官方全文/源码声明核对通过，最终回归另记。未改Rust及应用运行路径，不重复构建GUI安装。
+- 状态核对：本地48ffc0b4332312f1cc583e756e55c63742631a5e，跟踪干净仅.local/，无任务进程；上轮audit1245/1245、93533.202541ms日志核实。
+- 遗留问题：11缺全文及Apple SDK/MPL源码通知最终包分发等完整许可，发布者信任更新签名公证、迁移回滚单消费者长期稳定异常I/O历史恢复/WAL/播放/ENOENT、真实语音听写业务B1–B8桌面付款手机macOS正式安装回滚Windows仍未验收；T1未整体验收、完整新版未交付、未安装，release关闭。
+- 证据：docs/verification/2026-12-04-tauri-mpl-authority.md及/tmp/moss-r47-{source,related,inventory,artifact}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-015] bind selectors MPL terms to source declaration`；验证后普通push并核对远端。
+
+- 最终验证：完整/tmp/moss-r47-full.log1251/1251通过，0失败/取消/跳过、93871.184917ms；专项含文档127/127、664.101416ms。最大行authenticate2519/complete11043ms，worker online90/receipt7939/exit7971ms；sqlite50012/1116ms、crypto250000/1510ms、yield906/3295ms，不宣称历史间歇根因修复。
