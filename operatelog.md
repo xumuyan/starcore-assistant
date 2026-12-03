@@ -1883,3 +1883,14 @@
 - 推送上下文：本轮初始b1f89329794bc291c221fdb363501b5fdbdb27cd已由上轮独立核对线上一致，不重复成功推送，原.local/保留。
 - 遗留问题：历史FAIL/TIMEOUT保留、稳定性未根治；同步文件/SQLite硬阻塞、超限库可扩展恢复/导出、保留清理崩溃journal恢复、旧设置加密历史迁移回滚生产单消费者、真实服务商真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除Codex项目面板）、默认Beam完成弹框与默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。完整目标不缩减；T1未整体验收、完整新版未交付、未安装；真实权限配置运行数据未改。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-012] bound isolated restore validation and reject executable schemas`。
+
+## SC-20261203-013 恢复认证线程与真实退出drain
+
+- 北京时间：2026-12-03 14:34:47 +08:00。
+- 修改或新增：固定worker entry双层打包嵌入sidecar（node:外部依赖/100000字节预算不变），只读全库认证离开主线程；空execArgv/env、隔离输出、V8资源限制、固定安全回执；取消或10000毫秒监控请求terminate，只有exit才能结束startup/drain，原业务槽与native租约保留。增加只读行数预检，超50000先拒绝仍保留逐行边界；UI/PLAN/README/证据同步，新增9项worker及1项文档测试，扩充原真实恢复测试。
+- 遇到的难题：同步认证原来占用主循环；worker成功回执/terminate完成不等于资源退出。原测试以100次主线程turn代替worker完成导致did not drain；首次改测试漏等启动微任务又出现null.id；初次完整回归1087通过/1取消，50k真库专项超原15秒期限。
+- 处理方式：worker生命周期监督等待实际exit，异常终止拒绝也保持等待。真实adapter测试通过既有makeAdapter注入观察实际start Promise、保留全部业务断言并加3000ms测试界限。为必拒绝的50001条库增加认证前count(*)，避免全量重复解密；增加首条损坏仍先返回limits的断言。保留/tmp/moss-r14-final-related-pre-docs.log、related2.log、full.log失败；不延长生产/测试期限、不串行化回归。
+- 验证结果：最终相关130/130、完整npm test1088/1088（零失败取消跳过，/tmp/moss-r14-final-full.log）；Rust/真实IPC50/50及T1_SIDECAR_TRANSPORT_PASS；原构建49.35秒、预检实现变更后最终构建5.30秒通过；最终制品实际WKWebView两轮包含恢复历史PASS，无重试。实际同步停住worker主循环继续/取消及注入timer超时后实际exit=1/threadId=-1；真实50000条认证通过/50001条拒绝/文件逐字节不变。git diff --check通过；成功ps未见探针/编译器/Git通信残留。无原生源码修改，不重复Mac构建。详情docs/verification/2026-12-03-tauri-restore-worker.md。
+- 上轮推送恢复：先成功查询远端b1f89329794bc291c221fdb363501b5fdbdb27cd，再普通补推7e349b16ef5ddc0974a7a040852cec2e4477214d并独立ls-remote精确确认；未重复已确认成功操作。
+- 遗留问题：系统I/O/native调用不能保证即时终止，认证后的服务构造配置/历史读取仍同步；强制terminate不保证JS finally/key擦除，V8资源限制非进程总内存边界；保留清理崩溃journal恢复/超限扩展导出/旧设置加密历史迁移回滚生产单消费者、真实服务商真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除面板）、默认Beam弹框与默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。历史FAIL/TIMEOUT不撤销，完整目标不缩减；T1未整体验收、完整新版未交付、未安装，真实权限配置运行数据和原.local/未改。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-013] isolate restoration authentication in an exit-supervised worker`。

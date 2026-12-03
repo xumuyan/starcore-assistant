@@ -432,3 +432,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 显式恢复支持边界（SC-20261203-012）
 
 恢复只接受当前隔离库的精确结构，拒绝额外触发器/视图/索引；上限64 MiB数据库、50000条、单条密文256 KiB、累计密文64 MiB、10秒协作认证预算。超限不截断原文，不自动修复或新建；正常写入不受本次恢复限制约束，因此后续超限恢复/导出仍需另行实现。同步文件/SQLite调用不能被预算强制打断。当前构建两轮WebView PASS不等于稳定性根治或完整产品交付。见[证据与限制](../docs/verification/2026-12-03-tauri-restore-bounds.md)。
+
+### 全库认证线程与真实退出（SC-20261203-013）
+
+显式恢复认证在固定嵌入worker执行；取消或10秒监控请求terminate，仍等实际exit才结束startup/drain。真实50000条认证成功/50001条拒绝、同步停住线程取消退出以及当前构建WebView两轮PASS；系统I/O不能保证即时终止，后续服务构造与历史读取仍同步，不能当作完整恢复/迁移或产品交付。上轮7e349b1已补推并独立核对远端。见[证据](../docs/verification/2026-12-03-tauri-restore-worker.md)。

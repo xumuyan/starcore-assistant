@@ -72,13 +72,14 @@ test('a multi-batch 4096-message encrypted database validates with cancellation 
  assert.ok(ticks>=64);assert.ok(performance.now()-started<10000);assert.deepEqual(readFileSync(path),before);
 });
 
-test('wire restore rejects executable schema and preserves current authority and candidate bytes',async t=>{
+test('wire restore rejects executable schema and preserves current authority and candidate bytes',{timeout:3000},async t=>{
  const {createRequestSession}=await import('../desktop/sidecar/request-session.mjs');
  const {root,id,path}=await fixture(t),db=new DatabaseSync(path);
  db.exec('CREATE TRIGGER unexpected AFTER INSERT ON sealed_messages BEGIN DELETE FROM sealed_messages; END');db.close();const before=readFileSync(path);
- const session=createRequestSession({root});await session.start();t.after(()=>session.close());let sequence=0;
+ let startup=Promise.resolve();
+ const session=createRequestSession({root,makeAdapter:options=>{const a=createServiceAdapter(options);return {...a,start(){const actual=a.start();startup=actual.catch(()=>{});return actual;}};}});await session.start();t.after(()=>session.close());let sequence=0;
  const send=(type,extra={})=>session.execute({session:session.session,sequence:++sequence,type,...extra});
- async function drain(){let events=[];for(let i=0;i<100;i++){const reply=send('poll');if(reply.event){events.push(reply.event);send('ack',{request:reply.event.request,revision:reply.event.revision});}if(!reply.activeRequest&&!reply.queued)return {reply,events};await new Promise(resolve=>setImmediate(resolve));}assert.fail('no drain');}
+ async function drain(){await new Promise(resolve=>setImmediate(resolve));await startup;let events=[];for(let i=0;i<100;i++){const reply=send('poll');if(reply.event){events.push(reply.event);send('ack',{request:reply.event.request,revision:reply.event.revision});}if(!reply.activeRequest&&!reply.queued)return {reply,events};await new Promise(resolve=>setImmediate(resolve));}assert.fail('no drain');}
  send('storage');const original=(await drain()).events[0].id;
  send('restore',{id});const failed=await drain();assert.equal(failed.reply.completion.outcome,'failed');assert.deepEqual(failed.events,[]);
  send('storage');assert.equal((await drain()).events[0].id,original);assert.deepEqual(readFileSync(path),before);

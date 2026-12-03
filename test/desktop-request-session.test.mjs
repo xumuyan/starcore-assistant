@@ -153,12 +153,17 @@ test('worst-case history escaping stays under single event and wire budgets', as
   send('history',{before:10});await turn();const reply=send('poll');assert.equal(reply.event.messages.length,4);assert.ok(Buffer.byteLength(JSON.stringify(reply.event))<32768);
 });
 
-test('explicit restoration switches only validated isolated history, remains offline and survives failed selection', async t => {
+test('explicit restoration switches only validated isolated history, remains offline and survives failed selection', { timeout: 3000 }, async t => {
   const { createServiceAdapter } = await import('../desktop/sidecar/service-adapter.mjs');
-  const { root, send } = await fixture(t);
+  let startup = Promise.resolve();
+  const { root, send } = await fixture(t, options => {
+    const adapter = createServiceAdapter(options);
+    return { ...adapter, start() { const actual = adapter.start(); startup = actual.catch(() => {}); return actual; } };
+  });
   const old = createServiceAdapter({ root, emit() {} }); await old.start();
   await old.text('synthetic retained context'); const id = old.retainedSession(); await old.close();
   async function drain() {
+    await turn(); await startup; // Observe real worker completion, not a count of main-thread turns.
     for (let i = 0; i < 100; i++) {
       const reply = send('poll');
       if (reply.event) send('ack', { request: reply.event.request, revision: reply.event.revision });
@@ -170,6 +175,7 @@ test('explicit restoration switches only validated isolated history, remains off
   send('storage'); await turn(); const fresh = send('poll').event; assert.match(fresh.id, /^service-[A-Za-z0-9]{6}$/); assert.notEqual(fresh.id, id); await drain();
   assert.throws(() => send('restore', { id: '../escape' }));
   send('restore', { id }); assert.throws(() => send('text', { text: 'overlap' }), /draining/);
+  await turn(); await startup;
   let restored;
   for (let i = 0; i < 100 && !restored; i++) { await turn(); restored = send('poll').event; }
   assert.equal(restored.id, id); await drain();

@@ -4,7 +4,8 @@
 import { lstatSync, realpathSync, mkdtempSync } from 'node:fs';
 import { basename, isAbsolute, join } from 'node:path';
 import { validChatOptions, boundedChatFetch } from './chat-options.mjs';
-import { validateRetainedSession, validRetainedSession } from './retained-session.mjs';
+import { validateInWorker } from './restore-worker.mjs';
+import { validRetainedSession } from './retained-session.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
 export function createServiceAdapter({ root, emit, resume } = {}) {
@@ -33,7 +34,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         const stat = lstatSync(root);
         if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700 || realpathSync(root) !== root) throw new Error('private canonical root required');
         // Restore only an explicit isolated ID after read-only validation.
-        sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : await validateRetainedSession(root, resume, { signal: startupAbort.signal });
+        sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : await validateInWorker(root, resume, { signal: startupAbort.signal });
         startupAbort.signal.throwIfAborted();
         service = new AssistantService({
           dir: sessionDir, emit: sink, migrateRequests: false,

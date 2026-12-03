@@ -3,9 +3,19 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 export async function bundleSidecar() {
+  const worker = await build({
+    absWorkingDir: fileURLToPath(new URL('../', import.meta.url)),
+    entryPoints: ['desktop/sidecar/restore-worker-entry.mjs'], bundle: true,
+    platform: 'node', target: 'node24', format: 'cjs', write: false,
+    minify: true, metafile: true, legalComments: 'none',
+  });
+  for (const output of Object.values(worker.metafile.outputs)) {
+    if (output.imports.some(item => !item.path.startsWith('node:'))) throw new Error('unexpected restore worker dependency');
+  }
   const result = await build({
     absWorkingDir: fileURLToPath(new URL('../', import.meta.url)),
     entryPoints: ['desktop/sidecar/service-bootstrap.mjs'], bundle: true,
+    define: { MOSS_RESTORE_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0].text) },
     platform: 'node', target: 'node24', format: 'cjs', write: false,
     minify: true, metafile: true, legalComments: 'none',
   });

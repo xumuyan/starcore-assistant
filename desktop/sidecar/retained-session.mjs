@@ -48,6 +48,10 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(row => row.name);
     if (tables.join(',') !== 'metadata,sealed_messages' || !db.prepare('SELECT value FROM metadata WHERE key=?').get('legacy-imported')) throw new Error('unsupported retained session');
     budget.check();
+    // Reject a known oversized population before doing avoidable cryptography.
+    // The per-row count remains authoritative if files change outside our lease.
+    if (db.prepare('SELECT count(*) AS count FROM sealed_messages').get().count > RESTORE_LIMITS.rows) throw new Error('restore limits exceeded');
+    budget.check();
     // Read only lengths first. SQLite must not materialize an oversized blob in JS.
     const getData = db.prepare('SELECT data FROM sealed_messages WHERE id=?');
     for (const row of db.prepare('SELECT id,length(data) AS size,typeof(data) AS kind FROM sealed_messages ORDER BY id').iterate()) {

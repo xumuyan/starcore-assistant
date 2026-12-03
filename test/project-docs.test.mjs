@@ -223,7 +223,7 @@ test('manual T0 handoff stays pending, mode-separated and safe with a next actio
   for (const path of ['PLAN.md', 'desktop/README.md', 'docs/verification/2026-11-12-tauri-t0.md']) {
     assert.ok(read(path).includes('2026-11-12-tauri-t0-manual.md'));
   }
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261113-001）|当前下一步（SC-20261113-005）|当前下一步（SC-20261113-007）|当前下一步（SC-20261113-008）|当前下一步（SC-20261113-010）|当前下一步（SC-20261113-011）|当前下一步（SC-20261113-012）|当前下一步（SC-20261113-013）|当前下一步（SC-20261113-014）|当前下一步（SC-20261113-015）|当前下一步（SC-20261113-016）|当前下一步（SC-20261113-017）|当前下一步（SC-20261113-018）|当前下一步（SC-20261113-019）|当前下一步（SC-20261113-020）|当前下一步（SC-20261114-001）|当前下一步（SC-20261114-002）|当前下一步（SC-20261114-003）|当前下一步（SC-20261114-004）|当前下一步（SC-20261114-005）|当前下一步（SC-20261114-006）|当前下一步（SC-20261114-007）|当前下一步（SC-20261114-008）|当前下一步（SC-20261114-009）|当前下一步（SC-20261114-010）|当前下一步（SC-20261114-011）|当前下一步（SC-20261114-012）|当前下一步（SC-20261114-013）|当前下一步（SC-20261114-014）|当前下一步（SC-20261114-015）|当前下一步（SC-20261114-016）|当前下一步（SC-20261114-017）|当前下一步（SC-20261114-018）|当前下一步（SC-20261114-019）|当前下一步（SC-20261114-020）|当前下一步（SC-20261114-021）|当前下一步（SC-20261115-001）|当前下一步（SC-20261115-002）|当前下一步（SC-20261115-003）|当前下一步（SC-20261115-004）|当前下一步（SC-20261115-005）|当前下一步（SC-20261115-006）|当前下一步（SC-20261115-007）|当前下一步（SC-20261115-008）|当前下一步（SC-20261115-009）|当前下一步（SC-20261115-010）|当前下一步（SC-20261115-012）|当前下一步（SC-20261115-013）|当前下一步（SC-20261115-019）|当前下一步（SC-20261115-020）|当前下一步（SC-20261115-021）|当前下一步（SC-20261115-022）|当前下一步（SC-20261117-001）|当前下一步（SC-20261122-001）|当前下一步（SC-20261123-001）|当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261113-001）|当前下一步（SC-20261113-005）|当前下一步（SC-20261113-007）|当前下一步（SC-20261113-008）|当前下一步（SC-20261113-010）|当前下一步（SC-20261113-011）|当前下一步（SC-20261113-012）|当前下一步（SC-20261113-013）|当前下一步（SC-20261113-014）|当前下一步（SC-20261113-015）|当前下一步（SC-20261113-016）|当前下一步（SC-20261113-017）|当前下一步（SC-20261113-018）|当前下一步（SC-20261113-019）|当前下一步（SC-20261113-020）|当前下一步（SC-20261114-001）|当前下一步（SC-20261114-002）|当前下一步（SC-20261114-003）|当前下一步（SC-20261114-004）|当前下一步（SC-20261114-005）|当前下一步（SC-20261114-006）|当前下一步（SC-20261114-007）|当前下一步（SC-20261114-008）|当前下一步（SC-20261114-009）|当前下一步（SC-20261114-010）|当前下一步（SC-20261114-011）|当前下一步（SC-20261114-012）|当前下一步（SC-20261114-013）|当前下一步（SC-20261114-014）|当前下一步（SC-20261114-015）|当前下一步（SC-20261114-016）|当前下一步（SC-20261114-017）|当前下一步（SC-20261114-018）|当前下一步（SC-20261114-019）|当前下一步（SC-20261114-020）|当前下一步（SC-20261114-021）|当前下一步（SC-20261115-001）|当前下一步（SC-20261115-002）|当前下一步（SC-20261115-003）|当前下一步（SC-20261115-004）|当前下一步（SC-20261115-005）|当前下一步（SC-20261115-006）|当前下一步（SC-20261115-007）|当前下一步（SC-20261115-008）|当前下一步（SC-20261115-009）|当前下一步（SC-20261115-010）|当前下一步（SC-20261115-012）|当前下一步（SC-20261115-013）|当前下一步（SC-20261115-019）|当前下一步（SC-20261115-020）|当前下一步（SC-20261115-021）|当前下一步（SC-20261115-022）|当前下一步（SC-20261117-001）|当前下一步（SC-20261122-001）|当前下一步（SC-20261123-001）|当前下一步（SC-20261203-013）/);
   assert.match(read('desktop/README.md'), /beui\.dev/);
   assert.match(read('docs/verification/2026-11-12-tauri-t0.md'), /SC-20261113-001/);
   assert.match(read('licenses/beui-motion-MIT.txt'), /Saurabh Chauhan/);
@@ -509,7 +509,7 @@ test('round 3 T0 preflight keeps installation, isolated bundle and desktop verdi
   }
   assert.doesNotMatch(evidence, /T0 已验收|真机验收通过/);
   assert.match(read('PLAN.md'), /历史预检（SC-20261123-001）/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
   for (const file of ['PLAN.md', 'operatelog.md']) assert.ok(read(file).includes(path));
 });
 
@@ -673,7 +673,7 @@ test('reopen feedback preserves the still-running process and lifecycle uncertai
   assert.ok(delta);
   for (const rule of [/--verify 成功/, /精确app路径打开/, /用户报告的打开\/退出行为正常/, /热键默认关闭、隐藏启动和应用级退出方式未明确确认/, /仍读到PID 61072/, /不能记录进程已退出/, /不能据此判断退出按钮失效/, /未终止或重启/, /不强制睡眠/, /T0未验收，T1未启动/]) assert.match(delta, rule);
   assert.doesNotMatch(delta, /T0已验收|生命周期验收通过/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 test('Spaces display feedback does not certify independent Spaces settings or DPI', () => {
@@ -681,7 +681,7 @@ test('Spaces display feedback does not certify independent Spaces settings or DP
   assert.ok(delta);
   for (const rule of [/桌面切换显示及无残留的用户反馈通过/, /没有新增截图或工具观测/, /未逐项重述输入、Esc或桌面编号/, /未核实“显示器具有单独的空间”/, /不新增进程查询结论/, /不以“正常显示”推断精确620×440/, /不强制睡眠/, /T0未验收，T1未启动/]) assert.match(delta, rule);
   assert.doesNotMatch(delta, /T0已验收|全部环境验收通过/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 test('settings exit and fresh PID evidence does not certify default-off UI or all resource cleanup', () => {
@@ -689,7 +689,7 @@ test('settings exit and fresh PID evidence does not certify default-off UI or al
   assert.ok(delta);
   for (const rule of [/用户明确确认点击设置页退出/, /NO_EXACT_PROBE_PATH_MATCH/, /没有通过kill代替退出/, /--verify 复核成功/, /PID 42673/, /此前PID 61072不同/, /不证明全部WebKit子进程/, /默认关闭和重启后交互尚未实际确认/, /T0未验收，T1未启动/]) assert.match(delta, rule);
   assert.doesNotMatch(delta, /T0已验收|全部资源已释放/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 test('restart default-state feedback does not certify OS registration or re-enabled interaction', () => {
@@ -697,7 +697,7 @@ test('restart default-state feedback does not certify OS registration or re-enab
   assert.ok(delta);
   for (const rule of [/隐藏浮层启动与热键默认关闭的用户反馈通过/, /没有新增截图或工具观测/, /不证明系统层未注册任何快捷键/, /不推断所有窗口均隐藏/, /不新增当前PID/, /重启后显式启用交互尚未确认/, /T0未验收，T1未启动/]) assert.match(delta, rule);
   assert.doesNotMatch(delta, /T0已验收|完整生命周期已通过/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 test('re-enabled shortcut feedback closes one cycle only and leaves tray edges pending', () => {
@@ -705,83 +705,83 @@ test('re-enabled shortcut feedback closes one cycle only and leaves tray edges p
   assert.ok(delta);
   for (const rule of [/唤出\/收起交互的用户反馈通过/, /没有新增截图或工具观测/, /不新增当前PID核验结论/, /一次设置退出→同包重开→默认关闭→显式启用交互/, /不代表反复启动、崩溃恢复、全部资源释放/, /等待一秒/, /不覆盖350毫秒保护期/, /T0未验收，T1未启动/]) assert.match(delta, rule);
   assert.doesNotMatch(delta, /T0已验收|完整生命周期已通过/);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 test('whole Beam panels track user scope and keep browser and physical acceptance distinct', () => {
   const doc = read('docs/verification/2026-11-28-beam-panels.md');
   for (const rule of [/SC-20261128-001/, /https:\/\/libraries.dev\/beam/, /border-beam@1.4.1/, /每个窗口仅一个Beam/, /220×160/, /当前执行多次超时/, /未安装或切换用户当前探针/, /T0未验收，T1未启动/]) assert.match(doc, rule);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 
 test('Beam installation records exact scope, provenance and pending UI acceptance', () => {
   const doc = read('docs/verification/2026-11-28-beam-install.md');
   for (const rule of [/SC-20261128-002/, /60b9280b4dd9ba6324ac9fdefc8252321405a3ae/, /93672/, /SIGTERM/, /备份/, /未确认修复/, /T0未验收，T1未启动/]) assert.match(doc, rule);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 
 test('T1 starts by explicit user direction without inventing full T0 or production acceptance', () => {
   const evidence = read('docs/verification/2026-11-29-tauri-t1-transport.md');
   for (const rule of [/SC-20261129-001/, /T1已启动、未验收/, /默认关闭/, /真实Node子进程/, /系统级单实例锁未实现/, /不等于语音或聊天已接通/, /未安装/, /用户反馈/]) assert.match(evidence, rule);
-  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-012）/);
+  assert.match(read('PLAN.md'), /当前下一步（SC-20261203-013）/);
 });
 
 
 test('T1 isolation evidence bounds lock scope and keeps production migration pending', () => {
   const evidence = read('docs/verification/2026-11-29-tauri-t1-isolation.md');
   for (const term of ['SC-20261129-002', 'T1已启动、未验收', '默认关闭', '独立进程', '父端锁句柄', '不是OS安全沙箱', 'Windows支持未实现', '未安装', '生产单写者/单消费者']) assert.ok(evidence.includes(term));
-  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('service adapter evidence separates local real service from pending IPC acceptance', () => {
   const evidence = read('docs/verification/2026-11-30-tauri-t1-service-adapter.md');
   for (const term of ['SC-20261130-001', 'T1已启动、未验收', '没有接入bootstrap', '默认值完全沿用旧入口', '真实AssistantService', '受控Promise', '未安装', '不回滚已写历史']) assert.ok(evidence.includes(term));
-  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('fixed service IPC evidence keeps WebView and production acceptance pending', () => {
   const evidence = read('docs/verification/2026-11-30-tauri-t1-service-ipc.md');
   for (const term of ['SC-20261130-002', 'T1已启动、未验收', 'SERVICE_CHECK', 'SERVICE_OK', '不是通用事件ACK', '不包含新增T1按钮', '未安装', '500ms', 'status=101']) assert.ok(evidence.includes(term));
-  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('WebView evidence separates programmatic buttons from physical and active-exit acceptance', () => {
   const evidence = read('docs/verification/2026-11-30-tauri-t1-webview.md');
   for (const term of ['SC-20261130-003', 'T1已启动、未验收', '实际WKWebView', 'Button.click', 'graceful', 'forced', 'exited', 'not-running', '没有安装', '不等于带活动任务整壳退出验收', '根因未定位']) assert.ok(evidence.includes(term));
-  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('exit evidence distinguishes idle Node GUI exit from independent owner kill and unresolved lock flakiness', () => {
   const evidence = read('docs/verification/2026-11-30-tauri-t1-exit.md');
   for (const term of ['SC-20261130-004', 'T1已启动、未验收', 'RunEvent::Exit', 'SIGKILL', 'kqueue', '不是进行中聊天/录音drain', '没有安装', '原因未确认', '没有改这些测试、延长时间或串行化']) assert.ok(evidence.includes(term));
-  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+  assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('fork diagnostic does not claim production repair or stable acceptance', () => {
  const evidence = read('docs/verification/2026-11-30-tauri-t1-fork-window.md');
  for (const term of ['SC-20261130-005', 'T1已启动、未验收', '未修复生产', 'FD_CLOEXEC', 'stdin写端', 'Forced', '39/40', '不将所有历史失败都唯一归因于它', 'posix_spawn', '未安装']) assert.ok(evidence.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('spawn fix evidence keeps the complete product scope and residual acceptance separate', () => {
  const evidence = read('docs/verification/2026-12-02-tauri-t1-spawn.md');
  for (const text of ['SC-20261202-001', 'T1已启动、未验收', '未安装', 'POSIX_SPAWN_CLOEXEC_DEFAULT', '多个spawn仍可并发', '40/42', '10轮42/42', '不受管第三方fork', '整GUI SIGKILL', 'Windows']) assert.ok(evidence.includes(text), text);
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
 test('request protocol evidence does not claim renderer or real network acceptance', () => {
  const evidence = read('docs/verification/2026-12-02-tauri-t1-requests.md');
  for (const text of ['SC-20261202-002', 'T1已启动、未验收', '未安装', 'Rust/页面尚未接线', '1008/1008', '取消不释放任务槽', '完整目标未完成']) assert.ok(evidence.includes(text), text);
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 
@@ -795,48 +795,54 @@ test('native request scope keeps renderer and production acceptance pending', ()
  for(const term of ['SC-20261203-005','TIMEOUT','实际验收未通过','未读取','Windows']) {
    if(term==='未读取') assert.ok(evidence.includes('没有读取旧产品库')); else assert.ok(evidence.includes(term));
  }
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
  });
 
 test('ACK reentry evidence separates deterministic repair from live timeout and full delivery', () => {
  const evidence=read('docs/verification/2026-12-03-tauri-ack-reentry.md');
  for(const term of ['SC-20261203-006','ackIntent','7/8','TIMEOUT','不能证明','Windows','未交付']) assert.ok(evidence.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('request scheduling evidence preserves partial-fix failure and full delivery boundaries', () => {
  const evidence=read('docs/verification/2026-12-03-tauri-request-scheduling.md');
  for(const term of ['SC-20261203-007','50ms','flushSync','TIMEOUT','第一轮ping后FAIL','未交付','Windows']) assert.ok(evidence.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('retained-session foundation does not claim UI migration or crash recovery',()=>{
  const evidence=read('docs/verification/2026-12-03-tauri-retained-session.md');
  for(const term of ['SC-20261203-008','不是恢复UI','只读SQLite','独立Node进程','3秒IPC','同OS用户','未交付','Windows'])assert.ok(evidence.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('restore drain evidence retains live failure and bounded cancellation limitations',()=>{
  const evidence=read('docs/verification/2026-12-03-tauri-restore-drain.md');
  for(const term of ['SC-20261203-009','每64条','starting','TIMEOUT','不可中断','3秒IPC','未交付','Windows']) assert.ok(evidence.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('explicit restore entry evidence preserves unsuccessful live acceptance and full scope',()=>{
  const source=read('docs/verification/2026-12-03-tauri-restore-entry.md');
  for(const term of ['SC-20261203-010','storage/restore','3秒','DOM','不回滚','TIMEOUT','未交付','Windows'])assert.ok(source.includes(term));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('storage commit evidence distinguishes controlled PASS from full acceptance',()=>{
  const source=read('docs/verification/2026-12-03-tauri-storage-commit.md');
  for(const value of ['SC-20261203-011','storageRevision','acceptedByOld=true','4秒','PASS','TIMEOUT','未交付','Windows']) assert.ok(source.includes(value));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
 
 test('restore limits evidence retains hard blocking and product delivery boundaries',()=>{
  const source=read('docs/verification/2026-12-03-tauri-restore-bounds.md');
  for(const value of ['SC-20261203-012','64 MiB','50000','256 KiB','10000','trusted_schema=OFF','trigger/view/index','4096','同步','未交付','Windows']) assert.ok(source.includes(value));
- assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-012）'));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
  assert.ok(read('desktop/frontend/request-controls.jsx').includes('超限拒绝而不截断原记录'));
+});
+
+test('restore worker evidence preserves exit ownership and full delivery limits',()=>{
+ const source=read('docs/verification/2026-12-03-tauri-restore-worker.md');
+ for(const value of ['SC-20261203-013','50000','50001','exit','terminate','did not drain','null.id','同步','未交付','Windows']) assert.ok(source.includes(value));
+ assert.ok(read('PLAN.md').includes('当前下一步（SC-20261203-013）'));
 });
