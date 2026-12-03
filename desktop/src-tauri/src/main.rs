@@ -321,6 +321,13 @@ fn hide_pages(app: &tauri::AppHandle) {
     }
 }
 
+// The settings renderer owns the explicit request stream even while hidden.
+// On supported macOS WKWebView, suspending it strands DOM ACK and IPC replies.
+// Other visual-only pages keep the default suspend policy. No window activation.
+fn request_background_policy(label: &str) -> tauri::utils::config::BackgroundThrottlingPolicy {
+    if label == "settings" { tauri::utils::config::BackgroundThrottlingPolicy::Disabled }
+    else { tauri::utils::config::BackgroundThrottlingPolicy::Suspend }
+}
 fn window(
     app: &tauri::AppHandle,
     label: &str,
@@ -346,6 +353,7 @@ fn window(
     } else {
         format!("MOSS T0 · {label}")
     })
+    .background_throttling(request_background_policy(label))
     .inner_size(width, height)
     .center()
     .visible(false)
@@ -606,6 +614,11 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test] fn only_request_owner_disables_hidden_scheduling_suspension() {
+        use tauri::utils::config::BackgroundThrottlingPolicy;
+        assert!(matches!(super::request_background_policy("settings"), BackgroundThrottlingPolicy::Disabled));
+        for label in ["chooser", "history", "overlay", "unknown"] { assert!(matches!(super::request_background_policy(label), BackgroundThrottlingPolicy::Suspend)); }
+    }
     use super::{anchored_window_origin, chooser_click_rect, physical_tray_rect, should_hide_on_blur, CHOOSER_BLUR_GRACE};
     use std::time::{Duration, Instant};
 

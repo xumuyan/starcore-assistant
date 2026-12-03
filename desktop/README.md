@@ -456,3 +456,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 配置自检（SC-20261203-019）
 
 配置自检必须观察新请求身份和实际排空，不接受旧联网标签；正常DOM超时仅输出固定细分类。当前构建一次实际WebView首轮ping后原生TIMEOUT，未得到细分信息；disable deadline及完整稳定性尚未修复验收，不重复运行求PASS。见[证据](../docs/verification/2026-12-03-tauri-configuration-check.md)。完整新版未交付、未安装，成功WAL按钮及全范围仍待完成。
+
+### 隐藏请求调度（SC-20261203-021）
+
+仅settings请求所有者在受支持macOS14+显式Disabled后台暂停，其余页面Suspend；不显示/抢焦点、不自动启动服务、不改变默认关闭联网。当前唯一WebView两轮PASS不是长期稳定、功耗或完整交付验收；前一TIMEOUT及原生poll returned 1110证据保留。[验证与限制](../docs/verification/2026-12-03-tauri-background-scheduling.md)。T1未整体验收、完整新版未交付、未安装。

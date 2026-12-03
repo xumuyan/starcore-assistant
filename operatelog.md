@@ -1969,3 +1969,15 @@
 - 远端副作用：先只读确认e5f1fde，普通补推既有b2a373f后独立查询b2a373f6e9bd1b2a4e04fccb0a1f6d4e906c01a0精确一致，没有重复已成功操作。
 - 遗留问题：成功WAL恢复按钮/崩溃残留保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载；真实聊天唤醒连续语音ASR播报退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥；项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音；参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装。不恢复已移除面板，不改真实配置数据权限/.local/。证据docs/verification/2026-12-03-tauri-native-boundary.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-020] bound native request diagnostics at timeout`。
+
+## SC-20261203-021 隐藏请求所有者调度
+
+- 北京时间：2026-12-03 17:02:19 +08:00。
+- 修改或新增：仅settings请求所有者使用公开Tauri BackgroundThrottlingPolicy::Disabled，其他chooser/history/overlay/未知label继续Suspend。普通隔离壳和自检相同，不show/focus、不自动启动服务联网、不改3s IPC/500ms stop/4s DOM/20s native/30s runner期限；原布局ACK、身份/队列/完成断言不变。原生1项/JS1项测试及计划README证据同步。
+- 遇到的难题：上批原生poll返回1110后无ACK，页面可能被隐藏WKWebView默认调度暂停；Tauri2.12.5文档和wry源码证明macOS14+有对应API，当前系统27.2.1。首次编译错误使用私有webview导出（bg-rust.log），直接cargo --no-run定位后改用tauri::utils::config公开导出，无新依赖。
+- 处理方式：先记录旧接线JS失败（/tmp/moss-r20-bg-before.log），改策略而非延时重试。当前构建唯一实际WebView两轮start/service/ping/stop PASS（bg-webview.log）；与上一实现TIMEOUT不同，历史失败保留，不能推断全部同根因或长期稳定。
+- 验证结果：Rust/真实IPC54/54、4.72s（bg-rust2.log），Tauri46.43s（bg-build.log），Mac非安装RUST_HOST_READY/APP_BUILT（bg-mac.log）；完整npm test1132/1132、61755.731625ms（bg-full.log），最终专项及文档100/100、432.526334ms（bg-final-related.log）；git diff --check通过，成功ps未见任务探针编译Git残留。初始JS接线失败与编译失败已保存，不以PASS擦除。
+- 远端结果：上批7a4d64aee16cab9b0c0bd669d06896453652e6c0普通推送并独立精确核对；本条提交后再普通推送与核对。
+- 遗留问题：settings持续后台调度空闲功耗/长期稳定/多系统需实际验收；macOS14以前及Windows不可宣称支持。成功WAL恢复按钮、崩溃残留保留清理、旧设置加密历史迁移回滚与生产单消费者、异常I/O全负载、真实聊天唤醒语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc权限焦点互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装；不恢复已删除面板，不修改安装产品/真实数据权限配置/.local/。
+- 证据：docs/verification/2026-12-03-tauri-background-scheduling.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-021] keep hidden request owner scheduled on macOS`。
