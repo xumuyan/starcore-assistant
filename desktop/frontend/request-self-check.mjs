@@ -1,3 +1,4 @@
+import { requestCheckStage } from './request-check-diagnostic.mjs';
 import { waitForRequestCommit } from './request-commit-wait.mjs';
 import { checkTextCompletion } from './request-completion-check.mjs';
 import { queryStorageCommit } from './storage-check.mjs';
@@ -5,12 +6,15 @@ import { queryStorageCommit } from './storage-check.mjs';
 let retainedCheck;
 export async function runRequestSelfCheck(document) {
   const wait = predicate => waitForRequestCommit(document, predicate);
+  await requestCheckStage('open', async () => {
   const open = document.querySelector('[data-request-open]');
   if (!open || open.disabled) throw new Error('request control unavailable');
   open.click();
   await wait(() => document.querySelector('[data-request-phase]')?.dataset.requestPhase === 'ready');
+  });
   // Synthetic credential only: enable never sends a request by itself. Disable
   // and drain configuration before any text, so this check cannot call gateway.
+  await requestCheckStage('enable', async () => {
   const key = document.querySelector('[data-request-key]');
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(key, 'synthetic-webview-key');
   key.dispatchEvent(new Event('input', { bubbles: true }));
@@ -19,18 +23,24 @@ export async function runRequestSelfCheck(document) {
   await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '已启用'
     && !document.querySelector('[data-request-disable]').disabled);
   if (key.value !== '') throw new Error('credential input retained');
+  });
+  await requestCheckStage('disable', async () => {
   document.querySelector('[data-request-disable]').click();
   await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '关闭'
     && !document.querySelector('[data-request-disable]').disabled);
+  });
   async function readHistory(expected) {
+    return requestCheckStage('history', async () => {
     const previous = document.querySelector('[data-request-history]').dataset.historyRevision;
     document.querySelector('[data-history-load]').click();
     await wait(() => document.querySelector('[data-request-history]').dataset.historyRevision !== previous
       && !document.querySelector('[data-history-load]').disabled);
     const rows = document.querySelector('[data-history-rows]');
     if (expected ? !rows.textContent.includes(expected) : rows.children.length !== 0) throw new Error('history commit mismatch');
+    });
   }
   if (retainedCheck) {
+  await requestCheckStage('restore', async () => {
     const field = document.querySelector('[data-storage-id]');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, retainedCheck);
     field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -38,11 +48,13 @@ export async function runRequestSelfCheck(document) {
     document.querySelector('[data-storage-restore]').click();
     await wait(() => document.querySelector('[data-request-storage]').textContent === retainedCheck
       && !document.querySelector('[data-storage-query]').disabled);
+  });
     await readHistory('synthetic WebView request');
   } else await readHistory(null);
-  retainedCheck = await queryStorageCommit(document, wait);
+  await requestCheckStage('storage', async () => { retainedCheck = await queryStorageCommit(document, wait); });
   // Exercise the typed recovery command through the actual DOM/Rust path.
   // This deliberately missing candidate must fail without changing authority.
+  await requestCheckStage('recover-missing', async () => {
   const recoveryId = document.querySelector('[data-storage-id]');
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(recoveryId, 'service-ZZ0000');
   recoveryId.dispatchEvent(new Event('input', { bubbles: true }));
@@ -50,9 +62,13 @@ export async function runRequestSelfCheck(document) {
   document.querySelector('[data-storage-recover]').click();
   await wait(() => document.querySelector('[data-request-phase]').dataset.requestComplete === 'failed'
     && !document.querySelector('[data-storage-query]').disabled);
-  if (await queryStorageCommit(document, wait) !== retainedCheck) throw new Error('failed recovery changed authority');
-  const input = document.querySelector('[data-request-text]');
+  });
+  await requestCheckStage('authority', async () => {
+    if (await queryStorageCommit(document, wait) !== retainedCheck) throw new Error('failed recovery changed authority');
+  });
   const value = 'synthetic WebView request';
+  await requestCheckStage('text', async () => {
+  const input = document.querySelector('[data-request-text]');
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
   await wait(() => !document.querySelector('[data-request-send]').disabled);
@@ -63,9 +79,10 @@ export async function runRequestSelfCheck(document) {
       && document.querySelector('[data-request-role="user"]')?.textContent === value
       && !!document.querySelector('[data-request-role="assistant"]')?.textContent.trim();
   });
+  });
   await readHistory(value);
   // Cancellation can lose to real completion before MutationObserver delivery.
   // Require the new request identity and drain, not a transient enabled button.
-  await checkTextCompletion(document, wait, { cancel: true });
-  await checkTextCompletion(document, wait);
+  await requestCheckStage('cancel-text', () => checkTextCompletion(document, wait, { cancel: true }));
+  await requestCheckStage('resend', () => checkTextCompletion(document, wait));
 }

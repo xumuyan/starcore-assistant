@@ -159,3 +159,36 @@ test('recovery controller uses only explicit IDs and existing single-flight/ACK 
  const source=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
  for(const text of ['data-storage-recover','resume === retained','回滚日志/WAL恢复副本','SHM仅在副本重建','不自动扫描或删除'])assert.ok(source.includes(text));
 });
+
+test('completion during queued cancel does not advertise transport readiness before cancel IPC drains',async()=>{
+ const h=fixture();const open=h.controller.open();h.pending.shift()('s');await open;
+ const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+ h.tick();assert.equal(await h.controller.cancel(),true);
+ h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();
+ assert.deepEqual(h.calls.at(-1)[1].command,{type:'cancel',request:1});
+ assert.equal(h.states.at(-1).transportPending,true);
+ assert.equal(await h.controller.text('resend'),false);
+ h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();
+ assert.equal(h.states.at(-1).transportPending,false);
+ const resend=h.controller.text('resend');assert.deepEqual(h.calls.at(-1)[1].command,{type:'text',text:'resend'});
+ h.pending.shift()(frame({completion:{request:2,outcome:'completed'}}));assert.equal(await resend,true);h.controller.dispose();
+});
+
+test('transport readiness stays closed across reentrant ACK chains and returns only after last reply',async()=>{
+ const calls=[],states=[],pending=[];let controller;
+ controller=createRequestController((name,args)=>{calls.push([name,args]);return new Promise(resolve=>pending.push(resolve));},state=>{states.push(state);if(state.event)void controller.commit(state.event);},{schedule:()=>{},unschedule(){}});
+ const open=controller.open();assert.equal(states.at(-1).transportPending,true);pending.shift()('s');await open;assert.equal(states.at(-1).transportPending,false);
+ const text=controller.text('synthetic');assert.equal(states.at(-1).transportPending,true);
+ const event={session:'s',request:1,revision:1,type:'state',name:'synthetic'};
+ pending.shift()(frame({queued:1,event}));await text;
+ assert.equal(states.at(-1).transportPending,true);assert.equal(calls.at(-1)[1].command.type,'ack');
+ const start=states.length;pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();
+ assert.deepEqual(states.slice(start).map(s=>s.transportPending),[true,false]);controller.dispose();
+});
+test('all idle-only business buttons include transport readiness but cancellation remains available during active IPC',()=>{
+ const source=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
+ for(const name of ['storage-query','storage-restore','storage-recover','request-enable','request-disable','request-send','history-load','history-older']){
+  const tag=source.match(new RegExp('data-'+name+'[^>]*'))?.[0];assert.ok(tag?.includes('state.transportPending'),name);
+ }
+ assert.match(source,/data-request-cancel disabled=\{!state.activeRequest\}/);
+});

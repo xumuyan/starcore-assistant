@@ -18,7 +18,7 @@ export function checkSidecarWebview(exitCheck = false) {
   try { for (const line of verifySidecarWebview(result, exitCheck)) console.log(line); }
   catch (error) {
     // Fixed lifecycle markers only: never forward arbitrary stderr or payloads.
-    const markers = String(result.stdout ?? '').split(/\r?\n/).filter(line => /^(T1_WEBVIEW_STEP (start|service|ping|stop)|T1_WEBVIEW_CHECK (PASS|FAIL)|T1_ACTIVE_EXIT (ARMED|PASS|FAIL))$/.test(line)).slice(0, 12);
+    const markers = String(result.stdout ?? '').split(/\r?\n/).filter(line => /^(T1_WEBVIEW_STEP (start|service|ping|stop)|T1_WEBVIEW_CHECK (PASS|FAIL)|T1_ACTIVE_EXIT (ARMED|PASS|FAIL)|T1_REQUEST_FAILURE (open|enable|disable|restore|history|storage|recover-missing|authority|text|cancel-text|resend) (deadline|unavailable|outcome|identity|history|rejected))$/.test(line)).slice(0, 12);
     console.error(JSON.stringify({ status: result.status, signal: result.signal ?? null, error: result.error?.code ?? null, timeout: String(result.stderr ?? '').includes('T1_WEBVIEW_CHECK TIMEOUT'), markers }));
     throw error;
   }

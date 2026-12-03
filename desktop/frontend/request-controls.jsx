@@ -47,19 +47,19 @@ export function RequestControls({ onOpen }) {
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
   const content = event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
-  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
+  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
     <details><summary>隔离会话恢复（显式编号）</summary>
       <p>仅此验证壳的隔离记录，不扫描旧产品或猜测最近记录。停止通信不删除记录。校验失败不替换当前会话；取消可能发生在切换之后，不保证回滚，请重新查询编号。</p>
       <p>当前隔离编号：<span data-request-storage data-storage-revision={storageRevision}>{retained || '尚未确认'}</span></p>
-      <Button size="sm" data-storage-query disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.storage(); }}>查询当前编号</Button>
+      <Button size="sm" data-storage-query disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.storage(); }}>查询当前编号</Button>
       <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
-      <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
+      <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
         setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');
         void controller.current?.restore(resume);
       }}>关闭联网后恢复此编号</Button>
-      <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
+      <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
         setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');
         void controller.current?.recover(resume);
       }}>保留原库，从回滚日志/WAL恢复副本</Button>
@@ -71,20 +71,20 @@ export function RequestControls({ onOpen }) {
       <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>
       <label>云桥密钥<input data-request-key type="password" autoComplete="off" maxLength={4096} value={key} onChange={event => setKey(event.target.value)} /></label>
       <label>聊天模型<input data-request-model maxLength={100} value={model} onChange={event => setModel(event.target.value)} /></label>
-      <Button size="sm" data-request-enable disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !key} onClick={() => { const value = key; setKey(''); void controller.current?.configure({ enabled: true, key: value, model }); }}>启用本会话联网</Button>
-      <Button size="sm" data-request-disable disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { setKey(''); void controller.current?.configure({ enabled: false, key: '', model }); }}>关闭本会话联网</Button>
+      <Button size="sm" data-request-enable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !key} onClick={() => { const value = key; setKey(''); void controller.current?.configure({ enabled: true, key: value, model }); }}>启用本会话联网</Button>
+      <Button size="sm" data-request-disable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { setKey(''); void controller.current?.configure({ enabled: false, key: '', model }); }}>关闭本会话联网</Button>
     </details>
     <form onSubmit={event => { event.preventDefault(); void controller.current?.text(text); }}>
       <label>测试文字<textarea data-request-text maxLength={8000} value={text} onChange={event => setText(event.target.value)} disabled={state.phase !== 'ready'} /></label>
-      <Button size="sm" data-request-send type="submit" disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !text.trim()}>发送</Button>
+      <Button size="sm" data-request-send type="submit" disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !text.trim()}>发送</Button>
       <Button size="sm" type="button" data-request-cancel disabled={!state.activeRequest} onClick={() => { void controller.current?.cancel(); }}>取消当前请求</Button>
     </form>
     <p role="status">{state.phase === 'error' ? '会话未确认，请停止通信后重新启用。' : state.phase === 'ready' ? `隔离会话已打开；${state.activeRequest ? '处理中' : state.completion?.outcome ?? '等待输入'}` : '会话默认关闭'}</p>
     <div data-request-messages>{messages.map(item => <p key={item.revision} data-request-role={item.role}>{item.content}</p>)}</div>
     <section ref={historyShown} aria-label="当前会话加密历史" data-request-history data-history-revision={history?.revision ?? ''}>
       <h3>当前会话历史</h3><p>仅当前隔离会话，尚未接入旧产品历史；每页最多4条，单条预览最多1000个字符，原记录不修改。</p>
-      <Button size="sm" data-history-load disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.history(); }}>读取最新记录</Button>
-      <Button size="sm" data-history-older disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !history?.next} onClick={() => { void controller.current?.history(history.next); }}>更早记录</Button>
+      <Button size="sm" data-history-load disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.history(); }}>读取最新记录</Button>
+      <Button size="sm" data-history-older disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !history?.next} onClick={() => { void controller.current?.history(history.next); }}>更早记录</Button>
       <p role="status">{historyError ? '操作失败，历史可能未更新；不是空历史。' : !history ? '尚未读取' : history.messages.length ? '已读取当前页' : '当前页没有记录'}</p>
       <div data-history-rows>{history?.messages.map(row => <p key={row.id} data-history-role={row.role}>{row.role === 'user' ? '用户：' : '助理：'}{row.content}{row.truncated ? '（预览已截断，原记录保留）' : ''}</p>)}</div>
     </section>

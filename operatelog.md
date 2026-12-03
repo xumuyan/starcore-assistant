@@ -1927,3 +1927,14 @@
 - 远端核对：初始HEAD97f34b3ebc066dca9b35b4ee5119d232af7838d6、已跟踪干净仅原.local/；只读查询成功确认远端仍846eb1b351d65797172f10041e5aa879f6d653fe，普通补推97f34b3后独立ls-remote精确核对97f34b3，不重复已成功推送。
 - 遗留问题：只修复确定性自检竞争，不宣称所有历史FAIL/TIMEOUT根治；未补成功WAL恢复按钮/物理验收、全部负载和异常I/O、崩溃残留保留清理/超限导出、旧设置加密历史迁移回滚生产单消费者。真实服务商聊天/唤醒连续语音ASR播报/退出恢复监听/右Ctrl全局听写插入复制回退权限焦点互斥、项目Codex原聊天交接微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能完整生命周期、付款页面触发手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减、不恢复已移除面板；T1未整体验收、完整新版未交付、未安装，未改真实权限配置运行数据或原.local/。见docs/verification/2026-12-03-tauri-request-completion.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-016] verify durable request completion instead of transient cancel state`。
+
+## SC-20261203-017 串行IPC就绪与受限失败定位
+
+- 北京时间：2026-12-03 15:57:56 +08:00。
+- 修改或新增：request-check-diagnostic闭合stage/reason、WeakMap标记原模块异常；既有sidecar_check_finish追加可选严格Failure枚举，仅显式debug macOS settings自检失败非exit模式输出固定标记，拒绝未知值/额外payload；不新增权限。业务controller新增transportPending全快照，cancel/ACK同步串起时保持忙直到实际IPC释放，所有idle限定按钮同时检查该状态，取消按钮仍可在active期间使用。同步PLAN/README/证据和回归。
+- 遇到的难题：第17轮独立FAIL已读取/tmp/moss-r17-audit-webview.log验证，旧PASS不覆盖。仅诊断版构建1m03s后一次实际WebView FAIL，首轮ping后T1_REQUEST_FAILURE resend deadline，退出1且timeout=false（/tmp/moss-r18-webview.log）；成功ps未见任务残留，不重跑该实现。确定性控制器测试复现Poll在途cancel排队、Poll回复completed后UI提前开放发送但cancel IPC仍busy，text被拒绝。修改后既有foreign-response测试一度20/21，发布次数6≠5。
+- 处理方式：区分服务完成与串行IPC可用，排队cancel/ACK不短暂公开idle；error同快照清除pending避免额外发布，原断言保留。新增排队cancel/重发、ACK重入链/全部按钮与取消可用测试。原单飞/原event ACK/cancelIntent/drain与3秒IPC/500ms stop/4秒DOM/20秒native/30秒runner不变；失败诊断不传原error.message/stack、key、ID、路径或聊天，未知异常固定rejected。没有重试至通过；修改实现后另行构建和验收。
+- 验证结果：最终相关135/135（/tmp/moss-r18-final-related.log），完整npm test1119/1119（full.log），零失败取消跳过；Rust/真实IPC51/51、4.83s/T1_SIDECAR_TRANSPORT_PASS（rust.log）；最终Tauri6.38s构建（build2.log）及一次当前实际WKWebView两轮PASS（webview2.log）。原生改动已执行Mac非安装构建RUST_HOST_READY/APP_BUILT（mac.log），不是安装/签名公证或物理验收。git diff --check通过，成功ps未见任务探针/编译/Git残留。
+- 初始状态：a2ff347ed0725ae0dbb8dab2c5aa33dfd9de0dab、已跟踪干净仅原.local/，沿用用户上轮精确远端核对，不重复其已成功push。本批提交后普通push并独立核对另报告。
+- 遗留问题：本次修复与WebView PASS不解释或撤销所有历史FAIL/TIMEOUT；诊断仅在renderer异常返回时有效，完全停滞仍可能仅粗标记。成功WAL恢复按钮/物理路径、全负载异常I/O、崩溃残留保留清理超限导出、旧设置加密历史迁移回滚生产单消费者；真实服务商对话/唤醒连续语音ASR播报/退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥；项目/Codex原聊天交接/微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音；参考动效/托盘穿透焦点多屏DPI睡眠性能完整生命周期、付款真实页面触发手机实收焦点保持、可信运行时macOS正式分发授权安装回滚与Windows构建打包真机仍未完成。完整目标不缩减、不恢复已移除面板，T1未整体验收、完整新版未交付、未安装，真实配置数据权限/原.local/不改。证据docs/verification/2026-12-03-tauri-transport-readiness.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-017] gate business controls on drained serial IPC`。

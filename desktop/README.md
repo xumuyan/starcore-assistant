@@ -448,3 +448,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 请求自检完成身份（SC-20261203-016）
 
 快速完成可早于MutationObserver交付，不能等待已经消失的取消按钮enabled。自检现核对本次新request完成ID及实际排空，观察到active才尝试取消，不把完成冒充取消；原ACK和4秒/20秒/30秒期限不变。一次当前WebView两轮PASS，仍不证明所有间歇超时根治或成功WAL按钮物理验收。见[证据](../docs/verification/2026-12-03-tauri-request-completion.md)。完整目标不缩减，未交付未安装。
+
+### 串行IPC就绪（SC-20261203-017）
+
+本轮诊断先实际得到resend deadline；排队cancel仍在途时，旧按钮可提前显示可用而controller拒绝重发。业务按钮现同时等待transportPending释放，cancel/ACK链不短暂公开idle，原取消和ACK/drain期限保留。自检仅失败输出闭合stage/reason枚举，不含原错误或聊天内容；修改后一次WebView两轮PASS不覆盖既有FAIL/TIMEOUT。成功WAL恢复按钮与完整新版仍未验收交付或安装；完整目标不缩减。见[证据](../docs/verification/2026-12-03-tauri-transport-readiness.md)。

@@ -64,11 +64,32 @@ impl Check {
         }
     }
 }
+// Closed typed diagnostic vocabulary; no caller strings are ever printed.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FailureStage { Open, Enable, Disable, Restore, History, Storage, RecoverMissing, Authority, Text, CancelText, Resend }
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FailureReason { Deadline, Unavailable, Outcome, Identity, History, Rejected }
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Failure { stage: FailureStage, reason: FailureReason }
+impl Failure {
+    fn marker(&self) -> String {
+        let stage = match self.stage { FailureStage::Open => "open", FailureStage::Enable => "enable", FailureStage::Disable => "disable", FailureStage::Restore => "restore", FailureStage::History => "history", FailureStage::Storage => "storage", FailureStage::RecoverMissing => "recover-missing", FailureStage::Authority => "authority", FailureStage::Text => "text", FailureStage::CancelText => "cancel-text", FailureStage::Resend => "resend" };
+        let reason = match self.reason { FailureReason::Deadline => "deadline", FailureReason::Unavailable => "unavailable", FailureReason::Outcome => "outcome", FailureReason::Identity => "identity", FailureReason::History => "history", FailureReason::Rejected => "rejected" };
+        format!("T1_REQUEST_FAILURE {stage} {reason}")
+    }
+}
 #[tauri::command]
-pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool) -> Result<(), String> {
+pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool, failure: Option<Failure>) -> Result<(), String> {
     let check = caller.state::<Check>();
     let base = check.base.as_ref().ok_or("self-check disabled")?;
     if caller.label() != "settings" { return Err("settings window required".into()); }
+    if let Some(failure) = failure {
+        if passed || check.exit_mode { return Err("invalid check diagnostic".into()); }
+        println!("{}", failure.marker());
+    }
     if check.exit_mode {
         let mut progress = check.progress.lock().map_err(|_| "check unavailable")?;
         if !progress.arm_exit(passed) { return Err("exit check not ready".into()); }
@@ -89,6 +110,13 @@ pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool) -> Result<(), S
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn failure_diagnostics_reject_payloads_and_unknown_fields() {
+        let valid: Failure = serde_json::from_str(r#"{"stage":"resend","reason":"unavailable"}"#).unwrap();
+        assert_eq!(valid.marker(), "T1_REQUEST_FAILURE resend unavailable");
+        for raw in [r#"{"stage":"private text","reason":"rejected"}"#, r#"{"stage":"open","reason":"secret"}"#, r#"{"stage":"open","reason":"rejected","payload":"private"}"#] {
+            assert!(serde_json::from_str::<Failure>(raw).is_err());
+        }
+    }
     #[test] fn check_is_inert_by_default_and_cannot_finish_empty_or_twice() {
         assert!(Check::new(false).unwrap().base.is_none());
         let mut p = Progress::default(); assert!(!p.finish(true)); assert!(!p.finish(true));

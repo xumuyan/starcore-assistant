@@ -4,9 +4,9 @@ export function createRequestController(invoke, publish, {
   schedule = scheduleRequest, unschedule = unscheduleRequest,
 } = {}) {
   let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null, ackIntent = null;
-  let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null };
+  let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null, transportPending: false };
   function update(extra) { state = { ...state, ...extra }; if (alive) publish(Object.freeze({ ...state })); }
-  function fail() { waiting = null; ackIntent = null; update({ phase: 'error', event: null, activeRequest: null }); }
+  function fail() { waiting = null; ackIntent = null; update({ phase: 'error', event: null, activeRequest: null, transportPending: false }); }
   function later() {
     unschedule(timer);
     if (alive && state.phase === 'ready' && !waiting && (state.activeRequest || state.queued)) {
@@ -16,6 +16,7 @@ export function createRequestController(invoke, publish, {
   async function command(payload) {
     if (!alive || busy || state.phase !== 'ready') return false;
     busy = true; unschedule(timer);
+    if (!state.transportPending) update({ transportPending: true });
     const session = state.session;
     try {
       const reply = await invoke('sidecar_request', { session, command: payload });
@@ -37,17 +38,20 @@ export function createRequestController(invoke, publish, {
           void command({ type: 'ack', request: event.request, revision: event.revision });
         } else later();
       } else later();
+      // Cancel/ACK may have synchronously reserved the next IPC. Do not expose
+      // idle between chained commands or while a completed reply is published.
+      if (alive && !busy && state.transportPending) update({ transportPending: false });
     }
   }
   async function open() {
     if (!alive || busy || state.phase !== 'disabled') return false;
-    busy = true; update({ phase: 'opening' });
+    busy = true; update({ phase: 'opening', transportPending: true });
     try {
       const session = await invoke('sidecar_session_open');
       if (!alive) return false;
       update({ phase: 'ready', session }); return true;
     } catch { if (alive) fail(); return false; }
-    finally { busy = false; }
+    finally { busy = false; if (alive) update({ transportPending: false }); }
   }
   function text(text) {
     if (busy || waiting || state.activeRequest || state.queued || typeof text !== 'string' || !text.trim() || text.length > 8000 || new TextEncoder().encode(text).length > 24000) return Promise.resolve(false);

@@ -37,7 +37,7 @@ test('failed, unrelated, disabled and timeout cases cannot masquerade as complet
 test('actual self-check uses durable identity for both resends without weakening layout ACK or deadlines',()=>{
  const read=p=>readFileSync(new URL('../desktop/frontend/'+p,import.meta.url),'utf8');
  const ui=read('request-controls.jsx');assert.ok(ui.includes("data-request-active={state.activeRequest ?? ''}"));assert.ok(ui.includes("data-request-completion-id={state.completion?.request ?? ''}"));assert.ok(ui.includes('controller.current?.commit(event)'));
- const source=read('request-self-check.mjs');assert.ok(source.includes('await checkTextCompletion(document, wait, { cancel: true })'));assert.ok(source.includes('await checkTextCompletion(document, wait)'));assert.ok(source.includes('waitForRequestCommit(document, predicate)'));
+ const source=read('request-self-check.mjs');assert.ok(source.includes("requestCheckStage('cancel-text', () => checkTextCompletion(document, wait, { cancel: true }))"));assert.ok(source.includes("requestCheckStage('resend', () => checkTextCompletion(document, wait))"));assert.ok(source.includes('waitForRequestCommit(document, predicate)'));
  assert.equal(source.includes("await wait(() => !document.querySelector('[data-request-cancel]').disabled)"),false);
 });
 

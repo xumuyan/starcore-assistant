@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { ConversationEffect, DictationEffect } from './effects.jsx';
 import { Button, Input, Switch } from './beui.jsx';
+import { requestCheckFailure } from './request-check-diagnostic.mjs';
 import { runSidecarSelfCheck } from './sidecar-self-check.mjs';
 import { SidecarControls } from './sidecar-controls.jsx';
 import { BeamPanel } from './beam-panel.jsx';
@@ -24,7 +25,7 @@ function Probe() {
   }
   useEffect(() => {
     if (view === 'settings' && params.get('sidecarCheck') === '1') {
-      runSidecarSelfCheck(document, invoke, undefined, params.get('exitCheck') === '1').catch(() => invoke('sidecar_check_finish', { passed: false }).catch(() => {}));
+      runSidecarSelfCheck(document, invoke, undefined, params.get('exitCheck') === '1').catch(error => invoke('sidecar_check_finish', { passed: false, failure: requestCheckFailure(error) }).catch(() => {}));
     }
   }, []);
   useEffect(() => {
