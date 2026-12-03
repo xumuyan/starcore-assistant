@@ -47,7 +47,7 @@ export function RequestControls({ onOpen }) {
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
   const content = event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
-  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
+  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
     <details><summary>隔离会话恢复（显式编号）</summary>

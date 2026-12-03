@@ -31,5 +31,6 @@ test('storage revision is committed in the full React snapshot and reset on rest
  assert.ok(source.includes('data-storage-revision={storageRevision}'));assert.ok(source.includes("setRetained(''); setStorageRevision('');"));
  const check=readFileSync(new URL('../desktop/frontend/request-self-check.mjs',import.meta.url),'utf8');
  assert.ok(check.includes('retainedCheck = await queryStorageCommit(document, wait)'));
- assert.match(check,/}, 4000\)/);
+ assert.ok(check.includes('waitForRequestCommit(document, predicate)'));
+ assert.ok(readFileSync(new URL('../desktop/frontend/request-commit-wait.mjs',import.meta.url),'utf8').includes('4000'));
 });

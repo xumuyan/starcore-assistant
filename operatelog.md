@@ -1916,3 +1916,14 @@
 - 远端与工作区核对：初始HEAD846eb1b351d65797172f10041e5aa879f6d653fe，已跟踪文件干净/原.local/保留，无残留探针编译Git进程。首次独立ls-remote25秒超时，不重复上轮已确认成功推送；本批提交后按规则普通推送并独立核对另报告。
 - 遗留问题：本批WebView未验收，成功WAL恢复按钮物理路径/全部崩溃尾部形态大库负载未验收；损坏/截断WAL仍拒绝，不是全面恢复策略或同key旧库组合密码学防护。系统I/O即时终止、同步构造历史边界、fsync发布/崩溃残留保留清理/超限导出、旧设置加密历史迁移回滚生产单消费者；真实聊天唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信/默认Beam弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能生命周期、付款手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机待完成。完整目标不缩减、不恢复已移除面板、历史FAIL/TIMEOUT不撤销；T1未整体验收、完整新版未交付、未安装，真实配置数据权限与.local/未改。见docs/verification/2026-12-03-tauri-wal-recovery.md。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-015] validate and recover committed WAL frames on isolated copies`。
+
+## SC-20261203-016 自检请求完成身份与瞬态竞争
+
+- 北京时间：2026-12-03 15:34:45 +08:00。
+- 修改或新增：RequestControls完整snapshot追加已有active/completion request ID的DOM投影；新checkTextCompletion捕获旧ID，核对新同ID完成/active空/queue0/按钮恢复，重发不等待瞬态取消enabled；仅观察到同active才尝试取消，返回attemptedCancel而非虚构实际取消。waitForRequestCommit捕获MutationObserver异步predicate异常并清理订阅，原4秒不变。未改controller/Node/Rust协议或原layout ACK。同步PLAN/README/专项文档与测试。
+- 遇到的难题：原自检在两次重发后等待取消按钮可用，active→completed DOM变更可能合并，观察回调仅见disabled，已完成却永远等中间态；粗粒度历史ping标记不能证明全部TIMEOUT均因此。新predicate可能抛错，不能在observer回调漏接导致Promise悬挂。
+- 处理方式：确定性合并状态测试验证旧predicate=false、新完成身份可通过；实际controller连续active/完成发布延迟观察也覆盖。原完成ID不能冒充本次；同请求错误结果/身份变化/排空失败拒绝。取消胜负如实区分，不增加重试/等待或延长3秒IPC/500ms stop/4秒页面/20秒native/30秒runner期限。
+- 验证结果：相关127/127（/tmp/moss-r17-final-related.log），完整npm test1111/1111（full.log），零失败取消跳过；专门7/7含observer异常清理和真实controller合并发布。Tauri当前源码构建53.87s通过（build.log），实际WKWebView一次两轮PASS无重试（webview.log）。本批无原生/sidecar改动，未重复Rust/Mac检查，不以旧成功代替新运行；首次git diff --check发现测试尾随空白，清理后复核通过，成功ps未见任务残留。
+- 远端核对：初始HEAD97f34b3ebc066dca9b35b4ee5119d232af7838d6、已跟踪干净仅原.local/；只读查询成功确认远端仍846eb1b351d65797172f10041e5aa879f6d653fe，普通补推97f34b3后独立ls-remote精确核对97f34b3，不重复已成功推送。
+- 遗留问题：只修复确定性自检竞争，不宣称所有历史FAIL/TIMEOUT根治；未补成功WAL恢复按钮/物理验收、全部负载和异常I/O、崩溃残留保留清理/超限导出、旧设置加密历史迁移回滚生产单消费者。真实服务商聊天/唤醒连续语音ASR播报/退出恢复监听/右Ctrl全局听写插入复制回退权限焦点互斥、项目Codex原聊天交接微信/默认Beam完成弹框/默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI睡眠性能完整生命周期、付款页面触发手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减、不恢复已移除面板；T1未整体验收、完整新版未交付、未安装，未改真实权限配置运行数据或原.local/。见docs/verification/2026-12-03-tauri-request-completion.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-016] verify durable request completion instead of transient cancel state`。

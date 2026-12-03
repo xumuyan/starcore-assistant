@@ -1,15 +1,10 @@
+import { waitForRequestCommit } from './request-commit-wait.mjs';
+import { checkTextCompletion } from './request-completion-check.mjs';
 import { queryStorageCommit } from './storage-check.mjs';
 // Fixed synthetic text only. DOM input is not physical OS input acceptance.
 let retainedCheck;
 export async function runRequestSelfCheck(document) {
-  async function wait(predicate) {
-    if (predicate()) return;
-    await new Promise((resolve, reject) => {
-      const observer = new MutationObserver(() => { if (predicate()) { observer.disconnect(); clearTimeout(timer); resolve(); } });
-      observer.observe(document.documentElement, { subtree: true, attributes: true, childList: true, characterData: true });
-      const timer = setTimeout(() => { observer.disconnect(); reject(new Error('request commit timeout')); }, 4000);
-    });
-  }
+  const wait = predicate => waitForRequestCommit(document, predicate);
   const open = document.querySelector('[data-request-open]');
   if (!open || open.disabled) throw new Error('request control unavailable');
   open.click();
@@ -69,24 +64,8 @@ export async function runRequestSelfCheck(document) {
       && !!document.querySelector('[data-request-role="assistant"]')?.textContent.trim();
   });
   await readHistory(value);
-  // Exercise the real control while the accepted request is still active in UI.
-  // Node may already have completed; cancellation must not kill the session or
-  // relabel a completed request as cancelled.
-  document.querySelector('[data-request-send]').click();
-  await wait(() => !document.querySelector('[data-request-cancel]').disabled);
-  document.querySelector('[data-request-cancel]').click();
-  await wait(() => {
-    const state = document.querySelector('[data-request-phase]');
-    return state.dataset.requestPhase === 'ready' && state.dataset.requestQueued === '0'
-      && ['completed', 'cancelled'].includes(state.dataset.requestComplete)
-      && document.querySelector('[data-request-cancel]').disabled;
-  });
-  document.querySelector('[data-request-send]').click();
-  await wait(() => !document.querySelector('[data-request-cancel]').disabled);
-  await wait(() => {
-    const state = document.querySelector('[data-request-phase]');
-    return state.dataset.requestComplete === 'completed' && state.dataset.requestQueued === '0'
-      && document.querySelector('[data-request-cancel]').disabled;
-  });
-
+  // Cancellation can lose to real completion before MutationObserver delivery.
+  // Require the new request identity and drain, not a transient enabled button.
+  await checkTextCompletion(document, wait, { cancel: true });
+  await checkTextCompletion(document, wait);
 }

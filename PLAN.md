@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-015）：当前最终构建WebView首轮ping标记后TIMEOUT，未重试，UI仍受阻且不得整体验收；需定位粗粒度标记之后的停滞，保留原期限和既有断言。显式recover增加完整WAL副本恢复，逐帧checksum/salt/完整尾部/页上限、数据库header匹配与精确checkpoint帧数验证，SHM只在副本重建；真实SIGKILL已提交加密记录恢复且源文件不变，打包子进程DELETE/WAL通过。损坏/截断WAL仍安全拒绝，成功按钮物理验收/全崩溃负载矩阵、残留清理保留导出、旧数据迁移回滚生产单消费者仍待完成；继续完整真实聊天语音听写业务/付款/体验/macOS正式分发Windows，不恢复已移除面板。T1未整体验收、完整新版未交付、未安装。见[WAL证据](docs/verification/2026-12-03-tauri-wal-recovery.md)。
+当前下一步（SC-20261203-016）：修复自检等待取消按钮瞬态enabled的确定性竞争，用新request完成ID与排空核验两次重发，观察到active才尝试取消，不把完成冒充取消；原ACK/4秒/20秒/30秒期限保持。当前构建一次实际WebView两轮PASS，不解释或撤销全部历史TIMEOUT；成功WAL恢复按钮物理验收/全负载稳定性仍未完成。上轮97f34b3已补推并精确核对。继续保留清理迁移回滚生产单消费者、真实聊天语音全局听写业务/付款/完整体验/macOS正式分发Windows；不恢复已移除面板，完整新版未交付、未安装，T1未整体验收。见[请求完成身份证据](docs/verification/2026-12-03-tauri-request-completion.md)。
+
+WAL恢复检查点（SC-20261203-015）：当前最终构建WebView首轮ping标记后TIMEOUT，未重试，UI仍受阻且不得整体验收；需定位粗粒度标记之后的停滞，保留原期限和既有断言。显式recover增加完整WAL副本恢复，逐帧checksum/salt/完整尾部/页上限、数据库header匹配与精确checkpoint帧数验证，SHM只在副本重建；真实SIGKILL已提交加密记录恢复且源文件不变，打包子进程DELETE/WAL通过。损坏/截断WAL仍安全拒绝，成功按钮物理验收/全崩溃负载矩阵、残留清理保留导出、旧数据迁移回滚生产单消费者仍待完成；继续完整真实聊天语音听写业务/付款/体验/macOS正式分发Windows，不恢复已移除面板。T1未整体验收、完整新版未交付、未安装。见[WAL证据](docs/verification/2026-12-03-tauri-wal-recovery.md)。
 
 回滚日志检查点（SC-20261203-014）：显式离线非当前编号rollback journal副本恢复已贯通UI/严格Rust/Node单飞ACK，真实SIGKILL热日志及打包子进程恢复已提交合成历史且原文件不变；当前WebView两轮含失败恢复保持旧权威检查通过。仍需热日志成功UI/物理验收、WAL与崩溃残留清理/超限导出/旧配置加密历史迁移回滚生产单消费者，及完整真实聊天语音听写业务/体验/macOS正式分发Windows范围；不恢复已移除面板。T1未整体验收、完整新版未交付、未安装。上轮95e5082已补推且远端精确核对。见[副本恢复证据](docs/verification/2026-12-03-tauri-recovery-copy.md)。
 

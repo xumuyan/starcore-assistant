@@ -444,3 +444,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### WAL副本恢复增量（SC-20261203-015）
 
 上一节WAL不支持描述为当时边界：现支持完整WAL，SHM安全验证后只在副本重建；逐帧checksum、盐值、完整尾部和数据库header匹配检查，checkpoint精确确认已提交帧全部应用，再完整schema/密文认证。源四文件不改。截断损坏/空WAL仍拒绝，绝不静默忽略后发布旧历史；不是全部崩溃恢复或成功按钮实机验收。固定嵌入bundle现在将所有warning视为失败，纠正上轮警告消失的过早结论。见[证据](../docs/verification/2026-12-03-tauri-wal-recovery.md)。完整新版未交付未安装，完整目标不缩减。
+
+### 请求自检完成身份（SC-20261203-016）
+
+快速完成可早于MutationObserver交付，不能等待已经消失的取消按钮enabled。自检现核对本次新request完成ID及实际排空，观察到active才尝试取消，不把完成冒充取消；原ACK和4秒/20秒/30秒期限不变。一次当前WebView两轮PASS，仍不证明所有间歇超时根治或成功WAL按钮物理验收。见[证据](../docs/verification/2026-12-03-tauri-request-completion.md)。完整目标不缩减，未交付未安装。
