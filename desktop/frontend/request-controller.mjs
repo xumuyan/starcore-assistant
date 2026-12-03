@@ -1,6 +1,7 @@
+import { scheduleRequest, unscheduleRequest } from './request-scheduler.mjs';
 // One IPC in flight and one committed event awaiting ACK. No unbounded queue.
 export function createRequestController(invoke, publish, {
-  schedule = setTimeout, unschedule = clearTimeout,
+  schedule = scheduleRequest, unschedule = unscheduleRequest,
 } = {}) {
   let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null, ackIntent = null;
   let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null };

@@ -1819,3 +1819,13 @@
 - 遗留问题：完整新版未交付、T1未整体验收；继续WebView稳定性、会话保留恢复/旧配置加密数据兼容迁移回滚/生产单消费者/真实在线/唤醒连续语音右Ctrl听写插入复制回退/项目Codex微信提醒/Beam完成弹框浏览器语音/视觉性能焦点穿透DPI睡眠生命周期矩阵/可信运行时macOS正式分发Windows真机，完整目标不缩减。未安装、未触及真实权限配置数据，原.local/不动。
 - 远端恢复：查询确认旧远端为7cd3318后普通push成功，ls-remote精确核对历史批5108c8c1688783355b3d1a76adeeab11551fa084，不重复已成功操作。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-006] retain original ACK across synchronous presentation reentry`。
+
+## SC-20261203-007 隐藏WebView业务轮询与DOM提交调度
+
+- 北京时间：2026-12-03 12:37:10 +08:00。
+- 修改或新增：可失效微任务推进单IPC请求，将原50ms节流迁到原生Poll工作线程、Bridge锁外；服务快照flushSync同步提交，原始DOM匹配后的layout effect ACK及重入保护不变。新增调度器测试与Rust节流测试，更新PLAN/README/证据。
+- 遇到的难题：临时原生跟踪复现第二轮poll成功取得事件但无后续ACK的TIMEOUT；加入published/committed后第二轮FAIL，扩展有界跟踪后第二轮configure成功但无下一poll的TIMEOUT。只迁轮询单独PASS、并行检查仍第一轮ping后FAIL。
+- 处理方式：冻结前端timer对照旧控制器停在text、新控制器推进到poll；补整快照同步提交避免依赖后续React调度。临时固定字段诊断及生成权限文件全部恢复，不记录凭据正文，不把原生ok当WebView收到或DOM绘制，不因无失败序号判断业务未开始。原3秒IPC/500ms停止/4秒页面/20秒原生/30秒runner不变，单IPC、取消drain与旧生产行为保留。
+- 验证结果：最终相关含文档96/96、完整npm test1044/1044、Rust49/49、Tauri debug构建、Mac非安装构建RUST_HOST_READY/APP_BUILT及git diff --check通过。组合实现实际两轮自检两次PASS，一次与完整回归并行；中间FAIL/TIMEOUT全部保留，不宣称历史间歇问题全部根治。成功ps查询无探针/编译器/推送残留。证据docs/verification/2026-12-03-tauri-request-scheduling.md。
+- 遗留问题：更广实际稳定性及物理交互/性能未验收，T1未整体验收、完整新版未交付。会话保留恢复、旧配置加密数据迁移回滚、生产单消费者、真实服务商模型聊天、唤醒连续语音右Ctrl听写插入复制回退、项目Codex微信提醒、Beam完成弹框HTTP/HTTPS浏览器语音、参考动效焦点穿透DPI睡眠生命周期矩阵、可信运行时macOS正式分发Windows打包真机仍待完成，完整目标不缩减。未安装、不改真实权限配置运行数据，原.local/不动。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-007] decouple request progress from hidden WebView scheduling`。

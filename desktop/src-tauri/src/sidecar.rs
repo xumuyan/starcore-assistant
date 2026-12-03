@@ -227,10 +227,19 @@ pub async fn sidecar_session_open(caller: WebviewWindow) -> Result<String, Strin
     authorize(caller.label())?;
     tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().open_requests()).await.map_err(|_| "sidecar worker failed")?
 }
+fn poll_delay(command: &Request) -> Option<Duration> {
+    matches!(command, Request::Poll {}).then_some(Duration::from_millis(50))
+}
+fn pace_request(command: &Request) { if let Some(delay) = poll_delay(command) { thread::sleep(delay); } }
 #[tauri::command]
 pub async fn sidecar_request(caller: WebviewWindow, session: String, command: Request) -> Result<Reply, String> {
     authorize(caller.label())?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().request(&session, command)).await.map_err(|_| "sidecar worker failed")?
+    tauri::async_runtime::spawn_blocking(move || {
+        // Pace only poll on the native worker, before acquiring the bridge lock.
+        // The hidden WebView must not supply timer ticks to advance this stream.
+        pace_request(&command);
+        caller.state::<Bridge>().request(&session, command)
+    }).await.map_err(|_| "sidecar worker failed")?
 }
 
 #[cfg(all(test, target_os = "macos"))]
@@ -238,6 +247,15 @@ pub mod tests {
     use super::*;
     use std::process::{Child, Command, Stdio};
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
+    #[test] fn native_poll_pacing_only_applies_to_poll_and_never_changes_protocol_deadline() {
+        assert_eq!(poll_delay(&Request::Poll {}), Some(Duration::from_millis(50)));
+        for command in [Request::Text { text: "synthetic".into() }, Request::History { before: 1 }, Request::Ack { request: 1, revision: 1 }, Request::Cancel { request: 1 }, Request::Configure { enabled: false, key: "".into(), model: "synthetic".into() }] {
+            assert_eq!(poll_delay(&command), None);
+        }
+        assert_eq!(DEADLINE, Duration::from_secs(3));
+        let begin = Instant::now(); pace_request(&Request::Poll {});
+        assert!(begin.elapsed() >= Duration::from_millis(50));
+    }
     #[test] fn real_request_frames_ack_restart_and_stale_identity_isolation() {
         let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
         bridge.start(node(), area.0.clone()).unwrap();

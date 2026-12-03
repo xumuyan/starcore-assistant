@@ -1,4 +1,5 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import { Button } from './beui.jsx';
 import { createRequestController } from './request-controller.mjs';
@@ -17,6 +18,9 @@ export function RequestControls({ onOpen }) {
   const historyShown = useRef(null);
   useLayoutEffect(() => {
     const current = createRequestController(invoke, next => {
+      // Commit one complete snapshot while the IPC response task is running.
+      // ACK remains in the matching layout effect, never before DOM commit.
+      flushSync(() => {
       setState(next);
       if (next.event?.type === 'history') { setHistory(next.event); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
@@ -24,6 +28,7 @@ export function RequestControls({ onOpen }) {
       if (next.event?.name === 'network-disabled') setNetwork('关闭');
       if (next.phase === 'error') setNetwork('未确认，请停止通信');
       if (next.event?.type === 'message') setMessages(previous => [...previous.filter(item => item.revision !== next.event.revision), next.event].slice(-32));
+      });
     }); controller.current = current;
     return () => { current.dispose(); controller.current = null; };
   }, []);

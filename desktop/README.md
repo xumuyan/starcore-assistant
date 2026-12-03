@@ -408,3 +408,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 同步提交ACK（SC-20261203-006）
 
 原事件在publish同步提交时，ACK最多保留一项，等待当前IPC释放后发送；取消/销毁/失败使其失效。实际WebView仍有间歇FAIL/TIMEOUT，未整体验收，见 [重入修复与限制](../docs/verification/2026-12-03-tauri-ack-reentry.md)。
+
+### 隐藏WebView请求调度（SC-20261203-007）
+
+业务轮询由可失效微任务推进，原50ms节流移到原生Poll工作线程（Bridge锁外）。服务快照同步DOM提交，ACK仍由匹配的layout effect产生。两次最终实际两轮PASS不抹去中间失败或证明全部历史超时根治；未整体验收。见 [调度证据](../docs/verification/2026-12-03-tauri-request-scheduling.md)。
