@@ -71,3 +71,33 @@ test('request cancellation holds recovery slot through actual work and failed se
  exec('storage');await new Promise(r=>setImmediate(r));assert.equal(exec('poll').event.id,storage.id);
  assert.deepEqual(f.snapshot(),before);assert.equal(readdirSync(f.root).some(n=>n.startsWith('recovery-')),false);await session.close();
 });
+
+test('cleanup I/O failure after publication preserves returned copy ID and never removes source or published data',{timeout:5000},async t=>{
+ const f=await fixture(t),before=f.snapshot(),attempts=[];
+ const recovered=await recoverSession(f.root,f.id,{remove(path,options){attempts.push({path,options});throw Object.assign(new Error('synthetic cleanup failure'),{code:'EACCES'});}});
+ assert.notEqual(recovered,f.id);await validateInWorker(f.root,recovered);
+ assert.equal(attempts.length,1);assert.ok(attempts[0].path.startsWith(join(f.root,'recovery-')));
+ assert.deepEqual(attempts[0].options,{recursive:true,force:true});
+ assert.deepEqual(readdirSync(attempts[0].path),[f.id]);
+ assert.deepEqual(readdirSync(join(attempts[0].path,f.id)),[]);
+ assert.deepEqual(f.snapshot(),before);
+ const events=[],a=createServiceAdapter({root:f.root,resume:recovered,emit:e=>events.push(e)});
+ try {await a.start();a.readHistory(Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(events.find(e=>e.type==='history').messages.map(m=>m.content),['synthetic committed crash history']);
+ } finally {await a.close();}
+ assert.equal(readdirSync(f.root).filter(n=>n.startsWith('service-')).length,2);
+});
+
+test('cleanup I/O failure cannot replace validation failure or cancellation after worker drain',{timeout:5000},async t=>{
+ for(const cancel of [false,true]) {
+  const f=await fixture(t),controller=new AbortController(),attempts=[];
+  if(!cancel)writeFileSync(join(f.dir,'master.key'),Buffer.alloc(32,42));
+  const before=f.snapshot(),reason=new Error('synthetic cancellation');
+  const work=recoverSession(f.root,f.id,{signal:controller.signal,remove(path){attempts.push(path);throw new Error('synthetic cleanup failure');}});
+  if(cancel)controller.abort(reason);
+  await assert.rejects(work,error=>cancel ? error===reason : error.message==='invalid retained session');
+  assert.equal(attempts.length,1);assert.ok(attempts[0].startsWith(join(f.root,'recovery-')));
+  assert.deepEqual(f.snapshot(),before);assert.equal(readdirSync(f.root).filter(n=>n.startsWith('service-')).length,1);
+  assert.equal(readdirSync(f.root).filter(n=>n.startsWith('recovery-')).length,1);
+ }
+});

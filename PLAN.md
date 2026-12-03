@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-026）：恢复认证用SQLite惰性CASE有界投影单次扫描替代50000次额外主键查找，所有行/逐条GCM/预算/取消/期限保持，非法密文不进入JS，合规单行最多提前分配256KiB。实际专项40/40、Rust58/58、最终完整1145/1145；变化构建唯一WebView两轮WAL+热journal及七源文件不变PASS。只证明减少查询调用及当前路径通过，不声称端到端加速或历史15秒超时/authority/无ACK停滞修复。继续自然失败定位、稳定性负载/崩溃残留/旧数据迁移回滚生产单消费者及下述完整语音听写业务付款体验macOS分发Windows范围。T1未整体验收、完整新版未交付、未安装。见[有界扫描证据](docs/verification/2026-12-03-tauri-restore-scan.md)。
+当前下一步（SC-20261203-027）：恢复清理失败不再覆盖已发布新ID或原始验证/取消错误；仅各一次尝试清理本次stage/未发布空目录，不扫残留/不删源和已发布副本。真实热journal/worker注入清理错误测试通过，残留仍可能保留；最终完整1147/1148，50000条认证触发原10秒supervisor预算（不是15秒外层取消），未重跑求PASS，本批未验收。改变构建唯一WebView第一轮resend deadline失败，无源不变标记，最后ACK validated/returned 1010后未记录页面接收或下一Poll，未到恢复步骤；原生返回不等于JS交付，不认定清理改动或页面调度为根因。继续定位停滞、异常I/O负载/残留治理/旧数据迁移回滚生产单消费者及完整语音听写业务付款体验macOS分发Windows范围。T1未整体验收、完整新版未交付、未安装。见[清理异常与当前失败证据](docs/verification/2026-12-03-tauri-recovery-cleanup.md)。
+
+单次扫描检查点（SC-20261203-026）：恢复认证用SQLite惰性CASE有界投影单次扫描替代50000次额外主键查找，所有行/逐条GCM/预算/取消/期限保持，非法密文不进入JS，合规单行最多提前分配256KiB。实际专项40/40、Rust58/58、最终完整1145/1145；变化构建唯一WebView两轮WAL+热journal及七源文件不变PASS。只证明减少查询调用及当前路径通过，不声称端到端加速或历史15秒超时/authority/无ACK停滞修复。继续自然失败定位、稳定性负载/崩溃残留/旧数据迁移回滚生产单消费者及下述完整语音听写业务付款体验macOS分发Windows范围。T1未整体验收、完整新版未交付、未安装。见[有界扫描证据](docs/verification/2026-12-03-tauri-restore-scan.md)。
 
 等待分段检查点（SC-20261203-025）：第22轮独立回归1140通过/1超时取消保持失败；本批增加原生paced/locked/written/received/validated/retiring/retired和最大行测试六阶段毫秒诊断，不改超时/ACK/业务实现/默认并发。当前唯一WebView两轮WAL+热journal成功DOM恢复、唯一已提交历史、排空停止及七源文件不变PASS，取得热journal按钮程序驱动分项证据（非物理输入/全矩阵）。Rust58/58，本批最终完整1142/1142，但无当前失败的细分边界，历史authority及返回后无ACK和15秒超时仍未解释，不能宣布稳定性修复。继续定位自然失败、稳定数据兼容迁移回滚与下述完整语音听写业务付款体验macOS分发Windows范围，T1未整体验收、完整新版未交付、未安装。见[等待边界与恢复证据](docs/verification/2026-12-03-tauri-wait-boundaries.md)。
 

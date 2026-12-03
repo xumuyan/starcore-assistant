@@ -5,7 +5,8 @@ import { superviseRestore } from './restore-worker.mjs';
 
 // No source deletion. Only our own staging and empty destination are cleaned.
 // This operation must remain inside the caller's slot/lease through worker exit.
-export async function recoverSession(root, id, { signal } = {}) {
+// remove injection is module-test only; no request/wire field can select it.
+export async function recoverSession(root, id, { signal, remove = rmSync } = {}) {
   signal?.throwIfAborted();
   if (!validRetainedSession(id)) throw new Error('invalid retained session');
   privateNode(root, true);
@@ -20,7 +21,13 @@ export async function recoverSession(root, id, { signal } = {}) {
     const result = basename(destination); destination = undefined;
     return result;
   } finally {
-    try { rmSync(stage, { recursive: true, force: true }); }
-    finally { if (destination) rmSync(destination, { recursive: true, force: true }); }
+    // Cleanup is not publication or rollback. A filesystem cleanup failure must
+    // not hide the published ID, nor replace the original failure/cancellation.
+    // Attempt both owned paths independently, once, only after real worker exit.
+    // Never include a published destination; residuals are retained, not scanned.
+    for (const path of [stage, destination]) {
+      if (!path) continue;
+      try { remove(path, { recursive: true, force: true }); } catch { /* retained residual; no retry */ }
+    }
   }
 }

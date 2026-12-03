@@ -2040,3 +2040,14 @@
 - 遗留问题：实现减少查询调用并通过当前恢复路径，不代表历史15秒取消/authority/返回1110无ACK/disable/真实恢复失败/13失败根因已解决；仍需自然失败阶段证据、长期后台功耗稳定、异常I/O取消全负载、系统I/O退出延迟、崩溃残留保留清理、旧配置加密历史迁移回滚生产单消费者。完整真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机范围不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
 - 证据：docs/verification/2026-12-03-tauri-restore-scan.md；PLAN/README同步。
 - 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-026] authenticate retained rows in one bounded scan`；提交后普通push并只读精确核对，失败则保留本地提交如实报告。
+
+## SC-20261203-027 恢复清理错误隔离（未验收检查点）
+
+- 北京时间：2026-12-03 18:51:42 +08:00。
+- 修改或新增：recoverSession仅在本次stage/未发布空destination各尝试一次rmSync，清理错误不覆盖已发布ID或原验证/取消结果，不删除源/已发布副本、不重试/扫描旧残留。模块测试remove注入不进入wire；真实SIGKILL热journal及worker验证发布后清理EACCES仍返回可读副本、错误/取消保持、源不变和残留保留。PLAN/README/证据/文档守卫同步。
+- 遇到的难题：原finally清理异常可覆盖发布成功，或替换原错误；此次修正不等于完整残留治理。编辑脚本const赋值错误发生在实现写入后/测试写入前；检查副作用后仅补未写测试。当前构建WebView及完整回归均实际失败，保留未验收，不重复求PASS。
+- 处理方式：清理只在实际worker exit后进行，已发布destination已清空，错误不改变发布/取消语义；不放宽10秒worker/15秒测试/4秒DOM期限、ACK或并发。开始只读远端精确确认50ce9eb91a118ce83367b3c856c72a073278fea7，与本地相同，不重复推送旧成果。读取上轮独立完整及已有WebView成功，未重跑同构建。
+- 验证结果：/tmp/moss-r25-related.log19/19不含尚未写入的新测试；related2.log21/21、4253.324541ms。rust.log58/58、5.68s；build.logTauri52.36s；mac.log非安装RUST_HOST_READY/APP_BUILT。final-related.log109/109、5945.805875ms。webview.log变化构建唯一一次FAIL：status1/signal和error null/timeout false，第一轮start/service/ping后resend deadline，最后poll返回1110、ack经paced/locked/written/received/validated返回1010，未记录后续页面received或poll；没有到恢复步骤及源不变结束标记。不能推断根因，原生returned不等于JS交付，无精确跨请求关联，环形/诊断可能扰动时序。full.log完整1147/1148、1失败0取消跳过、82764.620959ms；50000条认证14820.024667ms报restore validation deadline exceeded（主线程10秒supervisor计时器），阶段setup1/populate95/authenticate4732ms，未到over-limit。这与历史15秒测试取消不同，不能据此区分CPU/I/O/启动调度认证耗时。日志均前缀/tmp/moss-r25-；未重复完整回归求PASS。git diff --check通过；成功ps检查任务进程，短暂Node列表后精确PID复查均消失，未终止无关进程。
+- 遗留问题：本批专项通过但完整回归及实际WebView不通过，未验收不能当作交付。优先定位最大行预算失败及ACK返回交付停滞；历史authority/返回无ACK/disable/恢复/13失败/15秒超时不撤销。清理失败残留无清单/UI告警/自动治理；崩溃残留保留清理、异常I/O负载取消/系统I/O退出延迟/后台功耗、旧配置加密历史迁移回滚生产单消费者继续。完整真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI/Spaces睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机范围不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
+- 证据：docs/verification/2026-12-03-tauri-recovery-cleanup.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-027] preserve recovery outcomes across cleanup errors`；作为未验收检查点留存，提交后普通push精确核对，失败如实报告。

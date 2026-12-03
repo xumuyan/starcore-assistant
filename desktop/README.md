@@ -475,3 +475,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 
 ### 恢复认证单次扫描（SC-20261203-026）
 SQLite CASE只返回合规尺寸blob，所有行仍逐条认证、受原预算/取消约束；移除每行额外主键查询，非全表物化。当前两轮恢复及源不变PASS，但不是历史超时/停滞修复或性能比例证据。见[有界扫描](../docs/verification/2026-12-03-tauri-restore-scan.md)，完整新版未交付、未安装。
+
+### 恢复清理异常（SC-20261203-027）
+本次stage/未发布空目录清理错误不再覆盖发布ID或原验证/取消结果；无残留扫描或自动删除，清理失败仍可能留存。当前变化构建WebView第一轮resend deadline失败，ACK returned 1010后推进未确认，不继承上轮PASS；完整新版未交付、未安装。见[证据](../docs/verification/2026-12-03-tauri-recovery-cleanup.md)。
