@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-007）：去除业务轮询对隐藏WebView定时器依赖，50ms节流移至原生Poll工作线程、锁外等待；整快照flushSync提交，原始DOM匹配后ACK仍保留。确定性冻结定时器对照、最终相关含文档96/96、Rust49/49、完整1044/1044及Tauri/Mac非安装构建通过；组合实现两次实际两轮PASS（一次并行完整回归），但只迁轮询仍FAIL及诊断TIMEOUT保留，不宣称所有历史超时根治。继续稳定性、会话保留恢复/旧配置加密数据迁移回滚/生产单消费者/真实在线/唤醒连续语音与右Ctrl听写/项目Codex微信提醒/Beam完成弹框浏览器/完整矩阵/macOS正式分发与Windows，范围不缩减。T1未整体验收、完整新版未交付，未安装。见 [调度修复与失败证据](docs/verification/2026-12-03-tauri-request-scheduling.md)。
+当前下一步（SC-20261203-008）：适配器增加显式隔离ID恢复与只读完整密文校验，默认仍新会话、联网关闭；真实数据库关闭重开与独立Node进程恢复测试已执行；最终相关101/101、完整1052/1052、Rust49/49及Tauri构建通过，但最终实际WebView第二轮service后TIMEOUT，稳定性仍阻塞，详见[恢复基础证据](docs/verification/2026-12-03-tauri-retained-session.md)。尚未接Rust/Node恢复协议与UI，不是会话功能验收；全库同步校验需要大库/可取消阶段设计，不能直接挂入3秒IPC。下一步恢复选择/保留清理/崩溃恢复及旧设置加密库兼容迁移回滚、生产单消费者，再真实服务商聊天/唤醒连续语音右Ctrl听写/项目Codex微信/Beam完成弹框浏览器/完整矩阵/macOS正式分发与Windows。T1未整体验收、完整新版未交付、未安装，完整范围不缩减。
+
+请求调度检查点（SC-20261203-007）：去除业务轮询对隐藏WebView定时器依赖，50ms节流移至原生Poll工作线程、锁外等待；整快照flushSync提交，原始DOM匹配后ACK仍保留。确定性冻结定时器对照、最终相关含文档96/96、Rust49/49、完整1044/1044及Tauri/Mac非安装构建通过；组合实现两次实际两轮PASS（一次并行完整回归），但只迁轮询仍FAIL及诊断TIMEOUT保留，不宣称所有历史超时根治。继续稳定性、会话保留恢复/旧配置加密数据迁移回滚/生产单消费者/真实在线/唤醒连续语音与右Ctrl听写/项目Codex微信提醒/Beam完成弹框浏览器/完整矩阵/macOS正式分发与Windows，范围不缩减。T1未整体验收、完整新版未交付，未安装。见 [调度修复与失败证据](docs/verification/2026-12-03-tauri-request-scheduling.md)。
 
 ACK重入检查点（SC-20261203-006）：修正同步publish期间原始DOM提交ACK因busy被拒并使waiting阻塞轮询的确定缺陷；至多一项ACK意图在当前IPC完成后发送，取消/销毁/失败使其失效。旧实现新增回归稳定失败、修复后通过；实际WebView仍有FAIL/TIMEOUT，不宣称根治，T1未整体验收、未安装、完整目标未交付。继续定位真实等待链路，再推进会话恢复/旧配置与加密数据迁移回滚/生产单消费者/真实在线/唤醒语音和右Ctrl听写/项目Codex微信提醒/Beam完成弹框和浏览器/完整矩阵/macOS正式分发及Windows，范围不缩减。5108c8c已补推送并精确核对。见 [ACK重入与失败证据](docs/verification/2026-12-03-tauri-ack-reentry.md)。
 

@@ -412,3 +412,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 隐藏WebView请求调度（SC-20261203-007）
 
 业务轮询由可失效微任务推进，原50ms节流移到原生Poll工作线程（Bridge锁外）。服务快照同步DOM提交，ACK仍由匹配的layout effect产生。两次最终实际两轮PASS不抹去中间失败或证明全部历史超时根治；未整体验收。见 [调度证据](../docs/verification/2026-12-03-tauri-request-scheduling.md)。
+
+### 显式隔离会话恢复基础（SC-20261203-008）
+
+适配器支持明确隔离ID的关闭后重开，先只读校验全部密文/密钥/模式，异常不修复不回退新建；默认仍新会话，恢复不恢复网络凭据。尚未接恢复协议/UI，未验收迁移、崩溃恢复、清理或大库期限。调用者必须持有原隔离根租约。见[恢复基础证据](../docs/verification/2026-12-03-tauri-retained-session.md)。

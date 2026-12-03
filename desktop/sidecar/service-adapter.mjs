@@ -2,12 +2,15 @@
 // Construction/import performs no disk/network/audio work. The native owner must
 // retain its isolation lease until close() resolves; cancellation is not drain.
 import { lstatSync, realpathSync, mkdtempSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import { validChatOptions, boundedChatFetch } from './chat-options.mjs';
+import { validateRetainedSession, validRetainedSession } from './retained-session.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
-export function createServiceAdapter({ root, emit } = {}) {
+export function createServiceAdapter({ root, emit, resume } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
+  if (resume !== undefined && !validRetainedSession(resume)) throw new Error('invalid retained session');
+  let retained;
   let phase = 'disabled', service, pending, closing, sessionDir;
   let network = false;
   const chatFetch = boundedChatFetch();
@@ -25,8 +28,8 @@ export function createServiceAdapter({ root, emit } = {}) {
     try {
       const stat = lstatSync(root);
       if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700 || realpathSync(root) !== root) throw new Error('private canonical root required');
-      // New session only: no implicit migration/open of any existing history.
-      sessionDir = mkdtempSync(join(root, 'service-'));
+      // Restore only an explicit isolated ID after read-only validation.
+      sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : validateRetainedSession(root, resume);
       service = new AssistantService({
         dir: sessionDir, emit: sink, migrateRequests: false,
         codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
@@ -38,7 +41,7 @@ export function createServiceAdapter({ root, emit } = {}) {
       acceptingEvents = true;
       await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
       // close() may have retired the adapter during configure's promise turn.
-      if (phase === 'starting') phase = 'ready';
+      if (phase === 'starting') { phase = 'ready'; retained = basename(sessionDir); }
       return status();
     } catch {
       acceptingEvents = false;
@@ -104,5 +107,7 @@ export function createServiceAdapter({ root, emit } = {}) {
     })();
     return closing;
   }
-  return Object.freeze({ status, start, configureChat, text, cancel, history, readHistory, close });
+  // Opaque local ID only; never automatically forwarded through event/wire IPC.
+  const retainedSession = () => retained ?? null;
+  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, close });
 }

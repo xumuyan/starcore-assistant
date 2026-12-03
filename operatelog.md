@@ -1829,3 +1829,13 @@
 - 验证结果：最终相关含文档96/96、完整npm test1044/1044、Rust49/49、Tauri debug构建、Mac非安装构建RUST_HOST_READY/APP_BUILT及git diff --check通过。组合实现实际两轮自检两次PASS，一次与完整回归并行；中间FAIL/TIMEOUT全部保留，不宣称历史间歇问题全部根治。成功ps查询无探针/编译器/推送残留。证据docs/verification/2026-12-03-tauri-request-scheduling.md。
 - 遗留问题：更广实际稳定性及物理交互/性能未验收，T1未整体验收、完整新版未交付。会话保留恢复、旧配置加密数据迁移回滚、生产单消费者、真实服务商模型聊天、唤醒连续语音右Ctrl听写插入复制回退、项目Codex微信提醒、Beam完成弹框HTTP/HTTPS浏览器语音、参考动效焦点穿透DPI睡眠生命周期矩阵、可信运行时macOS正式分发Windows打包真机仍待完成，完整目标不缩减。未安装、不改真实权限配置运行数据，原.local/不动。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-007] decouple request progress from hidden WebView scheduling`。
+
+## SC-20261203-008 显式隔离会话恢复基础
+
+- 北京时间：2026-12-03 12:59:45 +08:00。
+- 修改或新增：适配器可选resume固定隔离ID；默认仍新会话。恢复前只读检查路径权限、密钥、表与全部消息认证，不补密钥、不修权限、不导入旧格式、不回退新建。恢复后联网/密钥/音频/Codex仍关闭。新增真实数据库/跨Node进程恢复测试和失败保护，更新PLAN/README/证据。
+- 遇到的难题：既有LocalVault会补建缺失密钥，ConversationMemory构造器支持自动迁移，不能直接用于未验证的恢复；同步全库校验尚无大库期限验收。最终构建检查链120秒中断。
+- 处理方式：调用既有构造器前只读认证所有密文，异常先拒绝；仅适配器API，不扩展IPC/页面或冒充跨进程锁，仍要求原生根租约。中断后检查构建实际已完成、无残留进程，仅补未完成的WebView检查，保留失败。
+- 验证结果：相关含文档101/101、完整npm test1052/1052、Rust49/49和真实IPC通过，最终Tauri debug构建通过，git diff --check通过。两个独立Node进程关闭重开实际加密库并继续写入、恢复不带联网凭据通过；缺失/错密钥/损坏库/旧格式/权限/链接拒绝且原字节保留通过。中间WebView两轮PASS，但最终版本第二轮service后原20秒TIMEOUT，status1/signal null/error null，实际验收未通过；不认定并行负载为根因或用旧PASS覆盖。本批无原生源码修改，未重复Mac构建，不能写为本批Mac重测通过。
+- 遗留问题：恢复协议/UI、保留清理、大库可取消恢复阶段、崩溃恢复、旧配置加密数据迁移回滚与生产单消费者未完成；无法防御同账户绕过租约同时换路径。WebView稳定性仍阻塞。真实在线模型真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信提醒、Beam完成弹框HTTP/HTTPS浏览器语音、视觉焦点穿透DPI性能睡眠生命周期、可信运行时macOS分发安装回滚及Windows仍待交付。完整目标不缩减，T1未整体验收、完整新版未交付、未安装，不改真实配置权限运行数据或.local/。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-008] validate explicit isolated session restoration before opening`。
