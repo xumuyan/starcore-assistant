@@ -489,3 +489,5 @@ SC-20261203-031 扩充隔离原生恢复自检：4行Unicode/截断/转义历史
 
 SC-20261203-032：共享ConversationMemory非搜索分页按所需条数读取密文，4条历史/16条上下文不再预读200条；搜索保留原扫描行为。变化WebView两轮恢复历史ACK排空/源不变PASS，不代表完整迁移语音性能验收。见[按需读取](../docs/verification/2026-12-03-tauri-history-read-bounds.md)。
 完整回归补记：SC-20261203-032为未验收检查点，1167通过/1取消（最大行原15秒外层期限），不以分项WebView通过代替完整回归通过。
+
+SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag，全量认证预算不变；真实变化WebView两轮恢复历史/ACK/排空/源不变通过，尚未证明性能或旧超时根因修复。见[密钥对象复用](../docs/verification/2026-12-03-tauri-restore-key.md)。

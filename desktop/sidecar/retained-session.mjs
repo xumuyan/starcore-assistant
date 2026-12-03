@@ -3,7 +3,7 @@
 // Never enumerate, guess "latest", import legacy files, repair modes or keys.
 import { lstatSync, realpathSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createDecipheriv } from 'node:crypto';
+import { createDecipheriv, createSecretKey } from 'node:crypto';
 import { setImmediate as yieldTurn } from 'node:timers/promises';
 import { createRestoreBudget, RESTORE_LIMITS } from './restore-budget.mjs';
 import { DatabaseSync } from 'node:sqlite';
@@ -58,6 +58,11 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
     // The per-row count remains authoritative if files change outside our lease.
     if (db.prepare('SELECT count(*) AS count FROM sealed_messages').get().count > RESTORE_LIMITS.rows) throw new Error('restore limits exceeded');
     budget.check();
+    // Reuse one native secret-key handle within this validation, not one raw
+    // key conversion per row. Each row still gets an independent GCM context.
+    // KeyObject owns its copy; clearing this input is not secure heap erasure.
+    const secret = createSecretKey(key);
+    key.fill(0);
     // The guarded projection returns NULL, not a truncated/allocated bad blob.
     // budget.row still checks count, total bytes and time before authentication.
     for (const row of db.prepare(RESTORE_ROW_QUERY).iterate(32, RESTORE_LIMITS.rowBytes)) {
@@ -68,7 +73,7 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
       if (!(row.data instanceof Uint8Array) || row.data.byteLength !== row.size) throw new Error('invalid retained session');
       const data = Buffer.from(row.data);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
-      const cipher = createDecipheriv('aes-256-gcm', key, data.subarray(4, 16));
+      const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
       const value = JSON.parse(Buffer.concat([cipher.update(data.subarray(16, -16)), cipher.final()]));
       if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');

@@ -2126,3 +2126,15 @@
 - 证据：docs/verification/2026-12-03-tauri-test-drain.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-033] drain restore workers before fixture cleanup`；验证后普通push并独立核对远端。
 - 最终验证补记：文档94/94、635.258791ms；完整回归未通过：/tmp/moss-r31-full.log共1175项，1174通过/0失败/1取消，79171.540333ms。最大行15009.964167ms触发原15秒外层期限。累计setup0/populate81/authenticate5085ms；worker online153/sample8001/loop8009ms（active7890/idle0ms），CPU8018ms（user685/system38ms），exit9858ms，无receipt/over-limit/complete。本轮取消已记录真实exit，不把退出当作认证成功；不是10秒监督器明确失败回执，不以ELU active与CPU差异断言I/O或调度原因。真实Node超时清理子进程检查在全并发中通过（1246.048292ms），保留子进程预期code1并验证删除在exit后。没有重跑不变完整回归求PASS；成功进程快照未见本任务探针/编译器/测试Node，不终止已有服务和Codex/ChatGPT。本批提交为未验收检查点，不以清理分项通过替代完整目标。
+
+## SC-20261203-034 单次恢复认证复用密钥对象
+
+- 北京时间：2026-12-03 20:54:04 +08:00。
+- 修改或新增：仅retained-session验证schema/count后createSecretKey一次，循环复用KeyObject，每行仍独立GCM/IV/AAD/tag/JSON/角色内容验证，原Buffer转换后立即清零且finally保留清零；新增真实129条SQLite密钥对象/上下文数量/跨验证隔离/末行AAD及tag失败/转换异常清零/预取消不导入测试，更新计划README证据及文档守卫。
+- 遇到的难题：原循环逐行传原始Buffer，但wall/CPU差异不能直接定位密钥转换或I/O/调度根因；KeyObject无显式销毁接口。上轮80e8d57补推40秒工具超时，后续只读远端20秒超时。
+- 处理方式：只读Node24.15内置crypto源码核实KeyObject分支返回已有handle，不据JS源码断言原生分配次数；本批限于复用对象，不承诺提速/超时修复，清零原始Buffer不等于KeyObject堆擦除。预算并发/让出批次/数据源及全部认证不变。中断后ps无Git残留，不盲目重推；起点80e8d57c0b5cf1a2c9c1445fa577fd515be181fa跟踪干净原.local/，首查远端e6ea581；最终远端另核。已读规则计划日志无嵌套规则，上轮audit-full.log1175/1175、67596.505417ms不撤销原1174通过/1取消。
+- 验证结果：/tmp/moss-r32-related.log33/33、3570.255667ms；rust.log58/58、5.10s；build.log49.57s；唯一变化构建webview.log两轮恢复四行Unicode历史精确DOM/ACK排空stop、T1_RECOVERY_SOURCE_UNCHANGED/PASS。低负载最大行authenticate1342/complete3066ms，worker online57/receipt1509/exit1514ms，无8秒样本。无原生源码修改，不重复旧Mac构建/安装/T0/exit；完整回归另记。
+- 遗留问题：密钥对象复用不证明历史超时根因/性能改善，KeyObject无显式销毁；继续长期稳定功耗/异常I/O取消退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天连续语音ASR播报恢复监听/右Ctrl听写安全写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠/付款真实页面手机实收焦点/macOS正式签名公证授权安装回滚及Windows真机。T1未整体验收、完整新版未交付、未安装。不改真实数据配置权限/.local/，不恢复移除工作台。
+- 证据：docs/verification/2026-12-03-tauri-restore-key.md。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-034] reuse restore validation secret key handle`；普通push后只读核对远端，受阻如实报告。
+- 最终验证补记：相关含文档98/98、626.9905ms；完整回归/tmp/moss-r32-full.log1179/1179通过，0失败/取消/跳过，75493.558583ms。最大行累计setup0/populate21/authenticate3436/over-limit12337/corrupt-over-limit12702/complete13236ms；worker online161/sample8001/loop8001ms（active7862/idle0ms）、CPU8007ms（user757/system41ms）、receipt8632/exit8663ms。仍有明显wall/CPU差异，不证明密钥复用解决间歇超时，不撤销历史10秒监督及15秒外层失败。成功最终进程快照未见本任务探针/编译器/Git远程进程，git diff --check通过；不重复不变完整回归求PASS。
