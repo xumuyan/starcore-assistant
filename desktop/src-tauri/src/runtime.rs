@@ -21,6 +21,7 @@ fn select(bundled: Option<&OsStr>, external: Option<&OsStr>, resolve: impl FnOnc
 #[cfg(all(target_os="macos",target_arch="aarch64"))]
 fn bundled_runtime(executable: &Path) -> Result<PathBuf,String> {
     let app = bundle_root(executable)?;
+    crate::runtime_manifest::verify(&app.join("Contents/Resources/node-runtime/manifest.json"))?;
     let node = app.join("Contents/MacOS/node");
     pinned(&node, "3200fbd9f7fd4410426dd541e10d1ab829d3472f270d743c7fabd1696c03fe32", 128*1024*1024, true)?;
     pinned(&app.join("Contents/Resources/node-runtime/LICENSE"), "4573185d56580da2b890ba34a85a409257640f1c5632eade4300137266194d18", 1024*1024, false)?;

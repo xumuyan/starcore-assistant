@@ -507,3 +507,7 @@ SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag
 ### 包内原生运行时选择（SC-20261204-010）
 
 macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不设置`MOSS_T1_NODE`。原生从current_exe的固定.app/Contents/MacOS布局选择node，对Node与完整LICENSE做固定SHA256、有界流式/末级非链接读取；缺失/冲突/非法值失败关闭，不回退PATH或外部Node。settings授权不变，验证位于阻塞worker；恢复自检使用同一选择器。默认仍不启用，release仍拒绝。该路径尚未进行启动时整包签名或manifest验证，不是恶意同账户竞态隔离或正式发行安全证明，产品签名策略仍待完成。
+
+### 原生运行时清单（SC-20261204-011）
+
+包内debug选择在Node/LICENSE校验前增加manifest.json验证：打开描述符限4096字节、末级链接/非普通/FIFO拒绝，严格JSON UTF-8及固定字段/版本/平台/归档与成员hash，重复/未知/缺失字段拒绝。原生接受字段重排及JSON空白（离线工具仍要求字段顺序），不将清单用作可执行路径或release授权；启动时整包签名及产品发行信任仍未完成。

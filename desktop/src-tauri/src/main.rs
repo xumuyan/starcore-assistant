@@ -2,6 +2,7 @@
 mod check;
 mod sidecar;
 mod runtime;
+mod runtime_manifest;
 mod request_protocol;
 mod sidecar_check;
 mod recovery_check;

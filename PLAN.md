@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-010）：debug显式MOSS_T1_BUNDLED=1原生current_exe包内定位，每次有界SHA256校验Node/LICENSE，冲突不回退；settings授权/release关闭不变。初次hash10917ms导致新包start后失败，保留；仅sha2优化后548ms，原期限不变，变化后Rust62/62、新包无外部Node两轮WebView及篡改拒绝实际通过。完整1228/1228通过（67211.63625ms），相关含文档127/127；不验证启动时整包签名/manifest，不是release信任或安装交付。T1未整体验收、完整新版未交付、未安装，全部业务语音迁移稳定物理双平台范围不变。见[原生包内选择证据](docs/verification/2026-12-04-tauri-native-runtime.md)。
+当前下一步（SC-20261204-011）：包内原生启动增加有界manifest校验，4096字节严格JSON/UTF-8及固定字段，重复/未知/缺失拒绝；原生接受重排/空白而离线仍要求字段顺序。相关14/14、Rust65/65，新包无外部Node两轮WebView/六类清单篡改拒绝通过，Mac构建通过仅dist。完整1230/1230通过（68527.286ms），相关含文档121/121；仍未启动时整包签名/产品发行信任，release关闭，不安装。上轮010远端查询仍超时未确认，不盲补推。T1未整体验收、完整新版未交付、未安装，全部迁移稳定语音业务物理双平台范围不变。见[原生清单证据](docs/verification/2026-12-04-tauri-native-manifest.md)。
+
+历史原生包内选择检查点（SC-20261204-010）：debug显式MOSS_T1_BUNDLED=1原生current_exe包内定位，每次有界SHA256校验Node/LICENSE，冲突不回退；settings授权/release关闭不变。初次hash10917ms导致新包start后失败，保留；仅sha2优化后548ms，原期限不变，变化后Rust62/62、新包无外部Node两轮WebView及篡改拒绝实际通过。完整1228/1228通过（67211.63625ms），相关含文档127/127；不验证启动时整包签名/manifest，不是release信任或安装交付。T1未整体验收、完整新版未交付、未安装，全部业务语音迁移稳定物理双平台范围不变。见[原生包内选择证据](docs/verification/2026-12-04-tauri-native-runtime.md)。
 
 历史当前源码构建检查点（SC-20261204-009）：当前源码debug构建→新副本封印→固定内嵌Node封装链路，限定构建输入前后摘要/签名前主程序匹配/两次签名后hash记录，不枚举.local/。相关27/27；实际新包两轮WebView/Rust/包内Node启动服务ping停止及恢复源不变通过，原30秒守卫；成品签名hash不变。完整1225/1225通过（65097.29025ms），最大行complete11030ms、worker receipt7663/exit7690ms，不等于历史问题已解决；dirty=true不是最终提交或依赖供应链证明；只debug显式MOSS_T1_NODE，release仍关闭，不安装。008精确线上4d3c638。仍需可信内置路径选择/产品签名公证完整许可及全部迁移稳定语音业务物理双平台交付，T1未整体验收、完整新版未交付、未安装。见[当前源码封装证据](docs/verification/2026-12-04-tauri-runtime-build.md)。
 

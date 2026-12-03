@@ -2273,3 +2273,16 @@
 - 文档合并检查首次失败：生产环境变量静态断言误包含新增cfg(test)测量变量MOSS_RUNTIME_PIN_TEST；修正扫描限定生产段，不改运行时行为，失败日志/tmp/moss-r42-docs.log保留。
 
 - 最终回归：完整/tmp/moss-r42-full.log1228/1228通过、0失败/取消/跳过、67211.63625ms；相关含文档127/127、973.857084ms。最大行authenticate3137/complete11638ms、worker online117/receipt7926/exit7952ms，sqlite50012/1083ms、crypto250000/1610ms、yield906/3206ms；不代表历史间歇问题根因已修复。
+
+## SC-20261204-011 原生启动清单校验
+
+- 北京时间：2026-12-04 03:41:35 +08:00。
+- 修改或新增：runtime_manifest.rs固定结构体严格解析，打开描述符普通非空≤4096、末级链接非阻塞拒绝，最大4097读与长度检查；包内选择在成员hash前校验。未知/重复/缺失/字段不匹配拒绝，增加测试文档。
+- 遇到的难题：原生先前只验Node/LICENSE而不验清单；JSON通用map会掩盖重复字段。上轮push状态未定，本轮只读远端20秒ETIMEDOUT。
+- 处理方式：serde直接deny_unknown_fields结构体验证固定全字段，不从清单取可执行路径；明确原生接受重排而离线仍固定顺序，非发行信任。已核起点b1808a6跟踪干净仅.local/、audit1228/1228/65378.240334ms，无本任务进程残留；不重复上轮成功构建GUI或补推。
+- 验证结果：相关14/14/279.441542ms，Rust65/65/4.90s；修改后新包/private/tmp/moss-runtime-package-KkaP1O无外部Node两轮WebView及恢复源不变/PASS，签名hash不变。临时副本版本/重复/超限/UTF8/链接/缺失六类启动前拒绝，无新root、源不变、副本删除。Mac APP_BUILT仅dist不安装。完整回归另记。
+- 遗留问题：启动时整包签名身份与产品信任许可、祖先/同账户竞态仍未解决；release关闭。迁移回滚单消费者稳定功耗异常I/O退出历史ENOENT恢复/WAL/播放、全部真实语音听写业务交接微信Beam浏览器物理动效多屏付款手机macOS授权安装回滚Windows仍待验收。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动。
+- 证据：docs/verification/2026-12-04-tauri-native-manifest.md及/tmp/moss-r43-{related,rust,build,webview,reject,mac}.log。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-011] validate bundled runtime manifest before native start`；普通push并核对远端，受阻如实报告。
+
+- 最终回归：完整/tmp/moss-r43-full.log1230/1230通过、0失败/取消/跳过、68527.286ms；相关含文档121/121、546.010458ms。最大行authenticate3322/complete11816ms、worker online133/receipt8001/exit8034ms；sqlite50012/1103ms、crypto250000/1536ms、yield910/3186ms；8秒sample ELU active7873ms与CPU user819/system42ms不可混称，不代表历史间歇根因修复。

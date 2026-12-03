@@ -20,3 +20,12 @@ test('bundle opt-in conflicts fail closed and release/ACL guards remain before d
  assert.ok(start.indexOf('authorize(caller.label())?')<start.indexOf('spawn_blocking'));
  const check=read('desktop/src-tauri/src/sidecar_check.rs');assert.ok(check.indexOf('Some(crate::runtime::development_runtime()?)')<check.indexOf('builder.create(&base)'));
 });
+
+test('native manifest is a bounded closed schema before binary validation, not path authority',()=>{
+ const native=read('desktop/src-tauri/src/runtime_manifest.rs'),runtime=read('desktop/src-tauri/src/runtime.rs');
+ const expected=JSON.parse(native.match(/const EXPECTED: &str = r#"(.*?)"#;/)[1]);
+ assert.deepEqual(expected,{schema:1,...NODE_RUNTIME,acceptance:'offline-staged-only',installed:false,signedByProduct:false});
+ for(const text of ['deny_unknown_fields','serde_json::from_slice(bytes)','file.take(4097)','meta.len()>4096','O_NOFOLLOW','O_NONBLOCK','O_CLOEXEC','bytes.len() as u64!=meta.len()'])assert.ok(native.includes(text));
+ assert.ok(runtime.indexOf('crate::runtime_manifest::verify(')<runtime.indexOf('pinned(&node'));
+ assert.doesNotMatch(native.slice(0,native.indexOf('#[cfg(test)]')),/Command::new|fetch|current_exe|var_os/);
+});
