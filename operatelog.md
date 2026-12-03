@@ -2150,3 +2150,15 @@
 - 证据：docs/verification/2026-12-03-tauri-phase-observation.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-035] measure restore worker call boundaries`；普通push并只读核对远端，受阻明确报告。
 - 最终验证补记：相关含文档99/99、684.134209ms；完整回归/tmp/moss-r33-full.log1183/1183通过，0失败取消跳过、75277.292875ms。最大行累计authenticate4924/over-limit13067/corrupt-over-limit13359/complete13674ms，worker online288/receipt7986/exit8037ms；最终sqlite50012次/1062ms、crypto250000次/1584ms、yield913次/3059ms。8秒外部采样在receipt之后，loop active=0/idle=0且cpu-unavailable，不能把零当作该次worker无活动/无CPU的证明。本次只有1条内部最终样本；未出现8秒局部样本。同步调用与主动让出均占显著墙钟，不能进一步断言系统I/O、调度、解密锁或历史失败根因；计时不覆盖所有阶段且观察器有开销。成功进程快照未见本任务探针/编译器/Git远程进程；不重复完整回归求PASS，不把诊断通过当完整交付。
+
+## SC-20261204-001 本机真实HTTP部分响应取消与关闭
+
+- 北京时间：2026-12-04 01:19:03 +08:00。
+- 修改或新增：仅新增真实127.0.0.1 HTTP部分JSON响应的聊天取消/close链路测试，真实fetch/reader/信号/TCP断连/适配器slot/数据库关闭与加密历史，不改产品源；更新计划证据文档与守卫。
+- 遇到的难题：此前服务关闭有受控Promise测试但不能替代真实网络读取中止，真实外部提供商涉及密钥与费用；上轮035已验证却因询问中断尚未提交，033/034先前推送失败。
+- 处理方式：先核对工作树及原1183完整/96文档日志/diff-check，不重复成功操作，提交035为6ff1b99979b07692abef380741506cf2c6cd625b；只读远端e6ea581后普通push成功，再ls-remote确认精确6ff1b99，033/034/035已上线。已读规则计划日志无嵌套规则。本批仅测试进程将原固定端点分派到本机随机端口，不读取真实凭据、不向提供商发合成请求。等read开始再取消，分别await操作与服务端close，失败清理只销毁自有socket后await adapter/server关闭再删目录；不声称adapter会等远端断连，也不代表500ms原生stop验收。
+- 验证结果：/tmp/moss-r34-related.log16/16、731.755667ms；2项真实HTTP330.711833/66.57875ms，确认1次请求、信号abort、cancel后排空前禁止重入与配置、close同Promise/draining、无助手迟到消息、数据库延后关闭/无原文及服务器响应destroyed。5秒是新测试安全上限，不改产品任何预算。无产品原生变更，不重复旧Rust/Tauri/WebView/Mac构建或安装；完整回归另记。
+- 遗留问题：未验证外部提供商、语音/音频/原生500ms停止与WebView退出；032独立1178通过/1监督期限失败保留，诊断/本批通过不证明恢复超时根因修复。继续长期稳定功耗异常I/O取消退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天唤醒连续ASR播报恢复监听、右Ctrl听写安全写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠付款真实页面手机实收焦点/macOS正式分发授权安装回滚与Windows真机。T1未整体验收、完整新版未交付、未安装；真实数据配置权限/.local/不动。
+- 证据：docs/verification/2026-12-04-tauri-chat-drain.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-001] verify active HTTP chat cancellation drain`；普通push后核对精确远端，受阻如实报告。
+- 最终验证补记：相关含文档99/99、854.102542ms；完整回归/tmp/moss-r34-full.log1186项：1185通过、0失败、1取消，100071.398167ms；最大行15041.926542ms触发原15秒外层test timed out after 15000ms，不是10秒监督器错误。累计populate86/authenticate6211ms；worker online206/sample8001/loop8001（active7876/idle0ms）、CPU8007（user655/system39ms）/exit8740ms，无receipt/over-limit/complete。内部唯一部分样本sqlite33004次/1097ms、crypto164970次/1674ms、yield642次/3275ms，不能外推剩余记录耗时或证明根因。新真实HTTP两项在完整默认并发下通过（892.579583/101.483917ms），不代表完整回归通过。本批完整回归未通过，仅提交未验收检查点，保留失败不重跑求PASS。成功最终进程快照未见本任务probe/编译器/Git远程进程，不结束既有服务。
