@@ -2398,3 +2398,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-019] prepare isolated Cargo directory sources`；验证后普通push核对远端。
 
 - 最终验证：/tmp/moss-r51-full.log完整1267/1267通过、0失败/取消/跳过、88381.949541ms，exit0；/tmp/moss-r51-docs.log专项含文档127/127通过、3312.427375ms。产品目录源解析101仍未通过，不据回归通过声称构建或完整交付验收，不重复旧原生构建GUI安装。
+
+## SC-20261204-020 完整锁定注册表归档收集
+
+- 北京时间：2026-12-04 06:18:39 +08:00。
+- 修改或新增：显式锁/缓存/私有输出目录收集器，默认离线，仅--download从固定HTTPS受限取缺项；严格锁hash、状态/长度/流限量、无redirect/自动retry，已验证归档保留续收，新增合成响应及部分失败测试。
+- 遇到的难题：本轮缓存实查缺20，与上轮audit16不同，变化原因未定位；完整集合容量预检631274235字节/windows单包114212919字节超旧限额。
+- 处理方式：分别留证，不复写共享缓存/旧材料，不放宽旧限额；单次成功收集442包74811554字节，新198包许可审查未完成；后续需受限大集合处理及解析验收。旧镜像未挂载。
+- 验证结果：初次专项10/10、208.275833ms；related2 10/10、175.204542ms。真实全部442锁身份/hash/长度/私有权限与原244字节相等通过；20缺项下载成功、无重复下载。完整回归另记。
+- 线上状态：起点8ccdb47，远端本轮成功实查014cf46，SC019未上线；本批验证后普通push补齐并精确核对。
+- 遗留问题：新材料built:false/complete:false/published:false，全锁不是resolve/链接图，扩展许可清单/11旧全文/Apple SDK完整产品许可MPL分发及安全受限解压/执行权限/实际构建对应、信任签名公证release、迁移回滚稳定功耗历史故障、真实语音听写B1–B8桌面付款手机/macOS正式安装回滚Windows未完成；T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-lock-archives.md；/tmp/moss-r52-{cache,artifact,expanded}.json、collect.log/related.log/related2.log；产物/private/tmp/moss-lock-sources-xeewn9。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-020] collect complete locked registry archives`。
+
+- 最终验证：/tmp/moss-r52-full.log完整1272/1272通过、0失败/取消/跳过、95406.739625ms，exit0；/tmp/moss-r52-docs.log专项含文档126/126通过、565.519375ms。本批只有归档集合及收集器验证，不代表目录源解析/实际构建或完整交付；未重复旧原生构建GUI安装。
