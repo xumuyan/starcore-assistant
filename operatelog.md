@@ -2114,3 +2114,15 @@
 - 证据：docs/verification/2026-12-03-tauri-history-read-bounds.md。
 - 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-032] read only requested history ciphertext rows`；提交后普通push及只读远端核对，受阻如实报告。
 - 最终验证补记：相关含文档118/118、1007.602166ms；完整回归未通过：/tmp/moss-r30-full.log共1168项，1167通过/0失败/1取消，80762.699458ms。最大行测试15020.905166ms触发原15秒外层期限；setup0/populate33/authenticate5016ms，worker online137/sample8005/loop8005ms（active7880/idle0ms）、CPU8012ms（user667/system36ms），没有receipt/exit/over-limit/complete标记。不是明确的10秒监督异常回执，不能混淆两种失败；ELU active不是CPU，也不能据此断言I/O或调度根因。没有放宽预算/并发或重跑不变完整回归求PASS。成功ps快照未见本任务探针/编译器；PID974只读确认是已有项目服务而非测试，不终止。其他Node为Codex/ChatGPT。不把无测试进程当作缺失worker exit日志的替代证据。本批提交为未验收检查点，不宣称交付。
+
+## SC-20261203-033 测试取消后保留目录至真实排空
+
+- 北京时间：2026-12-03 20:38:46 +08:00。
+- 修改或新增：新增测试专用restore-test-scope，最大行认证及两次超限验证全部接t.signal；t.after取消并等待监督器真实exit后才能删除临时目录。新增6项含真实worker和真实Node测试超时子进程；更新计划及证据文档守卫。未修改产品/原生实现，不重复成功构建WebView/安装。
+- 遇到的难题：原最大行t.after直接rmSync，外层超时不等于内部worker退出，可能清理读取重叠；不能倒推旧失败确实因此发生。一次编辑参数含NUL被工具执行前拒绝。
+- 处理方式：run先登记并传取消，close幂等allSettled后清理，结果错误不替换、清理失败不重试；终止拒绝/receipt均不提前删除，原15秒/10秒预算及默认并发不变。编辑拒绝后只读确认无变更，再普通临时文本追加。根规则与计划日志已读，无适用嵌套规则；起点e6ea581a3117e9d92120791e35ba74453d89e133跟踪干净原.local/，只读远端一致不重推；读取上轮audit-full2的1168/1168、73502.0795ms，原full.log1167通过/1取消保留。
+- 验证结果：/tmp/moss-r31-related.log18/18、2490.94625ms；新增真实node:test500ms超时子进程后related2.log19/19、2777.877792ms。子进程code1保留timeout失败且真实exit后仅一次删除标记，主检查判通过不抹除子进程预期失败。低负载最大行累计authenticate910/complete2404ms，worker online53/receipt1315/exit1320ms，无8秒样本。完整回归另记。
+- 遗留问题：测试所有权修复不是历史10秒监督/15秒外层失败根因修复，异常I/O退出延迟/whole-process SIGKILL残留仍在；完整长期稳定功耗/残留治理、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天连续语音ASR播报恢复监听、右Ctrl实际听写写入复制Esc权限焦点互斥、统一历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠、付款真实页面手机实收焦点、macOS正式签名公证授权安装回滚及Windows真机仍未完成。T1未整体验收、完整新版未交付、未安装。不动真实数据配置权限/.local/，不恢复移除面板。
+- 证据：docs/verification/2026-12-03-tauri-test-drain.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-033] drain restore workers before fixture cleanup`；验证后普通push并独立核对远端。
+- 最终验证补记：文档94/94、635.258791ms；完整回归未通过：/tmp/moss-r31-full.log共1175项，1174通过/0失败/1取消，79171.540333ms。最大行15009.964167ms触发原15秒外层期限。累计setup0/populate81/authenticate5085ms；worker online153/sample8001/loop8009ms（active7890/idle0ms），CPU8018ms（user685/system38ms），exit9858ms，无receipt/over-limit/complete。本轮取消已记录真实exit，不把退出当作认证成功；不是10秒监督器明确失败回执，不以ELU active与CPU差异断言I/O或调度原因。真实Node超时清理子进程检查在全并发中通过（1246.048292ms），保留子进程预期code1并验证删除在exit后。没有重跑不变完整回归求PASS；成功进程快照未见本任务探针/编译器/测试Node，不终止已有服务和Codex/ChatGPT。本批提交为未验收检查点，不以清理分项通过替代完整目标。

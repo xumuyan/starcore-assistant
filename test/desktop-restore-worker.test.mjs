@@ -1,3 +1,4 @@
+import { createRestoreTestScope } from '../test-helpers/restore-test-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
@@ -61,7 +62,8 @@ test('actual worker authenticates 50000 encrypted rows, rejects row 50001, prese
  const begin=performance.now();
  const mark=phase=>t.diagnostic('RESTORE_LIMIT_PHASE '+phase+' '+Math.round(performance.now()-begin)+'ms');
  mark('setup');
- const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-worker-limit-')));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-worker-limit-')));
+ const scope=createRestoreTestScope(t.signal,()=>rmSync(root,{recursive:true,force:true}));t.after(()=>scope.close());
  const adapter=createServiceAdapter({root,emit(){}});await adapter.start();const id=adapter.retainedSession();await adapter.close();
  const dir=join(root,id,'assistant'),path=join(dir,'conversations.sqlite'),vault=new LocalVault(dir),db=new DatabaseSync(path);
  mark('populate');
@@ -69,15 +71,15 @@ test('actual worker authenticates 50000 encrypted rows, rejects row 50001, prese
  for(let id=1;id<=50000;id++)insert.run(id,vault.seal({role:'user',content:'synthetic maximum'},`message/${id}`));db.exec('COMMIT');db.close();
  mark('authenticate');
  const before=readFileSync(path);let ticks=0;const timer=setInterval(()=>ticks++,5);
- try {assert.equal(await superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchRestoreWorker(data),fact=>t.diagnostic(fact))}),join(root,id));} finally {clearInterval(timer);}
+ try {assert.equal(await scope.run(signal=>superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchRestoreWorker(data),fact=>t.diagnostic(fact)),signal})),join(root,id));} finally {clearInterval(timer);}
  assert.ok(ticks>0);assert.deepEqual(readFileSync(path),before);
  mark('over-limit');
  const writer=new DatabaseSync(path);writer.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(50001,vault.seal({role:'user',content:'synthetic over limit'},'message/50001'));writer.close();
- const over=readFileSync(path);await assert.rejects(validateInWorker(root,id),/restore limits exceeded/);assert.deepEqual(readFileSync(path),over);
+ const over=readFileSync(path);await assert.rejects(scope.run(signal=>validateInWorker(root,id,{signal})),/restore limits exceeded/);assert.deepEqual(readFileSync(path),over);
  // Population check must precede decryption, not spend a full pass before refusal.
  mark('corrupt-over-limit');
  const corrupt=new DatabaseSync(path);corrupt.prepare('UPDATE sealed_messages SET data=? WHERE id=1').run(Buffer.alloc(40));corrupt.close();
- const rejectedBytes=readFileSync(path);await assert.rejects(validateInWorker(root,id),/restore limits exceeded/);assert.deepEqual(readFileSync(path),rejectedBytes);
+ const rejectedBytes=readFileSync(path);await assert.rejects(scope.run(signal=>validateInWorker(root,id,{signal})),/restore limits exceeded/);assert.deepEqual(readFileSync(path),rejectedBytes);
  mark('complete');
 });
 
