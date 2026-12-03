@@ -2342,3 +2342,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-015] bind selectors MPL terms to source declaration`；验证后普通push并核对远端。
 
 - 最终验证：完整/tmp/moss-r47-full.log1251/1251通过，0失败/取消/跳过、93871.184917ms；专项含文档127/127、664.101416ms。最大行authenticate2519/complete11043ms，worker online90/receipt7939/exit7971ms；sqlite50012/1116ms、crypto250000/1510ms、yield906/3295ms，不宣称历史间歇根因修复。
+
+## SC-20261204-016 原生依赖源码归档材料
+
+- 北京时间：2026-12-04 05:03:26 +08:00。
+- 修改或新增：离线显式许可清单+当前Cargo.lock校验的完整crate源码归档准备工具、受限lock读取器及相关边界测试/文档；逐份保留字节/hash，私有新目录/失败清理，complete:false/published:false。
+- 遇到的难题：objc2只声明链接并提示Apple SDK问题，不能以模板伪造版权或完成许可；MPL全文在手不代表收件人取得源码。015推送中断后本轮只读远端20秒ETIMEDOUT仍无法确定线上状态。
+- 处理方式：11缺全文继续保留；推进独立源码材料准备，244归档锁文件hash匹配，不解包执行或发布；明确缓存修改/patch/最终产物对应和分发义务未验收，不重复既有成功步骤。
+- 验证结果：首次6/6专项246.769292ms；实际/private/tmp/moss-native-sources-yvXrIe244份/20271341字节，含5个MPL声明包。全部hash/字节/权限/输入摘要/当前Cargo解析成员和许可/源不变核对通过；最终回归另记。不改Rust运行路径，不重复构建GUI安装。
+- 状态：本地c05046b6ec4c1a288404f08c797bd1c8596dd350跟踪干净仅.local/，无任务进程；上轮audit1251/1251、91540.568291ms已核实；远端未确认。
+- 遗留问题：11全文/Apple SDK/完整产品许可源码通知最终包分发、发布者信任更新签名公证、迁移回滚单消费者长期稳定异常I/O历史恢复/WAL/播放/ENOENT、真实语音听写业务B1–B8桌面付款手机macOS正式安装回滚Windows仍未验收；T1未整体验收、完整新版未交付、未安装，release关闭。
+- 证据：docs/verification/2026-12-04-tauri-source-archives.md及/tmp/moss-r48-{related,stage,artifact}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-016] stage locked native source archives offline`；验证后普通push并核对远端。
+
+- 最终验证：完整/tmp/moss-r48-full.log1258/1258通过、0失败/取消/跳过、96708.4275ms；专项含文档134/134、663.717625ms。最终受限lock读取器解析当前443条锁定包成功，产物244成员与当前平台resolve核验一致。不据通过推断历史间歇问题修复。

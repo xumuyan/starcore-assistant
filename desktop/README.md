@@ -523,3 +523,5 @@ macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不�
 SC-20261204-014：离线许可盘点增加仓库内精确版本上游补充材料，验证metadata/VCS与文本hash/blob；说明型材料不解除缺文本状态。当前缺全文12项，complete:false。来源与限制见licenses/native-supplements/README.md及docs/verification/2026-12-04-tauri-license-supplements.md。
 
 SC-20261204-015：selectors@0.38.0官方MPL2.0全文通过固定authority/hash及源码声明接入；无需联网，其他许可分支不变。缺全文11项（objc2），MPL源码提供/通知/最终分发pending，complete:false；见docs/verification/2026-12-04-tauri-mpl-authority.md。
+
+SC-20261204-016：`node desktop/stage-native-sources.mjs --inventory /absolute/path/inventory.json` 只离线保存当前Cargo.lock匹配的crate完整原字节到新私有临时目录；设置绝对CARGO_HOME。逐项hash、16MiB/包及128MiB总限，无解包/执行/网络/安装。sources.json绑定输入摘要并标complete:false/published:false；成员完整性、构建缓存修改和最终产物对应/通知/收件人访问另验。见docs/verification/2026-12-04-tauri-source-archives.md。
