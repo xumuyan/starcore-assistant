@@ -466,3 +466,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 
 ### 成功WAL恢复按钮（SC-20261203-023）
 显式自检在专属临时目录创建SIGKILL合成WAL源，当前两轮实际DOM按钮恢复新副本、唯一已提交历史、联网关闭、子进程回收后原DB/WAL/SHM/key逐字节不变通过；不是物理输入或完整恢复矩阵。[证据](../docs/verification/2026-12-03-tauri-wal-button.md)。历史间歇停滞未解决，完整新版未交付、未安装。
+
+### 热journal按钮检查（SC-20261203-024，未验收）
+自检增加固定SIGKILL热journal、七源文件不变和唯一已提交历史断言。当前唯一WebView第二轮authority deadline失败，最后poll worker未返回，不重复至通过；第一轮到stop不代表完整验收。Rust57/57、完整1141/1141，[失败证据](../docs/verification/2026-12-03-tauri-journal-button.md)。完整新版未交付、未安装。

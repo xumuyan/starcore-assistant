@@ -16,6 +16,7 @@ test('recovery requires fresh exact request completion, new publication and real
  assert.equal(predicate(),false);h.state.dataset.requestActive='4';assert.equal(predicate(),false);
  h.state.dataset.requestCompletionId='4';h.state.dataset.requestActive='';assert.equal(predicate(),false);
  h.storage.dataset.storageRevision='13';h.storage.textContent='service-Wal123';assert.equal(predicate(),false);
+ h.storage.textContent='service-Old123';assert.equal(predicate(),false);
  h.storage.textContent='service-New123';h.state.dataset.requestTransportPending='true';assert.equal(predicate(),false);
  h.state.dataset.requestTransportPending='false';h.state.dataset.requestQueued='1';assert.equal(predicate(),false);
  h.state.dataset.requestQueued='0';assert.equal(predicate(),true);
@@ -38,4 +39,12 @@ test('fixed crash fixture is native-owned, bounded, not installed and verified o
  const native=read('desktop/src-tauri/src/sidecar_check.rs');assert.ok(native.includes('!exit_mode && !cfg!(test)'));assert.ok(native.includes('passed && cleaned && source_unchanged'));
  assert.ok(native.indexOf('Bridge>().shutdown()')<native.indexOf('fixture.unchanged(base)'));
  const self=read('desktop/frontend/request-self-check.mjs');assert.ok(self.indexOf("await requestCheckStage('resend'")<self.indexOf("await checkRecoveryCommit"));assert.ok(self.includes("children.length !== 1"));
+});
+
+test('both fixed recovery modes require history validation after publication, without replacing text checks',()=>{
+ const source=readFileSync(new URL('../desktop/frontend/request-self-check.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes("['service-Wal123','synthetic committed WAL history'], ['service-Jrn123','synthetic committed journal history']"));
+ assert.ok(source.indexOf('await readHistory(expected)')>source.indexOf('await checkRecoveryCommit(document, wait, candidate)'));
+ const fixture=readFileSync(new URL('../desktop/src-tauri/src/recovery_check.rs',import.meta.url),'utf8');
+ for(const text of ['PRAGMA journal_mode=DELETE;PRAGMA synchronous=FULL','fixture hot journal failed','snapshot_one(root,JOURNAL_ID)','bytes.len()<=512'])assert.ok(fixture.includes(text));
 });

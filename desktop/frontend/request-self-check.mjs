@@ -83,9 +83,11 @@ export async function runRequestSelfCheck(document) {
   // Require the new request identity and drain, not a transient enabled button.
   await requestCheckStage('cancel-text', () => checkTextCompletion(document, wait, { cancel: true }));
   await requestCheckStage('resend', () => checkTextCompletion(document, wait));
+  for (const [candidate, expected] of [['service-Wal123','synthetic committed WAL history'], ['service-Jrn123','synthetic committed journal history']]) {
   await requestCheckStage('restore', async () => {
-    await checkRecoveryCommit(document, wait, 'service-Wal123');
-    await readHistory('synthetic committed WAL history');
+    await checkRecoveryCommit(document, wait, candidate);
+    await readHistory(expected);
     if (document.querySelector('[data-history-rows]').children.length !== 1 || document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
   });
+  }
 }

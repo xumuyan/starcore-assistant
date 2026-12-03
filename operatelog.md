@@ -2005,3 +2005,15 @@
 - 遗留问题：本批仅成功WAL按钮程序驱动DOM链路和合成源不变，不是物理输入/热journal成功按钮/任意损坏修复/全崩溃I/O取消性能矩阵；history停滞及后台长期稳定功耗未解决。残留保留清理、旧设置加密历史迁移回滚生产单消费者、真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装，不恢复已删除面板，不改真实配置数据权限或.local/。
 - 证据：docs/verification/2026-12-03-tauri-wal-button.md，PLAN及README同步。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-023] exercise WAL recovery button on owned crash fixture`。
+
+## SC-20261203-024 热journal按钮接线与失败验收
+
+- 北京时间：2026-12-03 17:49:01 +08:00。
+- 修改或新增：native-owned显式debug macOS自检固定service-Jrn123真实SIGKILL热journal，与原WAL夹具同根lease及3秒总预算，waitpid回收后才释放；三文件/热journal魔数/大小/安全属性检查，结束逐字节不变覆盖七源文件。页面文本取消重发及WAL后追加journal实际按钮，要求新request/完成ACK/drain/唯一已提交合成历史/网络关闭；新副本ID还须不同点击前当前ID。原恢复产品实现、超时、权限未改。Rust新增1项真实热journal源篡改检测，JS新增双模式接线及旧ID拒绝断言，文档守卫1项。
+- 遇到的难题：当前构建唯一WebView第二轮authority deadline失败，首轮到stop后第二轮missing recover完成、storage returned0001、poll worker无返回，未进入第二轮成功journal阶段；与历史poll returned1110无ACK不同，尚不能区分native调度/pacing/Bridge/Node写读等待。
+- 处理方式：保存/tmp/moss-r22-webview.log（status1/signal/error=null/timeout=false），没有重跑同构建求PASS。第一轮阶段进展不替代两轮与源不变验收，热journal按钮仍不勾选。新增检查默认不执行、不访问真实数据；诊断可能扰动时序，未断言故障根因。
+- 验证结果：专项4/4（related.log），Rust57/57、4.83s（rust.log），Tauri48.50s（build.log），Mac非安装RUST_HOST_READY/APP_BUILT（mac.log），完整1140/1140、55513.011292ms（full.log）；增加文档守卫后相关108/108、589.392292ms（final-related.log），最终完整1141/1141、75864.336584ms（final-full.log）。上述前缀/tmp/moss-r22-。git diff --check通过，成功ps未见本任务探针编译Git残留。构建/测试通过与实际WebView失败分别记录，不以自动测试替代实际验收。
+- 远端核对：起点本地/远端42af2728723ce8703b6574eee19beb90974d7171精确相同，无重复推送；本条提交后普通推送核对。
+- 遗留问题：热journal成功按钮完整验收受authority等待阻碍，解除条件是定位等待并取得当前构建完整流程/源不变证据，物理输入另验。历史停滞/长期后台功耗稳定、残留保留清理/异常I/O取消全负载/旧配置加密历史迁移回滚生产单消费者，真实聊天唤醒连续语音ASR播报恢复监听、右Ctrl听写插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。T1未整体验收、完整新版未交付、未安装；不恢复已删除面板，不改真实配置数据权限/.local/。
+- 证据：docs/verification/2026-12-03-tauri-journal-button.md；PLAN/README同步。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-024] exercise hot journal recovery without masking live failure`。

@@ -9,7 +9,7 @@ export async function checkRecoveryCommit(document, wait, id, input = (field, va
   const storage = document.querySelector('[data-request-storage]');
   if (!field || !button || !state || !storage || !/^service-[A-Za-z0-9]{6}$/.test(id)) throw new Error('request control unavailable');
   input(field, id); await wait(() => !button.disabled);
-  const before = Number(state.dataset.requestCompletionId || 0), revision = storage.dataset.storageRevision;
+  const before = Number(state.dataset.requestCompletionId || 0), revision = storage.dataset.storageRevision, previousId = storage.textContent;
   let request;
   button.click();
   await wait(() => {
@@ -25,7 +25,7 @@ export async function checkRecoveryCommit(document, wait, id, input = (field, va
     if (s.requestComplete !== 'completed') throw new Error('unexpected text completion');
     return s.requestPhase==='ready' && s.requestActive==='' && s.requestQueued==='0' && s.requestTransportPending==='false'
       && !button.disabled && storage.dataset.storageRevision!==revision
-      && /^service-[A-Za-z0-9]{6}$/.test(storage.textContent) && storage.textContent!==id;
+      && /^service-[A-Za-z0-9]{6}$/.test(storage.textContent) && storage.textContent!==id && storage.textContent!==previousId;
   });
   return storage.textContent;
 }
