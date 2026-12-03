@@ -499,3 +499,7 @@ SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag
 ### 内嵌运行时封装练习（SC-20261204-008）
 
 `node desktop/package-runtime-probe.mjs --probe /absolute/isolated/Probe.app --runtime /absolute/staged/runtime` 只验证隔离探针并复制到新临时目录，内嵌固定Node/完整许可证、保留Node签名，对外包做ad-hoc封印。不会构建/安装/启动GUI，源应用必须严格签名有效且不含链接，既有运行时槽位拒绝覆盖。输入旧探针不是当前源码构建证明，release选择内嵌Node尚未接线；不是产品Developer ID、公证或完整交付。见[证据](../docs/verification/2026-12-04-tauri-runtime-package.md)。
+
+### 当前源码内嵌运行时构建（SC-20261204-009）
+
+`node desktop/build-runtime-probe.mjs --runtime /absolute/staged/runtime` 使用仓库固定Tauri CLI构建debug应用，复制并封印后调用内嵌运行时封装。build.json记录Git起点、限定desktop/src/package.json/package-lock.json构建输入hash、dirty、构建原始主程序/两次签名后摘要；不读取无关.local/。构建前后输入必须一致，dirty=true不是最终提交证明；依赖安装目录和系统工具链不在该hash范围。仅新临时副本，不安装/启动GUI，不启用release。此构建不同于上节使用任意旧探针的封装练习。

@@ -2246,3 +2246,15 @@
 - 证据：docs/verification/2026-12-04-tauri-runtime-package.md；/tmp/moss-r40-{package,package-diagnostic,package2,artifact}.log。
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-008] seal copied probe with pinned Node runtime`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：完整/tmp/moss-r40-full.log1220/1220通过、0失败/取消/跳过，63414.532625ms；相关含文档127/127、571.079542ms。最大行累计authenticate3438/complete11239ms、worker online129/receipt7254/exit7266ms，最终sqlite50012/1118ms、crypto250000/1511ms、yield904/2701ms；不代表历史间歇根因修复。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。
+
+## SC-20261204-009 当前源码内嵌运行时构建
+
+- 北京时间：2026-12-04 03:04:20 +08:00。
+- 修改或新增：build-runtime-probe.mjs固定CLI当前源码debug构建，复制后签名前匹配主程序、封印再内嵌Node，构建前后限定输入hash一致，记录两次签名前后摘要/Git起点dirty；只枚举desktop/src/package文件不读.local/，补测试README计划证据。
+- 遇到的难题：008使用旧探针只证明封装，不能关联当前构建；通用sourceStamp枚举全部未跟踪文件可能读取无关.local/，不能用于本批。多次签名主程序hash不同需分字段而非混称源变化。
+- 处理方式：起点4d3c638跟踪干净仅原.local/，规则计划日志无嵌套规则，远端精确同HEAD无需补推；核实audit1220/1220、61943.605042ms。限定公开构建输入并明确node_modules/registry/系统工具链不在hash范围，dirty=true非最终提交证明。新组合只构建封装一次，不重做旧包。
+- 验证结果：相关27/27、1474.669958ms；/tmp/moss-r41-build.log实际新包/private/tmp/moss-runtime-package-rH3h54。/tmp/moss-r41-bundled-webview.log从新包主程序经原30秒自检启动包内Node两轮start/service/ping/stop、恢复源不变/PASS且成品签名hash不变。build.json launched=false是出具时状态，后续自检确实启动了debug成品，不混称未启动；未安装或访问生产数据。进程快照无本任务probe/编译器/Git远程残留，原native源码未改，不重复原Rust/Mac检查；完整回归另记。
+- 遗留问题：release可信内置路径选择/验证、最终构建产品签名公证完整许可；迁移回滚单消费者后台稳定功耗异常I/O退出残留历史ENOENT恢复/WAL/播放、真实聊天唤醒ASR播报听写写入复制Esc权限焦点业务交接微信Beam浏览器参考动效多DPI/Spaces睡眠付款手机实收macOS授权安装回滚Windows真机全范围保持。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动，不恢复取消面板。
+- 证据：docs/verification/2026-12-04-tauri-runtime-build.md；/tmp/moss-r41-{related,build,bundled-webview}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-009] bind embedded runtime package to current debug build`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：完整/tmp/moss-r41-full.log1225/1225通过、0失败/取消/跳过，65097.29025ms；相关含文档132/132、1744.277375ms。最大行累计authenticate2700/complete11030ms、worker online102/receipt7663/exit7690ms，最终sqlite50012/1117ms、crypto250000/1473ms、yield922/2795ms；不是历史间歇根因修复证据。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync,readFileSync,chmodSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {buildInputStamp,BUILD_INPUTS} from '../desktop/build-runtime-probe.mjs';
+import {assertStableSource} from '../desktop/package-probe.mjs';
+function fixture(t){
+ const root=mkdtempSync(join(tmpdir(),'runtime-build-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ function git(args){const r=spawnSync('git',args,{cwd:root,encoding:'utf8',timeout:5000});assert.equal(r.status,0,r.stderr);}
+ git(['init','-q']);mkdirSync(join(root,'desktop'));mkdirSync(join(root,'.local'));
+ writeFileSync(join(root,'desktop','entry.mjs'),'synthetic');writeFileSync(join(root,'package.json'),'{}');
+ git(['add','desktop','package.json']);git(['-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture']);return{root,git};
+}
+test('build fingerprint tracks scoped dirty files while excluding unrelated private data',t=>{
+ const {root}=fixture(t);const before=buildInputStamp(root);assert.equal(before.dirty,false);assert.match(before.commit,/^[0-9a-f]{40}$/);
+ symlinkSync('/nonexistent-private-data',join(root,'.local','secret'));writeFileSync(join(root,'unrelated.txt'),'not a build input');assert.deepEqual(buildInputStamp(root),before);
+ const input=join(root,'desktop','new.mjs');writeFileSync(input,'new');let after=buildInputStamp(root);assert.equal(after.dirty,true);assert.throws(()=>assertStableSource(before,after));
+ writeFileSync(input,'changed');assert.notEqual(buildInputStamp(root).sourceSha256,after.sourceSha256);rmSync(input);assert.deepEqual(buildInputStamp(root),before);
+ chmodSync(join(root,'desktop','entry.mjs'),0o755);assert.notEqual(buildInputStamp(root).sourceSha256,before.sourceSha256);
+});
+test('build fingerprint refuses linked, missing and excessive input files',t=>{
+ const {root}=fixture(t),path=join(root,'desktop','entry.mjs');rmSync(path);assert.throws(()=>buildInputStamp(root));symlinkSync('../package.json',path);assert.throws(()=>buildInputStamp(root),/unsupported/);rmSync(path);writeFileSync(path,Buffer.alloc(16*1024*1024+1));assert.throws(()=>buildInputStamp(root),/unsupported/);
+});
+test('current runtime build checks copy and source stability, retains debug provenance, never installs',()=>{
+ const code=readFileSync(new URL('../desktop/build-runtime-probe.mjs',import.meta.url),'utf8');assert.deepEqual(BUILD_INPUTS,['desktop','src','package.json','package-lock.json']);
+ for(const text of ["'--debug','--bundles','app'",'current build copy mismatch','assertStableSource(before,buildInputStamp())',"flag:'wx'",'preRuntimeBinarySha256','buildInputScope:BUILD_INPUTS','current-source-debug-build-and-local-seal-only','installed:false,launched:false,notarized:false,releaseRuntimeEnabled:false'])assert.ok(code.includes(text),text);
+ assert.ok(code.indexOf('current build copy mismatch')<code.indexOf("['--force','--sign','-',source]"));
+ assert.doesNotMatch(code,/\/Applications|launchctl|osascript|npx|--self-check/);
+});
+test('current runtime build CLI requires an explicit runtime before any build',()=>{
+ const r=spawnSync(process.execPath,['desktop/build-runtime-probe.mjs'],{encoding:'utf8',timeout:5000});assert.equal(r.error,undefined);assert.equal(r.status,1);assert.equal(r.stdout,'');assert.equal(r.stderr.trim(),'CURRENT_RUNTIME_PROBE_BUILD_FAILED');
+});
