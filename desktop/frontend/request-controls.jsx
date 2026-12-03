@@ -6,12 +6,18 @@ import { createRequestController } from './request-controller.mjs';
 export function RequestControls({ onOpen }) {
   const [state, setState] = useState({ phase: 'disabled' });
   const [text, setText] = useState('');
+  const [network, setNetwork] = useState('关闭');
+  const [key, setKey] = useState('');
+  const [model, setModel] = useState('gpt-6-astra');
   const [messages, setMessages] = useState([]);
   const controller = useRef(null);
   const shown = useRef(null);
   useLayoutEffect(() => {
     const current = createRequestController(invoke, next => {
       setState(next);
+      if (next.event?.name === 'network-enabled') setNetwork('已启用');
+      if (next.event?.name === 'network-disabled') setNetwork('关闭');
+      if (next.phase === 'error') setNetwork('未确认，请停止通信');
       if (next.event?.type === 'message') setMessages(previous => [...previous.filter(item => item.revision !== next.event.revision), next.event].slice(-32));
     }); controller.current = current;
     return () => { current.dispose(); controller.current = null; };
@@ -26,9 +32,17 @@ export function RequestControls({ onOpen }) {
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
   const content = event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
-  return <section className="probe-request" aria-label="隔离文本验证" data-request-phase={state.phase} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
-    <p>隔离文本验证：不联网、不启用麦克风、不读取旧历史。</p>
+  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
+    <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
+    <p>本会话联网：{network}</p>
+    <details><summary>会话联网设置（默认关闭）</summary>
+      <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>
+      <label>云桥密钥<input data-request-key type="password" autoComplete="off" maxLength={4096} value={key} onChange={event => setKey(event.target.value)} /></label>
+      <label>聊天模型<input data-request-model maxLength={100} value={model} onChange={event => setModel(event.target.value)} /></label>
+      <Button size="sm" data-request-enable disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !key} onClick={() => { const value = key; setKey(''); void controller.current?.configure({ enabled: true, key: value, model }); }}>启用本会话联网</Button>
+      <Button size="sm" data-request-disable disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { setKey(''); void controller.current?.configure({ enabled: false, key: '', model }); }}>关闭本会话联网</Button>
+    </details>
     <form onSubmit={event => { event.preventDefault(); void controller.current?.text(text); }}>
       <label>测试文字<textarea data-request-text maxLength={8000} value={text} onChange={event => setText(event.target.value)} disabled={state.phase !== 'ready'} /></label>
       <Button size="sm" data-request-send type="submit" disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !text.trim()}>发送</Button>

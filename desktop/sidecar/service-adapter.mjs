@@ -1,15 +1,18 @@
-// Local-only service integration seam. Not yet exposed through renderer IPC.
+// Explicit isolated service integration; network remains opt-in per session.
 // Construction/import performs no disk/network/audio work. The native owner must
 // retain its isolation lease until close() resolves; cancellation is not drain.
 import { lstatSync, realpathSync, mkdtempSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { validChatOptions, boundedChatFetch } from './chat-options.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
 export function createServiceAdapter({ root, emit } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
   let phase = 'disabled', service, pending, closing, sessionDir;
+  let network = false;
+  const chatFetch = boundedChatFetch();
   let acceptingEvents = false, generation = 0, activeGeneration;
-  const status = () => Object.freeze({ phase, network: false, audio: false, codex: false });
+  const status = () => Object.freeze({ phase, network, audio: false, codex: false });
   const sink = event => {
     if (!acceptingEvents || (activeGeneration !== undefined && activeGeneration !== generation)) return;
     // A broken presentation sink must not skip database cleanup or abort drain.
@@ -29,7 +32,7 @@ export function createServiceAdapter({ root, emit } = {}) {
         codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
         getTargets: () => [], getLatest: () => null, getThread: () => null, getProjectThread: () => null,
         submit: async () => { throw new Error('Codex disabled'); },
-        fetchRequest: async () => { throw new Error('network disabled'); },
+        fetchRequest: (...args) => { if (!network) throw new Error('network disabled'); return chatFetch(...args); },
         asr: Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
       });
       acceptingEvents = true;
@@ -42,6 +45,15 @@ export function createServiceAdapter({ root, emit } = {}) {
       service?.memory.close(); service = undefined; phase = 'failed';
       throw new Error('isolated service start failed');
     }
+  }
+  async function configureChat(options) {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    if (!validChatOptions(options)) throw new Error('invalid chat configuration');
+    network = options.enabled;
+    await service.configure({ ...service.config, chatModel: options.model }, options.enabled ? { yunqiao: options.key } : {});
+    sink({ type: 'state', name: network ? 'network-enabled' : 'network-disabled' });
+    return status();
   }
   function text(value) {
     ready();
@@ -69,15 +81,15 @@ export function createServiceAdapter({ root, emit } = {}) {
   function close() {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
-    phase = 'draining'; acceptingEvents = false;
+    phase = 'draining'; acceptingEvents = false; network = false;
     service?.cancel();
     closing = (async () => {
       try { await pending; } catch { /* original caller receives operation failure */ }
-      try { service?.memory.close(); }
+      try { if (service) service.keys = {}; service?.memory.close(); }
       finally { service = undefined; phase = 'closed'; }
       return status();
     })();
     return closing;
   }
-  return Object.freeze({ status, start, text, cancel, history, close });
+  return Object.freeze({ status, start, configureChat, text, cancel, history, close });
 }

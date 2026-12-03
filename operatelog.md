@@ -1788,3 +1788,13 @@
 - 验证结果：相关33/33、Rust45/45、Tauri debug构建、实际两轮取消再提交WebView PASS；完整npm test 1022/1022、git diff --check通过。未改原生最终代码，未安装或重复Mac构建，未动旧配置权限数据。
 - 遗留问题：start后间歇TIMEOUT未根治；真实网络/语音drain、会话保留恢复、旧配置兼容/真实聊天/唤醒听写/数据迁移/项目Codex提醒浏览器/矩阵/正式macOS与Windows仍待验收，T1已启动、未验收，完整目标未完成。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-003] preserve completion across bounded cancellation races`。
+
+## SC-20261203-004 显式会话联网设置
+
+- 北京时间：2026-12-03 11:19:14 +08:00。
+- 修改或新增：页面会话联网启用/关闭与密码输入、Rust严格Configure类型及Node单槽配置，复用旧AssistantService聊天；默认关闭、不读旧密钥/不落盘/不回显，固定网关与有界262144字节响应。更新测试、计划、README及证据。上一批89c5865dfd3c5c8eed972f8ad19b19dfe5c2a4f6已普通推送并精确核对远端。
+- 遇到的难题：首个WebView业务检查ping后FAIL，新关闭按钮遗漏选择器；旧间歇start后超时仍未定位。
+- 处理方式：补关闭按钮选择器及唯一性/关闭先于提交守卫；保留4/20/30秒期限，真实WebView先启用合成密钥、清空输入、确认关闭，再做文字/取消，不发真实请求；不猜测修复历史超时。
+- 验证结果：相关47/47、Rust46/46、完整npm test1028/1028、Tauri debug构建、两轮实际WebView配置/离线请求/取消PASS、Mac非安装构建RUST_HOST_READY/APP_BUILT、git diff --check通过。受控fetch覆盖固定URL/model/授权、默认无网络、密钥不落盘/不回显、取消AbortSignal与实际响应体drain、超限坏UTF8/JSON。
+- 遗留问题：真实服务商连通/模型/额度及真人在线聊天未验收，需显式有效凭据启用后验证；未调用真实付费请求。会话保留恢复/旧数据设置兼容/生产单消费者/语音听写/迁移回滚/项目Codex提醒浏览器/矩阵/正式macOS与Windows未完成，间歇WebView超时仍未根治；T1已启动、未验收，完整目标未缩减。未安装，旧配置权限数据未动。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-004] add explicit session-only gateway chat opt-in`。

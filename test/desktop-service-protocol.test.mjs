@@ -119,3 +119,13 @@ test('real process late cancel preserves completion and permits next request wit
   assert.equal((await send('text', { text: 'synthetic after cancel' })).activeRequest, 2);
   h.child.stdin.end(); assert.equal((await h.exited)[0], 0);
 });
+
+test('bundled configuration accepts explicit opt-in without network, secret echo or legacy bypass', async t => {
+  const h=await harness(t),send=await openSession(h);
+  assert.equal((await send('configure',{enabled:true,key:'synthetic-key-only',model:'synthetic'})).activeRequest,1);
+  let enabled=false;
+  for(let i=0;i<32;i++){const reply=await send('poll');if(!reply.event)break;if(reply.event.name==='network-enabled')enabled=true;await send('ack',{request:reply.event.request,revision:reply.event.revision});}
+  assert.equal(enabled,true);assert.equal(h.output().includes('synthetic-key-only'),false);
+  await send('configure',{enabled:false,key:'',model:'synthetic'});
+  h.child.stdin.end();assert.equal((await h.exited)[0],0);
+});

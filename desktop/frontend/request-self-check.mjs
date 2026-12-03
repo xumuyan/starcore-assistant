@@ -12,6 +12,19 @@ export async function runRequestSelfCheck(document) {
   if (!open || open.disabled) throw new Error('request control unavailable');
   open.click();
   await wait(() => document.querySelector('[data-request-phase]')?.dataset.requestPhase === 'ready');
+  // Synthetic credential only: enable never sends a request by itself. Disable
+  // and drain configuration before any text, so this check cannot call gateway.
+  const key = document.querySelector('[data-request-key]');
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(key, 'synthetic-webview-key');
+  key.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(() => !document.querySelector('[data-request-enable]').disabled);
+  document.querySelector('[data-request-enable]').click();
+  await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '已启用'
+    && !document.querySelector('[data-request-disable]').disabled);
+  if (key.value !== '') throw new Error('credential input retained');
+  document.querySelector('[data-request-disable]').click();
+  await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '关闭'
+    && !document.querySelector('[data-request-disable]').disabled);
   const input = document.querySelector('[data-request-text]');
   const value = 'synthetic WebView request';
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);

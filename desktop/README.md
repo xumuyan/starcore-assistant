@@ -396,3 +396,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 隔离文本页面（SC-20261203-002）
 
 设置页启用通信后可显式打开隔离会话、提交测试文字并显示实际服务消息；React DOM提交后才ACK。默认关闭、禁网络/音频/旧数据，未安装，T1未整体验收。两轮实际WebView业务检查通过不等于物理交互/真实在线聊天。见 [页面证据](../docs/verification/2026-12-03-tauri-request-ui.md)。
+
+### 会话联网（SC-20261203-004）
+
+隔离设置页可以显式输入云桥密钥/模型并启用当前会话联网，默认关闭、固定原网关、密钥不保存，不读取旧产品配置。启用后发送文字可能收费；停止后失效。旧生产产品、语音/Codex/提醒未切换。真实服务商未验收；合成网络/实际WebView配置证据见 [联网设置](../docs/verification/2026-12-03-tauri-chat-opt-in.md)。

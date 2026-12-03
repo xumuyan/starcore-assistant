@@ -1,4 +1,4 @@
-//! Typed isolated request frames. No paths, configuration or credentials.
+//! Typed isolated requests. Configuration credentials never appear in replies.
 use serde::{Deserialize, Serialize};
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
 pub fn identity(value: &str) -> bool {
@@ -10,6 +10,7 @@ pub fn identity(value: &str) -> bool {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
     Text { text: String }, Poll {},
+    Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
 }
 impl Request {
@@ -17,6 +18,10 @@ impl Request {
         let positive = |n: u64| n > 0 && n <= MAX_SAFE;
         match self {
             Self::Text { text } => !text.trim().is_empty() && text.encode_utf16().count() <= 8000 && text.len() <= 24_000,
+            Self::Configure { enabled, key, model } => {
+                let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
+                key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
+            }
             Self::Poll {} => true,
             Self::Ack { request, revision } => positive(*request) && positive(*revision),
             Self::Cancel { request } => positive(*request),
@@ -74,6 +79,9 @@ mod tests {
         assert!(!Request::Text { text: " ".into() }.valid());
         assert!(!Request::Text { text: "😀".repeat(4001) }.valid());
         assert!(!Request::Cancel { request: MAX_SAFE + 1 }.valid());
+        for (enabled, key, model, valid) in [(true,"synthetic","model",true),(false,"","model",true),(false,"synthetic","model",false),(true,"bad\nkey","model",false),(true,"synthetic","bad model",false)] {
+            assert_eq!(Request::Configure { enabled, key: key.into(), model: model.into() }.valid(), valid);
+        }
         assert!(identity("00000000-0000-4000-8000-000000000000"));
         assert!(!identity("00000000-0000-4000-8000-00000000000G"));
         let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"error","code":"service-error"}}"#).unwrap();

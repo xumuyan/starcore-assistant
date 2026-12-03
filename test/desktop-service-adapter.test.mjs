@@ -104,3 +104,29 @@ test('close waits for actual asynchronous completion, not just cancel acknowledg
   release(); await pending; await closing;
   assert.equal(adapter.status().phase, 'closed');
 });
+
+test('session network opt-in uses existing service, fixed gateway and no credential persistence', async t => {
+  const calls=[];let release;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({output_text:'synthetic online reply'}));});
+  const {root,adapter,events}=fixture(t);await adapter.start();await adapter.text('synthetic offline');assert.equal(calls.length,0);
+  await adapter.configureChat({enabled:true,key:'synthetic-key-only',model:'synthetic-model'});
+  assert.equal(calls.length,0);assert.equal(adapter.status().network,true);
+  assert.ok(events.some(e=>e.name==='network-enabled'));
+  await adapter.text('synthetic online');assert.equal(calls.length,1);
+  assert.equal(calls[0].url,'https://api.yunqiao.me/v1/responses');assert.equal(calls[0].options.headers.Authorization,'Bearer synthetic-key-only');assert.equal(calls[0].options.redirect,'error');
+  assert.equal(JSON.parse(calls[0].options.body).model,'synthetic-model');assert.ok(events.some(e=>e.content==='synthetic online reply'));
+  assert.equal(JSON.stringify(events).includes('synthetic-key-only'),false);
+  await adapter.configureChat({enabled:false,key:'',model:'synthetic-model'});await adapter.text('synthetic offline again');assert.equal(calls.length,1);
+  t.mock.method(AssistantService.prototype,'text',()=>new Promise(resolve=>{release=resolve;}));const pending=adapter.text('controlled');await Promise.resolve();
+  await assert.rejects(adapter.configureChat({enabled:true,key:'synthetic',model:'synthetic'}),/draining/);release();await pending;await adapter.close();
+  function scan(path){for(const file of readdirSync(path,{withFileTypes:true})){const full=join(path,file.name);if(file.isDirectory())scan(full);else assert.equal(readFileSync(full).includes(Buffer.from('synthetic-key-only')),false);}}scan(root);
+});
+
+test('network cancellation aborts actual fetch signal and close waits response body drain', async t => {
+  let signal,release;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{signal=options.signal;return {ok:true,body:new ReadableStream({start(controller){release=()=>controller.close();}})};});
+  const {adapter,events}=fixture(t);await adapter.start();await adapter.configureChat({enabled:true,key:'synthetic',model:'synthetic'});
+  const pending=adapter.text('synthetic pending network');await new Promise(resolve=>setImmediate(resolve));
+  const closing=adapter.close();assert.equal(signal.aborted,true);let done=false;closing.then(()=>{done=true;});await new Promise(resolve=>setImmediate(resolve));assert.equal(done,false);
+  release();await pending;await closing;assert.equal(done,true);assert.equal(events.some(e=>e.type==='message'&&e.role==='assistant'),false);
+});

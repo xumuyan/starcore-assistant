@@ -47,6 +47,11 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'text', text });
   }
+  function configure(options) {
+    if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    cancelled = false;
+    return command({ type: 'configure', ...options });
+  }
   function commit(event) {
     // Exact object from this controller, not a copied/stale frame or display flag.
     if (!alive || !waiting || waiting !== event || busy || cancelled) return Promise.resolve(false);
@@ -61,5 +66,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; unschedule(timer); }
-  return { open, text, commit, cancel, dispose };
+  return { open, text, configure, commit, cancel, dispose };
 }
