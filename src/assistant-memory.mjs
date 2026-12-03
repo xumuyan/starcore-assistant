@@ -48,7 +48,11 @@ export class ConversationMemory {
   page(before = Number.MAX_SAFE_INTEGER, limit = 50, query = '') {
     const found = [], needle = query.slice(0, 200).toLocaleLowerCase();
     while (found.length < limit) {
-      const rows = this.db.prepare('SELECT id,data FROM sealed_messages WHERE id<? ORDER BY id DESC LIMIT 200').all(before);
+      // No search means every row is a result: do not materialize 200 encrypted
+      // records for a four-row UI page or a sixteen-row model context. Search
+      // keeps its existing bounded scan because matches may be sparse.
+      const batch = needle ? 200 : Math.min(200, Math.ceil(limit - found.length));
+      const rows = this.db.prepare('SELECT id,data FROM sealed_messages WHERE id<? ORDER BY id DESC LIMIT ?').all(before, batch);
       if (!rows.length) break;
       for (const row of rows) {
         before = row.id;

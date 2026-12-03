@@ -2102,3 +2102,15 @@
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-031] verify full Unicode history through native IPC`；提交后普通push及只读远端核对，受阻如实报告。
 - 文档检查补记：首次相关+文档97/98，日志合并标题不满足既有“遇到的难题：/处理方式：”检查，拆回固定字段，保留失败、不降低断言。
 - 最终验证补记：最终相关及文档98/98、1345.920709ms；完整回归1164/1164、72826.215625ms，0失败取消跳过（/tmp/moss-r29-docs2.log、full.log）。最大行累计authenticate4267/over-limit12298/corrupt-over-limit12528/complete12757ms，worker online119/receipt7971/exit8001ms；本次日志没有CPU/ELU样本，不猜测数值，不撤销历史10秒监督失败。首次文档97/98的日志字段失败已纠正并保留记录。
+
+## SC-20261203-032 按需读取历史密文
+
+- 北京时间：2026-12-03 20:21:44 +08:00。
+- 修改或新增：共享ConversationMemory.page非搜索绑定LIMIT按剩余条数且至多200，避免4/16条请求预读200密文；搜索仍200批次。新增真实SQLite材料化行数/字节观察、游标/排序/默认大页小数空页/稀疏搜索/上下文预算/DB字节不变测试，计划README证据文档守卫同步。
+- 遇到的难题：页面只要4条但底层先all200条，扩大会话可造成多余分配；此路径不同于恢复worker认证，不能宣称解决旧超时。新测试上下文误算5条，首次24/25失败。
+- 处理方式：只调整非搜索读取批次，不改变搜索或原记录；实际SQLite测试观测返回而非mock。上下文预算实际为4短+3长=7条，改正测试为7而不改12000预算，保留首次失败日志。起点c0bbc41a36b6d6283fb85066baad87bf2f5f123e跟踪干净原.local/，远端只读精确一致，031/030已上线、不重复push；读上轮独立full2的1164/1164、67525.61275ms并保留其首次默认Rust52失败历史，本轮仅进程设置既有Node24.15/Rust1.100。
+- 验证结果：/tmp/moss-r30-related.log24/25→related2.log25/25、571.711375ms；rust.log58/58、5.16s；build.log56.70s；唯一变化构建webview.log两轮恢复4行Unicode历史/ACK排空stop和T1_RECOVERY_SOURCE_UNCHANGED/PASS；mac.log非安装RUST_HOST_READY/APP_BUILT。完整回归另记。
+- 遗留问题：减少读入行数不代表端到端性能/RSS/功耗验收，单行仍可大、搜索仍可全库扫描/同步解密，旧10秒认证与15秒外层失败/WebView停滞保留；继续异常I/O取消退出残留后台、旧配置加密历史迁移回滚生产单消费者可信运行时、真实聊天连续语音ASR播报恢复监听/右Ctrl实际听写安全写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠、付款真实触发手机实收焦点、macOS正式签名公证授权安装回滚/Windows真机。T1未整体验收、完整新版未交付、未安装；不动真实数据配置权限/.local/，不恢复移除面板。
+- 证据：docs/verification/2026-12-03-tauri-history-read-bounds.md。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-032] read only requested history ciphertext rows`；提交后普通push及只读远端核对，受阻如实报告。
+- 最终验证补记：相关含文档118/118、1007.602166ms；完整回归未通过：/tmp/moss-r30-full.log共1168项，1167通过/0失败/1取消，80762.699458ms。最大行测试15020.905166ms触发原15秒外层期限；setup0/populate33/authenticate5016ms，worker online137/sample8005/loop8005ms（active7880/idle0ms）、CPU8012ms（user667/system36ms），没有receipt/exit/over-limit/complete标记。不是明确的10秒监督异常回执，不能混淆两种失败；ELU active不是CPU，也不能据此断言I/O或调度根因。没有放宽预算/并发或重跑不变完整回归求PASS。成功ps快照未见本任务探针/编译器；PID974只读确认是已有项目服务而非测试，不终止。其他Node为Codex/ChatGPT。不把无测试进程当作缺失worker exit日志的替代证据。本批提交为未验收检查点，不宣称交付。

@@ -486,3 +486,6 @@ SQLite CASE只返回合规尺寸blob，所有行仍逐条认证、受原预算/�
 第28轮 SC-20261203-030 macOS普通与自检窗口共同通过公开invoke_system采用原生postMessage，保持Tauri密钥/ACL/ACK及原期限、无重试。变化构建唯一普通WebView两轮恢复源不变PASS，T0和退出场景PASS；不代表历史根因或长期稳定解决。完整新版未交付。见 [原生消息路径证据](../docs/verification/2026-12-03-tauri-native-message.md)。
 
 SC-20261203-031 扩充隔离原生恢复自检：4行Unicode/截断/转义历史逐项DOM核对，变化构建两轮ACK排空与源文件不变PASS，非物理操作或全产品验收。源码纠正：Tauri2.12.5 macOS消息JSON回执本来就直接eval，不存在此前描述的大回执fetch-channel切换。见[证据](../docs/verification/2026-12-03-tauri-history-payload.md)。
+
+SC-20261203-032：共享ConversationMemory非搜索分页按所需条数读取密文，4条历史/16条上下文不再预读200条；搜索保留原扫描行为。变化WebView两轮恢复历史ACK排空/源不变PASS，不代表完整迁移语音性能验收。见[按需读取](../docs/verification/2026-12-03-tauri-history-read-bounds.md)。
+完整回归补记：SC-20261203-032为未验收检查点，1167通过/1取消（最大行原15秒外层期限），不以分项WebView通过代替完整回归通过。

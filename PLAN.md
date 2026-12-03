@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-031）：原生固定WAL/热journal崩溃夹具均覆盖4行历史/1000与1001码点/Unicode转义边界；真实变化WebView两轮完整文本、截断提示、ACK排空和源文件不变PASS，Rust58/58及Tauri/mac非安装构建通过。只完成本地回执分项，不撤销历史超时；仍待长期后台/异常I/O/残留治理及全产品迁移语音业务分发验收，T1未整体验收、完整新版未交付、未安装。修正上一轮对macOS fetch-channel的说明（该平台原本直接eval）；远端补推网络过慢受阻。见[四行历史回执证据](docs/verification/2026-12-03-tauri-history-payload.md)。
+当前下一步（SC-20261203-032）：**未验收检查点：完整回归1167通过/1取消，最大行测试15020.905166ms触发15秒外层期限；不重跑不变代码求PASS，不放宽预算。** 共享加密历史非搜索分页按实际请求量读取密文，4/16条不再预读200条；保留搜索/排序/游标/上下文预算及全部记录。真实SQLite相关25/25、Rust58/58、变化构建两轮恢复4行历史ACK排空/源不变与Tauri/mac非安装构建通过。只是读取量改进，未证明端到端性能/历史10秒认证超时修复。031/030已确认线上c0bbc41；继续异常I/O残留/后台功耗与迁移语音业务正式分发完整范围，T1未整体验收、完整新版未交付、未安装。见[按需读取证据](docs/verification/2026-12-03-tauri-history-read-bounds.md)。
+
+历史四行回执检查点（SC-20261203-031）：原生固定WAL/热journal崩溃夹具均覆盖4行历史/1000与1001码点/Unicode转义边界；真实变化WebView两轮完整文本、截断提示、ACK排空和源文件不变PASS，Rust58/58及Tauri/mac非安装构建通过。只完成本地回执分项，不撤销历史超时；仍待长期后台/异常I/O/残留治理及全产品迁移语音业务分发验收，T1未整体验收、完整新版未交付、未安装。修正上一轮对macOS fetch-channel的说明（该平台原本直接eval）；远端补推网络过慢受阻。见[四行历史回执证据](docs/verification/2026-12-03-tauri-history-payload.md)。
 
 历史原生消息路径检查点（SC-20261203-030）：macOS普通窗口与自检经公开invoke_system使用带原Tauri调用密钥的原生postMessage，禁止重试，不改ACL/ACK/预算；大回执不退回fetch-channel。专项26/26、Rust58/58、Tauri构建及mac非安装构建通过；变化构建唯一普通WebView两轮WAL/热journal恢复历史ACK排空/停止和七源文件不变PASS，T0序列及独立退出场景PASS。不是历史根因/长期稳定验收，不撤销029超时、027 resend及10秒/15秒失败。继续最大行负载与异常I/O残留治理/后台功耗、旧配置加密历史迁移回滚生产单消费者，再推进完整语音听写业务付款体验/macOS正式分发/Windows范围。T1未整体验收、完整新版未交付、未安装。见[原生消息路径证据](docs/verification/2026-12-03-tauri-native-message.md)。
 
