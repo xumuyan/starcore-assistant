@@ -34,11 +34,11 @@ test('recovery fails closed on failed completion or identity replacement and doe
 });
 test('fixed crash fixture is native-owned, bounded, not installed and verified only after shutdown',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- const source=read('desktop/src-tauri/src/recovery_check.rs');for(const text of ['SIGKILL','wal_autocheckpoint=0','BEGIN IMMEDIATE','jarvis/v1/message/1','Duration::from_secs(3)','Lease::acquire(base)','files==self.files'])assert.ok(source.includes(text));
+ const source=read('desktop/src-tauri/src/recovery_check.rs');for(const text of ['SIGKILL','wal_autocheckpoint=0','BEGIN IMMEDIATE','jarvis/v1/message/','Duration::from_secs(3)','Lease::acquire(base)','files==self.files'])assert.ok(source.includes(text));
  assert.doesNotMatch(source,/Command::new|println!|env\(/);
  const native=read('desktop/src-tauri/src/sidecar_check.rs');assert.ok(native.includes('!exit_mode && !cfg!(test)'));assert.ok(native.includes('passed && cleaned && source_unchanged'));
  assert.ok(native.indexOf('Bridge>().shutdown()')<native.indexOf('fixture.unchanged(base)'));
- const self=read('desktop/frontend/request-self-check.mjs');assert.ok(self.indexOf("await requestCheckStage('resend'")<self.indexOf("await checkRecoveryCommit"));assert.ok(self.includes("children.length !== 1"));
+ const self=read('desktop/frontend/request-self-check.mjs');assert.ok(self.indexOf("await requestCheckStage('resend'")<self.indexOf("await checkRecoveryCommit"));assert.ok(self.includes("assertRecoveryHistory(document.querySelector('[data-history-rows]'), expected)"));
 });
 
 test('both fixed recovery modes require history validation after publication, without replacing text checks',()=>{

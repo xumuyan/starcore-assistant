@@ -1,3 +1,4 @@
+import { assertRecoveryHistory } from './recovery-history-check.mjs';
 import { checkRecoveryCommit } from './recovery-check.mjs';
 import { checkConfiguration } from './configuration-check.mjs';
 import { requestCheckStage } from './request-check-diagnostic.mjs';
@@ -87,7 +88,8 @@ export async function runRequestSelfCheck(document) {
   await requestCheckStage('restore', async () => {
     await checkRecoveryCommit(document, wait, candidate);
     await readHistory(expected);
-    if (document.querySelector('[data-history-rows]').children.length !== 1 || document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
+    assertRecoveryHistory(document.querySelector('[data-history-rows]'), expected);
+    if (document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
   });
   }
 }

@@ -14,10 +14,15 @@ const db=new DatabaseSync(dir+'conversations.sqlite');
 db.exec('CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT);CREATE TABLE sealed_messages (id INTEGER PRIMARY KEY, data BLOB NOT NULL);');
 db.prepare('INSERT INTO metadata VALUES (?,?)').run('legacy-imported','synthetic');
 db.exec('PRAGMA journal_mode=WAL;PRAGMA wal_autocheckpoint=0');
-const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(Buffer.from('jarvis/v1/message/1'));
-const encrypted=Buffer.concat([Buffer.from('JRV1'),iv,cipher.update(JSON.stringify({role:'user',content:'synthetic committed WAL history'})),cipher.final(),cipher.getAuthTag()]);
-db.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)').run(1,encrypted);
-db.exec('PRAGMA cache_size=1;BEGIN IMMEDIATE');const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');for(let i=2;i<32;i++)insert.run(i,Buffer.alloc(16384));
+// Four committed records cover a full history page and JSON/eval/DOM escaping.
+const contents=['synthetic committed WAL history', '界'.repeat(1000), '🌌'.repeat(1001), ('</script>"'+String.fromCharCode(92,10,0x2028,0x2029)+'<&').repeat(100)];
+const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');
+for(let index=0;index<contents.length;index++){
+ const id=index+1,iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(Buffer.from('jarvis/v1/message/'+id));
+ const encrypted=Buffer.concat([Buffer.from('JRV1'),iv,cipher.update(JSON.stringify({role:index%2?'assistant':'user',content:contents[index]})),cipher.final(),cipher.getAuthTag()]);
+ insert.run(id,encrypted);
+}
+db.exec('PRAGMA cache_size=1;BEGIN IMMEDIATE');for(let i=5;i<35;i++)insert.run(i,Buffer.alloc(16384));
 key.fill(0);process.kill(process.pid,'SIGKILL');
 "#;
     pub struct Fixture { files: Vec<(String,Vec<u8>)> }

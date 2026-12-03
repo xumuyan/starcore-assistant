@@ -2088,3 +2088,17 @@
 - 证据：docs/verification/2026-12-03-tauri-native-message.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-030] use authenticated native message IPC on macOS`；普通push后精确核对，受阻如实报告。
 - 最终验证补记：/tmp/moss-r28-final-related.log117/117、929.4655ms；full.log1161/1161、88266.819375ms，0失败取消跳过。最大行complete13665ms、worker online395/receipt7899/exit7938ms，在8秒样本前退出，没有本次CPU数据；仍近15秒，不撤销旧10秒失败。构建验收后产品源码无再改，仅补文档/许可/测试，不重复成功操作。
+
+## SC-20261203-031 四行Unicode恢复历史回执
+
+- 北京时间：2026-12-03 20:07:54 +08:00。
+- 修改或新增：固定原生WAL/热journal SIGKILL夹具各4行合法密文（中文1000/补充字符1001/转义与U+2028/U+2029），保留未提交垃圾/七源文件/原3秒总预算；真实DOM逐项角色/次序/预览/截断提示/无元素子节点校验，原ACK与排空网络关闭不变；增加模拟拒绝边界和实际提取脚本崩溃恢复/完整原文/源不变测试。计划/README/证据/文档守卫同步。
+- 遇到的难题：原本只检查首行子串不足以验收较大回执。
+- 处理方式：扩大合成数据而非放宽期限或重跑旧成功构建；固定预期独立于恢复载荷。重新核对Tauri protocol.rs发现macOS/iOS原本排除JSON channel并直接eval，纠正030文档“大回执可能回到fetch-channel”平台解释，不声称根因已确证。
+- 起点与副作用检查：9664293e29eeb359deb759241f7c8af6df2d42df跟踪干净仅原.local/；核对上轮独立full1161/1161、79736.082708ms。只读远端仍790fb2f551aa48a1c285351174e43faacc874559，确认后补推失败Operation too slow/25秒，旧本地提交保留，尚未线上更新；没有重复成功推送/安装。
+- 验证结果：/tmp/moss-r29-related.log6/6、452.141958ms；rust.log58/58、4.95s；build.log49.34s；唯一变化构建webview.log两轮start/service/ping/stop及T1_RECOVERY_SOURCE_UNCHANGED/PASS，完整4行核对/ACK排空通过；mac.log非安装RUST_HOST_READY/APP_BUILT通过。后续完整回归另记。
+- 遗留问题：分项通过不等于长期稳定或全产品验收。保留所有历史停滞/10秒监督与15秒外层超时。继续后台功耗/异常I/O取消残留、配置加密历史迁移回滚生产单消费者可信运行时、真实聊天语音听写权限跨应用互斥、历史设置项目Codex微信默认Beam受限浏览器语音、付款手机实收焦点、参考动效多DPI/Spaces睡眠、macOS正式分发授权安装回滚/Windows真机；T1未整体验收、完整新版未交付、未安装。真实数据配置权限/.local/不动，不恢复移除面板。
+- 证据：docs/verification/2026-12-03-tauri-history-payload.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-031] verify full Unicode history through native IPC`；提交后普通push及只读远端核对，受阻如实报告。
+- 文档检查补记：首次相关+文档97/98，日志合并标题不满足既有“遇到的难题：/处理方式：”检查，拆回固定字段，保留失败、不降低断言。
+- 最终验证补记：最终相关及文档98/98、1345.920709ms；完整回归1164/1164、72826.215625ms，0失败取消跳过（/tmp/moss-r29-docs2.log、full.log）。最大行累计authenticate4267/over-limit12298/corrupt-over-limit12528/complete12757ms，worker online119/receipt7971/exit8001ms；本次日志没有CPU/ELU样本，不猜测数值，不撤销历史10秒监督失败。首次文档97/98的日志字段失败已纠正并保留记录。

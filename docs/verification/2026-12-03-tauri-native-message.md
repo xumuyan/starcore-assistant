@@ -38,3 +38,7 @@ T1未整体验收、完整新版未交付、未安装。继续最大行负载等
 ## 最终回归
 
 /tmp/moss-r28-final-related.log117/117、929.4655ms；/tmp/moss-r28-full.log完整1161/1161、88266.819375ms，0失败/取消/跳过。最大行累计authenticate4893/over-limit12852/corrupt-over-limit13160/complete13665ms，worker online395/receipt7899/exit7938ms，在8秒采样前退出，无本次CPU样本，不猜测数值。仍接近原15秒外层期限，不代表历史10秒监督失败解决。产品源码在实际构建检查后没有再改；后续仅文档/许可/文档测试更新，未重复成功构建或WebView。
+
+### SC-20261203-031 后续源码纠正
+
+上文关于大JSON可能回到fetch-channel不是macOS的实际行为：Tauri2.12.5 protocol.rs明确在macOS/iOS排除JSON channel，并对raw也直接eval。因此不能将customProtocolIpcBlocked解释为本轮macOS上的大回执修复或历史根因。见[四行实测与说明](2026-12-03-tauri-history-payload.md)。原始验收结果保留。
