@@ -2371,3 +2371,17 @@
 - 补充核验失误：归档244份hash核对通过后，临时诊断脚本对sources.json硬编码了无来源的预期hash，触发AssertionError（实际9f75cb585e0a3bd4524625b219aac98bb91839061d229a951dbc9a309f13bde5）。该预期值错误，不能据此声称清单发生变化或未变化；改为仅记录当前hash及244归档与清单匹配，不伪造历史清单hash比较证据。见/tmp/moss-r49-preserved2.log。工具实现未使用该错误hash。
 
 - 最终验证：完整/tmp/moss-r49-full.log1261/1261通过、0失败/取消/跳过、94419.980292ms；专项含文档/tmp/moss-r49-docs.log121/121通过、1573.745958ms。实际全量缓存对应性仍未通过，自动测试通过仅验证拒绝差异等工具行为，不代表发行或历史故障修复。
+
+## SC-20261204-018 隔离完整源码树还原
+
+- 北京时间：2026-12-04 05:37:00 +08:00。
+- 修改或新增：Python标准库显式新私有目录还原公共归档，限量/路径/类型/hash校验、O_EXCL写入与原严格比较器验收；6项Python测试通过Node接入npm test，计划/证据/说明同步。
+- 遇到的难题：static_vcruntime实际属于tauri-build依赖，不能删清单绕过；macOS共享缓存大小写碰撞。首次hdiutil APFSX参数无效/exit1，检查无镜像/任务挂载副作用。
+- 处理方式：系统支持名Case-sensitive APFS创建512MiB私有稀疏镜像，不浏览/不自动打开，验证Case/case独立inode；受限还原保留所有名字并原比较器全量校验。正常卸载只操作任务卷，镜像0600保留；共享缓存不动，不自动构建或安装。
+- 验证结果：专项4/4通过1891.208ms（内部原比较7项、新还原6项）；实际244包9854文件104835507字节全部匹配，README.md/Readme.md独立inode，文件0600/目录0700/无链接，输入清单hash与49轮audit一致，输出报告已留副本。完整回归另记。
+- 线上状态：起点154c80c09a92072ca953e7a61ac72ac4843ce04c本地远端已再次精确一致，015/016/017已上线；不重复成功push。
+- 遗留问题：还原不恢复执行位、不提供Cargo vendor配置/最终构建输入证明，built:false/complete:false/published:false；旧共享缓存差异仍在。11全文/Apple SDK完整许可MPL源码通知分发、信任签名公证release、迁移回滚生产单消费者长期功耗异常退出历史恢复/WAL/播放/ENOENT、真实语音听写B1–B8桌面付款手机/macOS正式安装回滚Windows未完成；T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-source-materialization.md；/tmp/moss-r50-{dependency,volume,volume2,related,materialize,detach}.log及artifact.json/comparison.json；卸载镜像/private/tmp/moss-source-volume-km4le61b/sources.sparseimage。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-018] materialize isolated native source trees`；验证后普通push核对远端。
+
+- 最终验证：/tmp/moss-r50-full.log完整1264/1264通过、0失败/取消/跳过、92973.418292ms，exit0；/tmp/moss-r50-docs.log专项含文档124/124通过、2198.58625ms。实际隔离还原通过不代表历史间歇故障修复、最终构建或完整交付；未重复原生构建GUI安装。
