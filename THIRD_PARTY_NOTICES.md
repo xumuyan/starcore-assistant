@@ -25,3 +25,5 @@ Dependencies remain subject to their own licenses. Exact npm versions and packag
 Scene and icon artwork was created through image generation during development. Model weights are not included in this repository. Users must obtain compatible model files separately and comply with the applicable model license and service terms.
 
 Links in the development article identify references and services discussed during development; they do not imply that every referenced project was incorporated into this source tree. This notice does not assign a license to the project's original code or artwork.
+
+The macOS native message serializer in `desktop/src-tauri/src/ipc-postmessage.js` adapts Tauri 2.12.5 `scripts/process-ipc-message-fn.js` and its documented IPC envelope. Copyright 2019–2024 Tauri Programme within The Commons Conservancy; used under MIT (upstream Apache-2.0 OR MIT), with complete MIT text in `licenses/tauri-ipc-MIT.txt`. The formal native distribution notice aggregation remains pending; no distributable bundle is released by this change.

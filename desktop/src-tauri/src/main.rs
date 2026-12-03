@@ -392,7 +392,13 @@ fn main() {
         eprintln!("T0 self-check requires default hidden window mode");
         std::process::exit(2);
     }
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Ordinary macOS windows and self-checks use the same authenticated native
+    // postMessage path. No fetch/custom-protocol response dependency while hidden.
+    // Non-macOS keeps Tauri's default transport until separately accepted.
+    #[cfg(target_os = "macos")]
+    let builder = builder.invoke_system(include_str!("ipc-postmessage.js"));
+    builder
         .manage(controls)
         .manage(sidecar::Bridge::default())
         .manage(sidecar_check::Check::with_exit(sidecar_check, exit_check).expect("sidecar self-check setup failed"))

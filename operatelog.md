@@ -2076,3 +2076,15 @@
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-029] bound self-check diagnostic IPC flight`；未验收检查点，普通push后精确核对，失败如实报告。
 - 最终验证补记：/tmp/moss-r27-docs.log96/96、403.445958ms；full.log1156/1156、68913.9185ms，0失败取消跳过。最大行complete11211ms、worker online204/receipt7692/exit7729ms，早于8秒样本不猜测CPU。未改worker，不认定原预算失败修复。git diff --check通过；无原生源码改动不重复Swift/macOS非安装构建。当前WebView失败仍保留，本批仍为未验收检查点。
 - 提交前环境检查补记：最终文档90/90、845.2605ms。随后包含ps的复合命令20秒超时，另一复合命令15秒超时，单独ps30秒超时；没有成功的最终进程快照，不推断有无残留、不杀未知进程。之后独立git log和diff --check成功，HEAD仍a21e700，尚未提交或推送，没有重复有副作用操作。此前WebView后ps曾成功且未见本任务探针。
+
+## SC-20261203-030 macOS原生消息IPC路径
+
+- 北京时间：2026-12-03 19:42:55 +08:00。
+- 修改或新增：macOS Builder公开invoke_system接固定原生postMessage脚本，普通与自检四窗口同路；非mac保持原通路。闭包Tauri替换密钥/原cmd回调payload/options保留，customProtocolIpcBlocked保持大回执不切fetch-channel；不重试、不改ACL/身份/业务ACK/取消/期限/默认并发。序列化保留Map/bytes/buffer/channel钩子。增加真实脚本VM及接线边界测试，保留来源版权/MIT全文，PLAN/README/证据/文档守卫同步。
+- 遇到的难题：native returned不等于默认custom protocol fetch headers/body交付完成；旧失败无根因确证。公开Tauri通路避免此依赖但仍依赖WebView调度，不保证所有平台/版本/长期可靠性。
+- 处理方式：先核对跟踪干净原.local/、本地和只读远端790fb2f551aa48a1c285351174e43faacc874559一致，读上轮1156独立通过及TIMEOUT原日志；读锁定Tauri脚本/原生校验和回执实现，不修改依赖源码或用自检专属旁路。只进程级既有Node24.15/Rust1.100.0。查询LICENSE_MIT不存在后检查目录，从实际LICENSE-MIT保留全文，不猜测内容。
+- 验证结果：/tmp/moss-r28-related.log26/26、304.794042ms；rust.log58/58、5.37s；build.log54.82s。当前变化构建唯一普通webview.log两轮start/service/ping/stop、WAL与journal恢复历史ACK排空及T1_RECOVERY_SOURCE_UNCHANGED/PASS；native.logT0九状态/PASS（合成非真实音频）；exit.log独立空闲服务退出ARMED/PASS；mac.log非安装RUST_HOST_READY/APP_BUILT。git diff --check通过，成功ps检查未见本任务探针/编译/Git残留。完整回归另记。
+- 遗留问题：当前本地端到端分项通过，不是历史根因/长期后台功耗与稳定/旧macOS或Windows验收。保留029 TIMEOUT、027 resend/ACK1010、authority/无ACK/disable/恢复/13失败及10秒监督/15秒外层失败；不改worker不声称性能修复。继续异常I/O取消崩溃残留、旧配置加密历史迁移回滚生产单消费者可信运行时，真实服务商聊天/唤醒连续ASR播报恢复监听、右Ctrl实录插入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam完成弹框默认关闭受限浏览器语音、付款真实触发手机实收焦点、参考动效托盘穿透多DPI/Spaces睡眠性能、完整native许可汇总/macOS正式签名公证授权安装回滚/Windows真机。T1未整体验收、完整新版未交付、未安装；原数据配置权限/.local/不动、不恢复移除面板。
+- 证据：docs/verification/2026-12-03-tauri-native-message.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-030] use authenticated native message IPC on macOS`；普通push后精确核对，受阻如实报告。
+- 最终验证补记：/tmp/moss-r28-final-related.log117/117、929.4655ms；full.log1161/1161、88266.819375ms，0失败取消跳过。最大行complete13665ms、worker online395/receipt7899/exit7938ms，在8秒样本前退出，没有本次CPU数据；仍近15秒，不撤销旧10秒失败。构建验收后产品源码无再改，仅补文档/许可/测试，不重复成功操作。

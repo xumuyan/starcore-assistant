@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-029）：页面自检诊断限制一条在途、最近16待发、512有效事实预算，拒绝停止不重试；业务ACK/取消/时限及普通默认关闭保持。专项30/30、Rust58/58、Tauri变化构建通过，但唯一WebView原生TIMEOUT，末尾Poll返回1110无后续ACK记录，无恢复源不变标记；不是停滞修复，本批未验收。不重复同构建求PASS，继续定位native→JS交付、最大行负载等待及异常I/O/残留治理/旧配置加密历史迁移回滚生产单消费者，再推进完整语音听写业务付款体验/macOS分发/Windows范围。T1未整体验收、完整新版未交付、未安装。见[诊断单在途证据](docs/verification/2026-12-03-tauri-diagnostic-flight.md)。
+当前下一步（SC-20261203-030）：macOS普通窗口与自检经公开invoke_system使用带原Tauri调用密钥的原生postMessage，禁止重试，不改ACL/ACK/预算；大回执不退回fetch-channel。专项26/26、Rust58/58、Tauri构建及mac非安装构建通过；变化构建唯一普通WebView两轮WAL/热journal恢复历史ACK排空/停止和七源文件不变PASS，T0序列及独立退出场景PASS。不是历史根因/长期稳定验收，不撤销029超时、027 resend及10秒/15秒失败。继续最大行负载与异常I/O残留治理/后台功耗、旧配置加密历史迁移回滚生产单消费者，再推进完整语音听写业务付款体验/macOS正式分发/Windows范围。T1未整体验收、完整新版未交付、未安装。见[原生消息路径证据](docs/verification/2026-12-03-tauri-native-message.md)。
+
+历史诊断单在途检查点（SC-20261203-029）：页面自检诊断限制一条在途、最近16待发、512有效事实预算，拒绝停止不重试；业务ACK/取消/时限及普通默认关闭保持。专项30/30、Rust58/58、Tauri变化构建通过，但唯一WebView原生TIMEOUT，末尾Poll返回1110无后续ACK记录，无恢复源不变标记；不是停滞修复，本批未验收。不重复同构建求PASS，继续定位native→JS交付、最大行负载等待及异常I/O/残留治理/旧配置加密历史迁移回滚生产单消费者，再推进完整语音听写业务付款体验/macOS分发/Windows范围。T1未整体验收、完整新版未交付、未安装。见[诊断单在途证据](docs/verification/2026-12-03-tauri-diagnostic-flight.md)。
 
 历史worker观测检查点（SC-20261203-028）：最大行测试新增测试侧worker生命周期/一次8秒ELU与CPU观测，产品及10秒监督/15秒测试/默认并发不变。完整1152/1152通过，worker退出8759ms、8秒CPU约758ms/ELU active7922ms，最大行总计13793ms，不能只用CPU计算解释wall time但无法区分调度/同步I/O，不代表超时修复。第25轮1147/1148的10秒失败及唯一WebView resend deadline/ACK returned1010后无JS接收证据仍保留；本批产品未变、不重跑同构建求PASS。继续定位负载等待与native→JS停滞，再推进残留治理、旧数据迁移回滚生产单消费者及完整语音听写业务付款体验macOS分发Windows范围。T1未整体验收、完整新版未交付、未安装。见[worker观测证据](docs/verification/2026-12-03-tauri-worker-observation.md)。
 

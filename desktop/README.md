@@ -482,3 +482,5 @@ SQLite CASE只返回合规尺寸blob，所有行仍逐条认证、受原预算/�
 第26轮 SC-20261203-028 仅新增最大行测试侧worker生命周期及一次8秒CPU/ELU观测，完整1152/1152通过；产品未变，没有新WebView验收，不撤销上轮10秒失败或resend deadline。不是超时修复，完整新版未交付。见 [观测证据](../docs/verification/2026-12-03-tauri-worker-observation.md)。
 
 第27轮 SC-20261203-029 收敛显式自检诊断为一条在途、最近16待发、512有效事实预算；诊断拒绝停止不重试，不改变业务ACK/期限。变化构建唯一WebView仍原生TIMEOUT/Poll returned1110，未验收、完整新版未交付。见 [诊断单在途证据](../docs/verification/2026-12-03-tauri-diagnostic-flight.md)。
+
+第28轮 SC-20261203-030 macOS普通与自检窗口共同通过公开invoke_system采用原生postMessage，保持Tauri密钥/ACL/ACK及原期限、无重试。变化构建唯一普通WebView两轮恢复源不变PASS，T0和退出场景PASS；不代表历史根因或长期稳定解决。完整新版未交付。见 [原生消息路径证据](../docs/verification/2026-12-03-tauri-native-message.md)。
