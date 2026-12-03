@@ -10,6 +10,14 @@ import {createRestoreTestScope} from '../test-helpers/restore-test-scope.mjs';
 import {superviseRestore} from '../desktop/sidecar/restore-worker.mjs';
 import {createServiceAdapter} from '../desktop/sidecar/service-adapter.mjs';
 import {LocalVault} from '../src/assistant-vault.mjs';
+import {createRestoreBudget} from '../desktop/sidecar/restore-budget.mjs';
+function assertYieldCount(line,rows){
+ assert.notEqual(phaseLine(line),null);
+ const count=Number(/ yield=(\d+)\//.exec(line)[1]);
+ // One initial yield plus at least one per 64 rows, at most one per row.
+ assert.ok(count>=1+Math.floor(rows/64)&&count<=1+rows);
+ return count;
+}
 test('phase totals have fixed vocabulary and count completed duration once without retaining data',()=>{
  let time=0;const m=createPhaseMetrics(()=>time);const end=m.begin('sqlite');time=12.6;end();end();
  const stop=m.begin('yield');time=20;stop();assert.equal(m.line(),'RESTORE_PHASE_TOTAL sqlite=1/13 crypto=0/0 yield=1/7');
@@ -23,7 +31,7 @@ test('instrumented real worker authenticates all rows, preserves protocol and re
  const before=readFileSync(path),facts=[];let worker;
  const run=()=>scope.run(signal=>superviseRestore(root,id,{signal,launch:data=>{worker=launchPhaseWorker(data,f=>facts.push(f));return worker;}}));
  assert.equal(await run(),join(root,id));assert.equal(worker.threadId,-1);assert.deepEqual(readFileSync(path),before);
- assert.equal(facts.length,1);assert.ok(facts[0].includes('crypto=645/'));assert.match(facts[0],/yield=[3-9]\//);
+ assert.equal(facts.length,1);assert.ok(facts[0].includes('crypto=645/'));assertYieldCount(facts[0],129);
  const writer=new DatabaseSync(path);writer.prepare('UPDATE sealed_messages SET data=? WHERE id=129').run(vault.seal({role:'user',content:'bad tail'},'message/128'));writer.close();const bad=readFileSync(path);
  facts.length=0;await assert.rejects(run(),/invalid retained session/);assert.equal(worker.threadId,-1);assert.deepEqual(readFileSync(path),bad);assert.equal(facts.length,1);assert.ok(facts[0].includes('crypto=645/'));
 });
@@ -33,4 +41,14 @@ test('test instrumentation retains fixed product entry, worker options, deadline
  for(const option of ['workerData: data','execArgv: []','env: {}','stdout: true','stderr: true','maxOldGenerationSizeMb: 32','maxYoungGenerationSizeMb: 8','stackSizeMb: 2']){assert.ok(launcher.includes(option));assert.ok(original.includes(option));}
  const entry=read('test-helpers/restore-phase-entry.mjs');assert.ok(entry.includes("await import('../desktop/sidecar/restore-worker-entry.mjs')"));assert.doesNotMatch(entry,/\.postMessage\(|\.terminate\(|workerData|JSON\.stringify|console\./);
  const source=read('test/desktop-restore-worker.test.mjs');for(const fact of ['timeout:15000','scope.run(signal=>superviseRestore','launchPhaseWorker(data','50000','50001','assert.ok(ticks>0)','assert.deepEqual(readFileSync(path),before)'])assert.ok(source.includes(fact));
+});
+
+test('yield count admits time-slice scheduling beyond nine while preserving row-derived bounds',()=>{
+ let time=0,yields=1;const budget=createRestoreBudget(()=>time);
+ for(let row=1;row<=129;row++){if(row%14===0)time+=8;if(budget.row(32)){yields++;budget.yielded();}}
+ assert.equal(yields,10);
+ const line=n=>'RESTORE_PHASE_TOTAL sqlite=141/1 crypto=645/1 yield='+n+'/1';
+ for(const n of [3,9,10,99,100,130])assert.equal(assertYieldCount(line(n),129),n);
+ for(const n of [0,1,2,131,10000000])assert.throws(()=>assertYieldCount(line(n),129));
+ assert.throws(()=>assertYieldCount(line(10)+'\n',129));
 });

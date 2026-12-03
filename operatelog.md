@@ -2198,3 +2198,15 @@
 - 证据：docs/verification/2026-12-04-tauri-config-drain.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-004] retain chat configuration drain ownership`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：相关含文档106/106、399.132042ms；完整/tmp/moss-r37-full.log1199项：1197通过/2失败/0取消、66702.686959ms。本批6项配置测试通过；最大行累计authenticate2818/complete11518ms、worker receipt7983/exit8030ms，最终sqlite50012/1025ms、crypto250000/1716ms、yield912/3192ms，外部8秒采样在receipt之后active0/idle0与cpu-unavailable不代表无工作。失败1：旧restore-phase-metrics测试用/yield=[3-9]\//拒绝实际合法yield=10/75（crypto645），诊断断言错误，不是认证失败。失败2：rust-chat-lifecycle启动moss-host报ENOENT（75.933792ms），未到业务断言；之后ls见文件存在，不足以认定构建竞态根因。不重跑不变代码求PASS；诊断断言独立批次修正，本批完整回归未通过，既有服务未动。
+
+## SC-20261204-005 诊断让出次数边界
+
+- 北京时间：2026-12-04 02:10:31 +08:00。
+- 修改或新增：test/restore-phase-metrics先校验完整语法再验证129行yield次数3..130；新增真实预算注入时钟合法10次和多位数/越界矩阵，更新计划证据文档守卫。
+- 遇到的难题：前批完整1197通过/2失败，旧正则误拒10次；另有Rust启动ENOENT，文件事后存在不能认定实际重链原因。
+- 处理方式：004已普通上线并精确确认cf159a3eddb89054f5fcb1875096cae567367179；独立批次修测试，不修改生产算法/认证/预算/默认并发，不重试Rust启动。ensureHostBinary先exists后spawn存在窗口但未获直接因果证据。
+- 验证结果：/tmp/moss-r37b-related.log13/13、2888.915084ms，确定性实际预算yield10通过；完整回归另记。不重复成功产品构建/WebView或安装。
+- 遗留问题：原失败保留、Rust启动与历史恢复/WAL/播放超时继续调查；全部迁移语音业务物理分发Windows范围仍需完成，T1未整体验收、完整新版未交付、未安装。真实数据配置权限/.local/不动。
+- 证据：docs/verification/2026-12-04-tauri-yield-count.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-005] bound restore yields by authenticated rows`；普通push并核对远端，受阻如实记录。
+- 最终验证补记：独立变化批次完整/tmp/moss-r37b-full.log1201/1201通过、0失败/取消/跳过，69868.369042ms；相关含文档105/105、663.929542ms。最大行累计authenticate3897/complete13564ms、worker online246/receipt9041/exit9084ms；内部最终sqlite50012/1192ms、crypto250000/1671ms、yield923/3658ms，不作为CPU分解或速度修复证据。真实诊断worker800.273666ms通过；原Rust stale-success测试本次629.61425ms通过但启动实现未改，原ENOENT未解决。原004两失败保留，本次通过不证明历史恢复/启动间歇根因解决。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动。
