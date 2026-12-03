@@ -4,6 +4,7 @@
 import { lstatSync, realpathSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDecipheriv } from 'node:crypto';
+import { setImmediate as yieldTurn } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 
 export const validRetainedSession = value => typeof value === 'string' && /^service-[A-Za-z0-9]{6}$/.test(value);
@@ -11,7 +12,10 @@ function privateNode(path, directory) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink() || (directory ? !stat.isDirectory() : !stat.isFile()) || stat.uid !== process.getuid() || (stat.mode & 0o777) !== (directory ? 0o700 : 0o600) || (!directory && stat.nlink !== 1) || realpathSync(path) !== path) throw new Error('invalid retained session');
 }
-export function validateRetainedSession(root, id) {
+export async function validateRetainedSession(root, id, { signal } = {}) {
+  signal?.throwIfAborted();
+  await yieldTurn(undefined, { signal });
+  signal?.throwIfAborted();
   if (!validRetainedSession(id)) throw new Error('invalid retained session');
   const dir = join(root, id), assistant = join(dir, 'assistant');
   privateNode(root, true); privateNode(dir, true); privateNode(assistant, true);
@@ -29,7 +33,9 @@ export function validateRetainedSession(root, id) {
     db = new DatabaseSync(dbPath, { readOnly: true });
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(row => row.name);
     if (tables.join(',') !== 'metadata,sealed_messages' || !db.prepare('SELECT value FROM metadata WHERE key=?').get('legacy-imported')) throw new Error('unsupported retained session');
+    let checked = 0;
     for (const row of db.prepare('SELECT id,data FROM sealed_messages ORDER BY id').iterate()) {
+      signal?.throwIfAborted();
       if (!Number.isSafeInteger(row.id) || row.id < 1) throw new Error('invalid retained session');
       const data = Buffer.from(row.data);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
@@ -37,7 +43,10 @@ export function validateRetainedSession(root, id) {
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
       const value = JSON.parse(Buffer.concat([cipher.update(data.subarray(16, -16)), cipher.final()]));
       if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');
+      // Bound uninterrupted row processing, not total database size or latency.
+      if (++checked % 64 === 0) await yieldTurn(undefined, { signal });
     }
   } finally { try { db?.close(); } finally { key.fill(0); } }
+  signal?.throwIfAborted();
   return dir;
 }

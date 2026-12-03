@@ -78,3 +78,58 @@ test('separate Node lifetimes restore encrypted history without retaining networ
  const second=run(`assert.equal(a.status().network,false);assert.equal(events.find(e=>e.type==='configured').hasGateway,false);a.readHistory(Number.MAX_SAFE_INTEGER);assert.deepEqual(events.at(-1).messages.map(m=>m.content),['synthetic process history']);await a.text('synthetic after restart');await a.close();console.log('RESTORE_PASS');`,id);
  assert.equal(second.error,undefined);assert.equal(second.signal,null);assert.equal(second.status,0);assert.equal(second.stdout,'RESTORE_PASS\n');
 });
+
+test('close during restore yields drains startup without publishing or constructing a service',async t=>{
+ const {root,id,dir}=await fixture(t),before=readFileSync(join(dir,'conversations.sqlite')),events=[];
+ const a=createServiceAdapter({root,resume:id,emit:e=>events.push(e)});
+ const starting=a.start(); const rejected=assert.rejects(starting,/isolated service start failed/);
+ const closing=a.close();assert.equal(a.close(),closing);assert.equal(a.status().phase,'draining');
+ let closed=false;closing.then(()=>closed=true);await Promise.resolve();assert.equal(closed,false);
+ await rejected;await closing;assert.equal(a.status().phase,'closed');assert.equal(a.retainedSession(),null);assert.deepEqual(events,[]);
+ assert.deepEqual(readFileSync(join(dir,'conversations.sqlite')),before);
+ const next=createServiceAdapter({root,resume:id,emit(){}});await next.start();await next.close();
+});
+
+test('validation yields between bounded row batches and abort closes its readonly database',async t=>{
+ const {validateRetainedSession}=await import('../desktop/sidecar/retained-session.mjs');
+ const {DatabaseSync}=await import('node:sqlite');const {LocalVault}=await import('../src/assistant-vault.mjs');
+ const {root,id,dir}=await fixture(t),path=join(dir,'conversations.sqlite'),vault=new LocalVault(dir);
+ const db=new DatabaseSync(path);const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)');
+ db.exec('BEGIN');for(let id=2;id<=193;id++)insert.run(id,vault.seal({role:'user',content:'synthetic batch'},`message/${id}`));db.exec('COMMIT');db.close();
+ const before=readFileSync(path);const controller=new AbortController();let ticks=0,stop=false;
+ const tick=()=>{ticks++;if(!stop)setImmediate(tick);};setImmediate(tick);
+ await validateRetainedSession(root,id);stop=true;assert.ok(ticks>=3,'must yield across 193 rows');
+ const pending=validateRetainedSession(root,id,{signal:controller.signal});setImmediate(()=>controller.abort());
+ await assert.rejects(pending,{name:'AbortError'});assert.deepEqual(readFileSync(path),before);
+ const writer=new DatabaseSync(path);writer.exec('BEGIN EXCLUSIVE; ROLLBACK;');writer.close();
+ await validateRetainedSession(root,id);
+});
+
+test('close during the initial restore yield never publishes history or resurrects readiness',async t=>{
+ const {root,id,dir}=await fixture(t),before=readFileSync(join(dir,'conversations.sqlite')),events=[];
+ const a=createServiceAdapter({root,resume:id,emit:e=>events.push(e)});const starting=a.start();
+ const rejected=assert.rejects(starting,/isolated service start failed/);
+ // start's microtask has entered the validator and is waiting on its first yield.
+ await Promise.resolve();assert.equal(a.status().phase,'starting');
+ const closing=a.close();assert.equal(a.status().phase,'draining');await rejected;await closing;
+ assert.equal(a.status().phase,'closed');assert.deepEqual(events,[]);assert.equal(a.retainedSession(),null);
+ assert.deepEqual(readFileSync(join(dir,'conversations.sqlite')),before);
+});
+
+test('close retains startup drain until noncooperative configure actually settles',async t=>{
+ const {AssistantService}=await import('../src/assistant-service.mjs');const {root,id}=await fixture(t);
+ const original=AssistantService.prototype.configure;let release,configured;
+ const reached=new Promise(resolve=>configured=resolve);
+ t.mock.method(AssistantService.prototype,'configure',async function(...args){await original.apply(this,args);configured();await new Promise(resolve=>release=resolve);});
+ const a=createServiceAdapter({root,resume:id,emit(){}});const starting=a.start();await reached;
+ let closed=false;const closing=a.close();closing.then(()=>closed=true);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(closed,false);assert.equal(a.status().phase,'draining');
+ assert.equal(a.close(),closing);assert.throws(()=>a.text('must reject'));assert.equal(a.retainedSession(),null);
+ release();await starting;await closing;assert.equal(closed,true);assert.equal(a.status().phase,'closed');
+});
+
+test('pre-aborted restore never opens files or replaces missing data',async()=>{
+ const {validateRetainedSession}=await import('../desktop/sidecar/retained-session.mjs');
+ const controller=new AbortController();controller.abort();
+ await assert.rejects(validateRetainedSession('/nonexistent-synthetic-root','service-AbC123',{signal:controller.signal}),{name:'AbortError'});
+});

@@ -416,3 +416,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 显式隔离会话恢复基础（SC-20261203-008）
 
 适配器支持明确隔离ID的关闭后重开，先只读校验全部密文/密钥/模式，异常不修复不回退新建；默认仍新会话，恢复不恢复网络凭据。尚未接恢复协议/UI，未验收迁移、崩溃恢复、清理或大库期限。调用者必须持有原隔离根租约。见[恢复基础证据](../docs/verification/2026-12-03-tauri-retained-session.md)。
+
+### 恢复取消与启动drain（SC-20261203-009）
+
+校验首次及每64行让出事件循环并检查取消，close等待starting与业务pending实际完成；单行/SQLite打开仍同步，不是耗时上限。尚未接恢复协议/UI、未验收大库或崩溃恢复，实际WebView仍TIMEOUT。见[证据与边界](../docs/verification/2026-12-03-tauri-restore-drain.md)。

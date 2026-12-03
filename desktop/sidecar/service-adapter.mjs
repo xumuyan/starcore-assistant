@@ -11,7 +11,8 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
   if (resume !== undefined && !validRetainedSession(resume)) throw new Error('invalid retained session');
   let retained;
-  let phase = 'disabled', service, pending, closing, sessionDir;
+  let phase = 'disabled', service, pending, closing, sessionDir, starting;
+  const startupAbort = new AbortController();
   let network = false;
   const chatFetch = boundedChatFetch();
   let acceptingEvents = false, generation = 0, activeGeneration;
@@ -25,29 +26,36 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   async function start() {
     if (phase !== 'disabled') throw new Error('service already started or retired');
     phase = 'starting';
-    try {
-      const stat = lstatSync(root);
-      if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700 || realpathSync(root) !== root) throw new Error('private canonical root required');
-      // Restore only an explicit isolated ID after read-only validation.
-      sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : validateRetainedSession(root, resume);
-      service = new AssistantService({
-        dir: sessionDir, emit: sink, migrateRequests: false,
-        codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
-        getTargets: () => [], getLatest: () => null, getThread: () => null, getProjectThread: () => null,
-        submit: async () => { throw new Error('Codex disabled'); },
-        fetchRequest: (...args) => { if (!network) throw new Error('network disabled'); return chatFetch(...args); },
-        asr: Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
-      });
-      acceptingEvents = true;
-      await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
-      // close() may have retired the adapter during configure's promise turn.
-      if (phase === 'starting') { phase = 'ready'; retained = basename(sessionDir); }
-      return status();
-    } catch {
-      acceptingEvents = false;
-      service?.memory.close(); service = undefined; phase = 'failed';
-      throw new Error('isolated service start failed');
-    }
+    // Reserve startup before any service callback can synchronously call close.
+    starting = Promise.resolve().then(async () => {
+      try {
+        startupAbort.signal.throwIfAborted();
+        const stat = lstatSync(root);
+        if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid() || (stat.mode & 0o777) !== 0o700 || realpathSync(root) !== root) throw new Error('private canonical root required');
+        // Restore only an explicit isolated ID after read-only validation.
+        sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : await validateRetainedSession(root, resume, { signal: startupAbort.signal });
+        startupAbort.signal.throwIfAborted();
+        service = new AssistantService({
+          dir: sessionDir, emit: sink, migrateRequests: false,
+          codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
+          getTargets: () => [], getLatest: () => null, getThread: () => null, getProjectThread: () => null,
+          submit: async () => { throw new Error('Codex disabled'); },
+          fetchRequest: (...args) => { if (!network) throw new Error('network disabled'); return chatFetch(...args); },
+          asr: Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
+        });
+        acceptingEvents = true;
+        await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
+        // close() may have retired the adapter during configure's promise turn.
+        if (phase === 'starting') { phase = 'ready'; retained = basename(sessionDir); }
+        return status();
+      } catch {
+        acceptingEvents = false;
+        service?.memory.close(); service = undefined;
+        if (phase !== 'draining' && phase !== 'closed') phase = 'failed';
+        throw new Error('isolated service start failed');
+      }
+    });
+    return starting;
   }
   async function configureChat(options) {
     ready();
@@ -98,8 +106,10 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
     phase = 'draining'; acceptingEvents = false; network = false;
+    startupAbort.abort();
     service?.cancel();
     closing = (async () => {
+      try { await starting; } catch { /* start caller receives failure; drain still waits */ }
       try { await pending; } catch { /* original caller receives operation failure */ }
       try { if (service) service.keys = {}; service?.memory.close(); }
       finally { service = undefined; phase = 'closed'; }

@@ -1839,3 +1839,14 @@
 - 验证结果：相关含文档101/101、完整npm test1052/1052、Rust49/49和真实IPC通过，最终Tauri debug构建通过，git diff --check通过。两个独立Node进程关闭重开实际加密库并继续写入、恢复不带联网凭据通过；缺失/错密钥/损坏库/旧格式/权限/链接拒绝且原字节保留通过。中间WebView两轮PASS，但最终版本第二轮service后原20秒TIMEOUT，status1/signal null/error null，实际验收未通过；不认定并行负载为根因或用旧PASS覆盖。本批无原生源码修改，未重复Mac构建，不能写为本批Mac重测通过。
 - 遗留问题：恢复协议/UI、保留清理、大库可取消恢复阶段、崩溃恢复、旧配置加密数据迁移回滚与生产单消费者未完成；无法防御同账户绕过租约同时换路径。WebView稳定性仍阻塞。真实在线模型真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信提醒、Beam完成弹框HTTP/HTTPS浏览器语音、视觉焦点穿透DPI性能睡眠生命周期、可信运行时macOS分发安装回滚及Windows仍待交付。完整目标不缩减，T1未整体验收、完整新版未交付、未安装，不改真实配置权限运行数据或.local/。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-008] validate explicit isolated session restoration before opening`。
+
+## SC-20261203-009 可取消恢复校验与启动drain
+
+- 北京时间：2026-12-03 13:14:09 +08:00。
+- 修改或新增：恢复校验首次及每64行让出事件循环、每条检查AbortSignal；适配器预留starting Promise，close取消校验并等待启动及业务实际结束，避免提前关闭/释放或复活ready。新增取消、193条真实密文分批、连接释放、非配合配置drain测试，更新PLAN/README/证据。
+- 遇到的难题：旧全库校验同步阻塞；新增两条测试在旧实现失败（7通过/2失败），分别为启动未拒绝及没有让出事件循环。WebView稳定性继续失败。
+- 处理方式：取消finally关闭只读SQLite，启动前预留Promise防同步回调close重入，catch不覆盖draining/closed。保留单条/SQLite打开不可中断及大库期限未验收边界；未将恢复接入3秒IPC。
+- 验证结果：最终相关含文档107/107、完整npm test1058/1058、Rust49/49及真实IPC通过，Tauri debug构建通过、git diff --check通过；实际WebView第二轮ping后原20秒TIMEOUT，status1/signal null/error null，不重试到通过、不用自动测试替代实际验收。成功ps未见探针/编译器/推送残留。本批无原生源码修改，未重复Mac构建。详细证据docs/verification/2026-12-03-tauri-restore-drain.md。
+- 上轮推送恢复：查询远端仍9754708后普通补推3d64bb00bd5c5e12c5390bc9e8ef13c447f7a9d1，再ls-remote精确核对一致；已解除上轮远端不确定性，不重复成功操作。
+- 遗留问题：实际WebView稳定性未通过、完整新版未交付、T1未整体验收。恢复选择/协议/UI/保留清理/崩溃恢复/大库和恶意单条耗时、旧配置加密历史迁移回滚/生产单消费者、真实在线模型真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信、默认Beam弹框HTTP/HTTPS浏览器语音、参考视觉焦点穿透DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍待完成。完整目标不缩减，未安装、不改真实配置权限运行数据或原.local/。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-009] drain cancellable retained-session validation before closing`。
