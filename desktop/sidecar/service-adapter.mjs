@@ -14,7 +14,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   let retained;
   let phase = 'disabled', service, pending, closing, sessionDir, starting;
   const startupAbort = new AbortController();
-  let network = false;
+  let network = false, configuring = false;
   const chatFetch = boundedChatFetch();
   let acceptingEvents = false, generation = 0, activeGeneration;
   const status = () => Object.freeze({ phase, network, audio: false, codex: false });
@@ -62,10 +62,25 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     ready();
     if (pending) throw new Error('operation still draining');
     if (!validChatOptions(options)) throw new Error('invalid chat configuration');
-    network = options.enabled;
-    await service.configure({ ...service.config, chatModel: options.model }, options.enabled ? { yunqiao: options.key } : {});
-    sink({ type: 'state', name: network ? 'network-enabled' : 'network-disabled' });
-    return status();
+    // Snapshot and reserve before dispatch: configure emits synchronous events
+    // and can later become asynchronous without escaping close's drain slot.
+    const { enabled, key, model } = options, acceptedGeneration = generation;
+    configuring = true; network = false;
+    pending = Promise.resolve().then(async () => {
+      try {
+        if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+        activeGeneration = acceptedGeneration;
+        await service.configure({ ...service.config, chatModel: model }, enabled ? { yunqiao: key } : {});
+        if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+        network = enabled;
+        sink({ type: 'state', name: network ? 'network-enabled' : 'network-disabled' });
+        return status();
+      } catch (error) {
+        network = false; service.keys = {};
+        throw error;
+      }
+    }).finally(() => { pending = undefined; activeGeneration = undefined; configuring = false; });
+    return pending;
   }
   function text(value) {
     ready();
@@ -83,7 +98,8 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   function cancel() {
     ready();
     // Cancel invalidates results, but pending stays occupied until completion.
-    generation++; service.cancel(); return status();
+    generation++; if (configuring) { network = false; service.keys = {}; }
+    service.cancel(); return status();
   }
   function history() {
     ready();

@@ -2186,3 +2186,15 @@
 - 证据：docs/verification/2026-12-04-tauri-ciphertext-view.md。
 - 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-003] authenticate bounded ciphertext views`；验证后普通push并核对远端，受阻如实报告。
 - 最终验证补记：相关含文档104/104、466.663917ms；完整回归/tmp/moss-r36-full.log1192/1192通过、0失败/取消/跳过，68466.347667ms。最大行累计authenticate3696/over-limit11856/corrupt-over-limit12158/complete12405ms；worker online83/receipt7927/exit7955ms，最终sqlite50012次/1118ms、crypto250000次/1605ms、yield925次/2921ms。损坏WAL2467.792333ms、播放归属170.243542ms通过。不是同环境旧新对照、不证明历史间歇失败已修复；尤其播放路径未改，不能用此次通过归因本批复制优化。最终成功进程快照未见本任务probe/编译器/Git远程进程，既有服务不动；T1整体与完整目标未验收。
+
+## SC-20261204-004 聊天配置占槽与排空
+
+- 北京时间：2026-12-04 01:59:32 +08:00。
+- 修改或新增：service-adapter.configureChat先快照参数并占pending，关闭network直到实际成功，代际过滤取消后的事件；cancel/失败清凭据，close等配置真实结束再关DB。新增6项真实服务受控配置/同步回调重入/预派发取消测试，更新计划证据守卫。
+- 遇到的难题：原配置没有pending，可能同步回调重入或close提前关DB/晚到configure留凭据；普通request-session串行不能代替适配器本身所有权。前轮口头只读Buffer表述不准确，视图可写但认证路径未写。
+- 处理方式：起点b585b26d33a8d567c167875e7deaf5c7b9fbcf72干净仅原.local/，已读规则计划日志无嵌套规则，远端精确同HEAD不重推。核实audit1192/1192、66353.717583ms，原执行及历史失败保留。修改前5项0通过/5失败复现，修正配置占槽且不更改wire/默认关闭/原预算并发；同步sink内断言移到外层避免错误被吞，取消不承诺model回滚或堆擦除。
+- 验证结果：/tmp/moss-r37-before.log5失败、560.412834ms；初次相关31/31、676.088417ms，最终相关32/32、610.1885ms。变化产品Rust58/58、5.06s；Tauri50.20s；唯一变化WebView两轮、源不变及PASS，含原启用/禁用路径。无原生源码改动，不重复旧Mac/T0/exit或安装；完整回归另记。
+- 遗留问题：受控配置依赖不是真实提供商/硬件I/O验收；继续历史间歇超时后台稳定功耗异常I/O退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天唤醒ASR播报恢复监听/右Ctrl写入复制Esc权限焦点互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠付款真实手机实收/macOS正式分发授权安装回滚Windows真机。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动，不恢复工作台导航。
+- 证据：docs/verification/2026-12-04-tauri-config-drain.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-004] retain chat configuration drain ownership`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：相关含文档106/106、399.132042ms；完整/tmp/moss-r37-full.log1199项：1197通过/2失败/0取消、66702.686959ms。本批6项配置测试通过；最大行累计authenticate2818/complete11518ms、worker receipt7983/exit8030ms，最终sqlite50012/1025ms、crypto250000/1716ms、yield912/3192ms，外部8秒采样在receipt之后active0/idle0与cpu-unavailable不代表无工作。失败1：旧restore-phase-metrics测试用/yield=[3-9]\//拒绝实际合法yield=10/75（crypto645），诊断断言错误，不是认证失败。失败2：rust-chat-lifecycle启动moss-host报ENOENT（75.933792ms），未到业务断言；之后ls见文件存在，不足以认定构建竞态根因。不重跑不变代码求PASS；诊断断言独立批次修正，本批完整回归未通过，既有服务未动。
