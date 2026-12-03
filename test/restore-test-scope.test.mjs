@@ -75,3 +75,10 @@ test('actual node test timeout stays failed while after hook drains worker befor
  const [code,signal]=await once(child,'close');assert.equal(signal,null);assert.equal(code,1);
  assert.match(output,/test timed out after 500ms/);assert.equal(output.split('FIXTURE_REMOVED_AFTER_EXIT').length-1,1);
 });
+
+test('WAL fixture routes every recovery through scope and retains original rejection matrix and deadlines',()=>{
+ const source=readFileSync(new URL('./desktop-wal-recovery.test.mjs',import.meta.url),'utf8');
+ for(const text of ['createRestoreTestScope(t.signal','t.after(()=>scope.close())','scope.run(signal=>recoverSession(root,id','AbortSignal.any([signal,external])','await f.scope.run(async signal=>',"signal.removeEventListener('abort',abort);await a.close();}","['header','page','salt','checksum','truncated','empty','version']",'timeout:3000','timeout:5000','assert.deepEqual(f.snapshot(),before)'])assert.ok(source.includes(text),text);
+ assert.equal(source.split('recoverSession(').length,2);
+ assert.doesNotMatch(source,/t\.after\(\(\)=>rmSync|recoverSession\(f\.root|timeout:15000/);
+});

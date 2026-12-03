@@ -2162,3 +2162,15 @@
 - 证据：docs/verification/2026-12-04-tauri-chat-drain.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-001] verify active HTTP chat cancellation drain`；普通push后核对精确远端，受阻如实报告。
 - 最终验证补记：相关含文档99/99、854.102542ms；完整回归/tmp/moss-r34-full.log1186项：1185通过、0失败、1取消，100071.398167ms；最大行15041.926542ms触发原15秒外层test timed out after 15000ms，不是10秒监督器错误。累计populate86/authenticate6211ms；worker online206/sample8001/loop8001（active7876/idle0ms）、CPU8007（user655/system39ms）/exit8740ms，无receipt/over-limit/complete。内部唯一部分样本sqlite33004次/1097ms、crypto164970次/1674ms、yield642次/3275ms，不能外推剩余记录耗时或证明根因。新真实HTTP两项在完整默认并发下通过（892.579583/101.483917ms），不代表完整回归通过。本批完整回归未通过，仅提交未验收检查点，保留失败不重跑求PASS。成功最终进程快照未见本任务probe/编译器/Git远程进程，不结束既有服务。
+
+## SC-20261204-002 WAL测试取消与目录排空
+
+- 北京时间：2026-12-04 01:29:52 +08:00。
+- 修改或新增：WAL测试全部recoverSession接入createRestoreTestScope(t.signal)，局部取消与测试取消合并，after等待实际worker退出及恢复清理后再删root；恢复后服务启动历史关闭在同一scope内并响应取消；预期拒绝后检查测试取消避免继续变更夹具。新增真实WAL取消/原Worker.terminate观测exit/源不变/排空后目录删除与late launch拒绝测试和原期限矩阵守卫，更新计划证据文档守卫。
+- 遇到的难题：原WAL after直接删除目录，超时取消未传入恢复worker，有潜在在途访问与清理重叠；不能证明历史实际发生重叠或以此解释耗时。上轮独立还存在工具链失败和两个不同测试期限取消。
+- 处理方式：起点67d999e23f4b5531f6d1aa6a272fc53715619488跟踪干净仅原.local/，已读规则计划日志无嵌套规则；只读远端仍6ff1b99979b07692abef380741506cf2c6cd625b，001未上线。核实audit-full1132通过/52失败/2取消（83861.64175ms）及工具链补验54/54（22875.663083ms）；最大行15秒/exit9042无receipt与WAL5010.1505ms/5秒不能归入stable缺manifest。沿用实际exit后settle的监督器及通用scope，不改3秒写入、5秒WAL、10秒监督、15秒最大行或默认并发，不缩减错误矩阵。检查仅进程设置已存在Node24.15/Rust1.100，不改全局。
+- 验证结果：首次相关/tmp/moss-r35-related.log13/13、2602.47225ms，真实WAL取消143.923041ms、损坏矩阵855.500792ms；补充start取消与拒绝后的t.signal检查后，最终验证另记。无产品原生修改，不重复旧构建WebView/Mac安装。
+- 遗留问题：本批是测试所有权修复不是超时根因修复；同步初始化与系统I/O阻塞可能推迟取消，整进程SIGKILL残留仍可能存在。继续全负载稳定功耗异常I/O退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天唤醒连续ASR播报恢复监听/右Ctrl听写安全写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠付款真实页面手机实收/macOS正式分发授权安装回滚及Windows真机。T1未整体验收、完整新版未交付、未安装；不改真实数据配置权限/.local/或恢复工作台导航。
+- 证据：docs/verification/2026-12-04-tauri-wal-test-drain.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-002] drain WAL recovery fixtures on cancellation`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：最终相关含文档111/111、3027.3685ms；完整回归/tmp/moss-r35-full.log1189项：1188通过、1失败、0取消，89486.949ms。最大行15006.158541ms报restore-worker.mjs:50的restore validation deadline exceeded（10秒监督器，不是外层取消）；累计authenticate4843ms，worker online257/sample8003/loop8003（active7785/idle0ms）、CPU8007（user628/system34ms）/exit10058ms，无receipt/over-limit/complete。唯一内部部分样本sqlite31982次/1004ms、crypto159860次/1623ms、yield627次/3433ms，不外推剩余记录或认定历史根因。原损坏WAL矩阵3502.368167ms通过，新增WAL实际exit清理390.606416ms通过，仍不代表完整回归通过。成功最终进程快照未见本任务probe/编译器/Git远程进程，既有服务不动。本批为未验收检查点；保留失败不重跑求PASS。
