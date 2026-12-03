@@ -2210,3 +2210,15 @@
 - 证据：docs/verification/2026-12-04-tauri-yield-count.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-005] bound restore yields by authenticated rows`；普通push并核对远端，受阻如实记录。
 - 最终验证补记：独立变化批次完整/tmp/moss-r37b-full.log1201/1201通过、0失败/取消/跳过，69868.369042ms；相关含文档105/105、663.929542ms。最大行累计authenticate3897/complete13564ms、worker online246/receipt9041/exit9084ms；内部最终sqlite50012/1192ms、crypto250000/1671ms、yield923/3658ms，不作为CPU分解或速度修复证据。真实诊断worker800.273666ms通过；原Rust stale-success测试本次629.61425ms通过但启动实现未改，原ENOENT未解决。原004两失败保留，本次通过不证明历史恢复/启动间歇根因解决。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动。
+
+## SC-20261204-006 离线固定Node候选运行时
+
+- 北京时间：2026-12-04 02:21:03 +08:00。
+- 修改或新增：desktop/stage-node-runtime.mjs固定Node24.15.0 macOS ARM64归档/成员hash，离线显式提取node与完整LICENSE到私有新目录，生成拒绝安装/产品签名声明的清单；有界文件读取、无符号链接/命令信号超时拒绝、空环境SQLite能力检查。新增测试/README/计划证据守卫。
+- 遇到的难题：release明确无bundled runtime；不能直接相信nvm现有可执行或将本机调试通过当作可信发布。Node完整许可和归档/成员来源需要记录，提取整棵路径树有不必要副作用。
+- 处理方式：起点f84777c干净仅原.local/，规则计划日志无嵌套规则，远端精确同HEAD不重推。核实上轮audit1201/1201、66240.694875ms，旧失败保留。仅官方HTTPS取SHASUMS256与缓存归档核对，固定bin/node/LICENSE提取到验证后字节快照派生目录，不导入数据不安装不开release，非PGP/Developer ID验证。
+- 验证结果：最终相关13/13、205.529875ms；实际候选/private/tmp/moss-node-runtime-xETdGY生成；使用该node真实Rust58/58、5.21s，复用既有成功调试构建唯一WebView两轮与源不变PASS，不重复产品构建；四种篡改副本拒绝且源不变。完整回归另记，无原生源码变更不重复Mac/T0/exit或安装。
+- 遗留问题：候选仅macOS ARM64，尚无release可信路径接线/产品签名公证/完整依赖许可，私有目录非恶意同账户边界；历史ENOENT及恢复/WAL/播放间歇、后台功耗异常I/O退出残留、旧数据迁移回滚单消费者、真实聊天唤醒ASR播报听写写入复制Esc权限焦点业务交接微信Beam浏览器、参考动效多DPI/Spaces睡眠付款手机实收及macOS授权安装回滚Windows真机范围全保留。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动。
+- 证据：docs/verification/2026-12-04-tauri-node-runtime.md，/tmp/moss-r38-{stage,runtime-rust,runtime-webview,artifact-check}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-006] stage pinned offline Node runtime candidate`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：完整/tmp/moss-r38-full.log1208/1208通过、0失败/取消/跳过，62772.16175ms；相关含文档115/115、663.00375ms。最大行累计authenticate3090/complete10797ms、worker online142/receipt7108/exit7144ms，最终sqlite50012/1043ms、crypto250000/1357ms、yield901/2660ms；原Rust stale-success本次618.657458ms通过，不等于历史ENOENT或间歇超时已修复。最终候选--verify通过，清单校验抽取后未重复提取或候选Node成功检查。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动；仍未安装/交付。

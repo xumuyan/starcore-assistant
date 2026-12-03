@@ -491,3 +491,7 @@ SC-20261203-032：共享ConversationMemory非搜索分页按所需条数读取�
 完整回归补记：SC-20261203-032为未验收检查点，1167通过/1取消（最大行原15秒外层期限），不以分项WebView通过代替完整回归通过。
 
 SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag，全量认证预算不变；真实变化WebView两轮恢复历史/ACK/排空/源不变通过，尚未证明性能或旧超时根因修复。见[密钥对象复用](../docs/verification/2026-12-03-tauri-restore-key.md)。
+
+### 离线候选Node运行时（SC-20261204-006）
+
+显式执行 `node desktop/stage-node-runtime.mjs --archive /absolute/path/node-v24.15.0-darwin-arm64.tar.xz`，只接受源码固定官方归档hash，创建新的临时私有目录并提取固定node及完整LICENSE，输出NODE_RUNTIME_STAGED。`--verify /absolute/staged/directory`只做离线完整性核对。工具不下载/安装/签名/修改产品配置，结果不是release可用声明。当前仅macOS ARM64；发布启动仍拒绝bundled runtime not available，签名封装可信路径接线和完整产品许可仍待完成。见[证据](../docs/verification/2026-12-04-tauri-node-runtime.md)。
