@@ -525,3 +525,5 @@ SC-20261204-014：离线许可盘点增加仓库内精确版本上游补充材�
 SC-20261204-015：selectors@0.38.0官方MPL2.0全文通过固定authority/hash及源码声明接入；无需联网，其他许可分支不变。缺全文11项（objc2），MPL源码提供/通知/最终分发pending，complete:false；见docs/verification/2026-12-04-tauri-mpl-authority.md。
 
 SC-20261204-016：`node desktop/stage-native-sources.mjs --inventory /absolute/path/inventory.json` 只离线保存当前Cargo.lock匹配的crate完整原字节到新私有临时目录；设置绝对CARGO_HOME。逐项hash、16MiB/包及128MiB总限，无解包/执行/网络/安装。sources.json绑定输入摘要并标complete:false/published:false；成员完整性、构建缓存修改和最终产物对应/通知/收件人访问另验。见docs/verification/2026-12-04-tauri-source-archives.md。
+
+SC-20261204-017：`python3 -B desktop/check-native-sources.py --staged /absolute/staged --cache /absolute/cargo/registry/src/index.crates.io-1949cf8c6b5b557f` 只读比较完整归档成员与缓存字节/集合，输出观察报告，拒绝大小写折叠等成员差异，不提取/执行/修复。实际243包9842文件匹配；static_vcruntime@3.0.0的README.md/Readme.md在macOS缓存碰撞，完整核对未通过。见docs/verification/2026-12-04-tauri-source-comparison.md；不作为最终构建输入或源码分发证明。

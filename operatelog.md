@@ -2356,3 +2356,18 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-016] stage locked native source archives offline`；验证后普通push并核对远端。
 
 - 最终验证：完整/tmp/moss-r48-full.log1258/1258通过、0失败/取消/跳过、96708.4275ms；专项含文档134/134、663.717625ms。最终受限lock读取器解析当前443条锁定包成功，产物244成员与当前平台resolve核验一致。不据通过推断历史间歇问题修复。
+
+## SC-20261204-017 归档与缓存只读字节核对
+
+- 北京时间：2026-12-04 05:25:08 +08:00。
+- 修改或新增：Python标准库只读归档/缓存核对工具及实际gzip/tar路径/链接/内容/成员集合/膨胀限量/大小写碰撞测试，npm test接线；输出不代表最终构建对应或发布。
+- 遇到的难题：实际CLI NATIVE_SOURCE_COMPARISON_FAILED；误读空输出JSON又产生Unexpected end of JSON input。定位static_vcruntime的成员差异，初称README缺失，进一步证实README.md/Readme.md各2498相同字节而macOS缓存同inode仅一个目录项。远端20秒ETIMEDOUT仍不能确认015/016上线。
+- 处理方式：保留实际失败并更正诊断，243包9842文件匹配、1包成员不等；增加平台兼容碰撞测试，不改缓存/归档、不绕过断言。完整对应性未通过，需能保留两个名字的隔离构建输入验收或有来源的差异处理方案。
+- 验证结果：首次2/2（Python6项）1189.470125ms；最终相关8/8（Python7项）1353.444875ms；实际全量比较失败已记录，工具拒绝不匹配行为验收通过。完整回归另记，不改原生运行路径、不重复旧构建GUI安装。
+- 证据：docs/verification/2026-12-04-tauri-source-comparison.md；/tmp/moss-r49-{related,related2,diagnostic}.log及comparison.err/cache-findings.json/case-collision.json。
+- 遗留问题：源码最终构建对应及11全文Apple SDK完整许可MPL源码通知分发、发布者信任更新签名公证release、迁移回滚单消费者长期功耗异常退出历史恢复/WAL/播放/ENOENT、真实语音听写B1–B8桌面付款手机/macOS正式安装回滚Windows未完成；T1未整体验收、完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-017] compare native archives with cached source bytes`；验证后普通push核对远端。
+
+- 补充核验失误：归档244份hash核对通过后，临时诊断脚本对sources.json硬编码了无来源的预期hash，触发AssertionError（实际9f75cb585e0a3bd4524625b219aac98bb91839061d229a951dbc9a309f13bde5）。该预期值错误，不能据此声称清单发生变化或未变化；改为仅记录当前hash及244归档与清单匹配，不伪造历史清单hash比较证据。见/tmp/moss-r49-preserved2.log。工具实现未使用该错误hash。
+
+- 最终验证：完整/tmp/moss-r49-full.log1261/1261通过、0失败/取消/跳过、94419.980292ms；专项含文档/tmp/moss-r49-docs.log121/121通过、1573.745958ms。实际全量缓存对应性仍未通过，自动测试通过仅验证拒绝差异等工具行为，不代表发行或历史故障修复。
