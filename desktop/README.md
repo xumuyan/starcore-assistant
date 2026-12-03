@@ -478,3 +478,5 @@ SQLite CASE只返回合规尺寸blob，所有行仍逐条认证、受原预算/�
 
 ### 恢复清理异常（SC-20261203-027）
 本次stage/未发布空目录清理错误不再覆盖发布ID或原验证/取消结果；无残留扫描或自动删除，清理失败仍可能留存。当前变化构建WebView第一轮resend deadline失败，ACK returned 1010后推进未确认，不继承上轮PASS；完整新版未交付、未安装。见[证据](../docs/verification/2026-12-03-tauri-recovery-cleanup.md)。
+
+第26轮 SC-20261203-028 仅新增最大行测试侧worker生命周期及一次8秒CPU/ELU观测，完整1152/1152通过；产品未变，没有新WebView验收，不撤销上轮10秒失败或resend deadline。不是超时修复，完整新版未交付。见 [观测证据](../docs/verification/2026-12-03-tauri-worker-observation.md)。

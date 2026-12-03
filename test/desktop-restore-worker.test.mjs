@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { LocalVault } from '../src/assistant-vault.mjs';
 import { createServiceAdapter } from '../desktop/sidecar/service-adapter.mjs';
-import { superviseRestore, validateInWorker } from '../desktop/sidecar/restore-worker.mjs';
+import { superviseRestore, validateInWorker, launchRestoreWorker } from '../desktop/sidecar/restore-worker.mjs';
+import { observeRestoreWorker } from '../test-helpers/restore-worker-observation.mjs';
 function fixture() {
  const worker=new EventEmitter();let terminated=0,callback,cleared=0;
  worker.terminate=()=>{terminated++;return Promise.resolve(1);};
@@ -68,7 +69,7 @@ test('actual worker authenticates 50000 encrypted rows, rejects row 50001, prese
  for(let id=1;id<=50000;id++)insert.run(id,vault.seal({role:'user',content:'synthetic maximum'},`message/${id}`));db.exec('COMMIT');db.close();
  mark('authenticate');
  const before=readFileSync(path);let ticks=0;const timer=setInterval(()=>ticks++,5);
- try {assert.equal(await validateInWorker(root,id),join(root,id));} finally {clearInterval(timer);}
+ try {assert.equal(await superviseRestore(root,id,{launch:data=>observeRestoreWorker(launchRestoreWorker(data),fact=>t.diagnostic(fact))}),join(root,id));} finally {clearInterval(timer);}
  assert.ok(ticks>0);assert.deepEqual(readFileSync(path),before);
  mark('over-limit');
  const writer=new DatabaseSync(path);writer.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(50001,vault.seal({role:'user',content:'synthetic over limit'},'message/50001'));writer.close();

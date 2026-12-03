@@ -2051,3 +2051,15 @@
 - 遗留问题：本批专项通过但完整回归及实际WebView不通过，未验收不能当作交付。优先定位最大行预算失败及ACK返回交付停滞；历史authority/返回无ACK/disable/恢复/13失败/15秒超时不撤销。清理失败残留无清单/UI告警/自动治理；崩溃残留保留清理、异常I/O负载取消/系统I/O退出延迟/后台功耗、旧配置加密历史迁移回滚生产单消费者继续。完整真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI/Spaces睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机范围不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
 - 证据：docs/verification/2026-12-03-tauri-recovery-cleanup.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-027] preserve recovery outcomes across cleanup errors`；作为未验收检查点留存，提交后普通push精确核对，失败如实报告。
+
+## SC-20261203-028 最大行worker生命周期与资源观测
+
+- 北京时间：2026-12-03 19:09:34 +08:00。
+- 修改或新增：只增加测试侧observeRestoreWorker及模拟边界测试；最大行测试包装原launchRestoreWorker，仍使用原superviseRestore/10秒监督/15秒测试/default并发/完整认证与源不变断言。记录固定启动/online/receipt/error/exit相对毫秒，一次8秒CPU/ELU采样，不输出载荷/路径/错误。exit清timer监听器，迟到CPU丢弃，report异常不改变结果。PLAN/README/证据/文档检查同步。
+- 遇到的难题：上轮10秒worker失败和WebView resend deadline尚无确定根因；原最大行记录不能区分启动/执行/回执/退出。独立1148通过不能撤销执行1147失败。
+- 处理方式：开始核对跟踪文件干净/原.local/，只读远端精确85ed24412117ee51531d776d546154a016601517；读已有失败及独立通过日志，不重推旧提交。只在测试侧补观测，不改产品、不扩大预算、不减认证、不调整并发。当前产品构建未变，不重复Rust/Tauri/macOS及同构建WebView求通过。
+- 验证结果：/tmp/moss-r26-related.log22/22、3162.228167ms；full.log1152/1152、71136.306083ms，0失败/取消/跳过。当前最大行总计13793ms，准备4527ms；worker online191/receipt8732/exit8759ms，8秒采样ELU active7922/idle0ms、CPU user718/system40ms。wall大于线程CPU，不能只用CPU计算解释，但ELU active含同步阻塞/调度，不确定I/O与调度占比，不能倒推旧失败根因。git diff --check通过；ps未见本任务探针/编译/Git残留。文档后的检查另记实际结果。
+- 遗留问题：本批只增加观测能力，非超时/停滞修复；原10秒/15秒/authority/无ACK/disable/恢复/13失败保留，最近产品WebView仍resend deadline FAIL、无源不变结束标记，本轮未新增实际UI验收。异常I/O/调度/残留治理/长期后台功耗/旧配置加密历史迁移回滚生产单消费者、真实聊天连续语音ASR播报恢复监听/右Ctrl实录插入复制Esc焦点权限互斥、项目Codex微信默认Beam完成弹框默认关闭受限浏览器语音、付款真实页面手机实收焦点、参考动效托盘穿透多DPI/Spaces睡眠性能、可信运行时/macOS正式分发授权安装回滚/Windows真机范围不缩减。T1未整体验收、完整新版未交付、未安装；原.local/真实数据配置权限不动。
+- 证据：docs/verification/2026-12-03-tauri-worker-observation.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-028] observe restore worker lifetime and resource waits`；提交后普通push并精确核对远端，受阻如实报告。
+- 最终验证补记：新增文档守卫后/tmp/moss-r26-docs.log93/93；final-full.log1153/1153、69229.6075ms。最大行complete13056ms、worker online248/receipt7884/exit7907ms，退出早于一次8秒采样所以无该次CPU/ELU数据；不猜测未采样数值。此前1152与8秒样本保留。本轮没有产品改动或新WebView验收。
