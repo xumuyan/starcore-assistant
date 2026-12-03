@@ -70,14 +70,14 @@ impl Check {
 pub enum FailureStage { Open, Enable, Disable, Restore, History, Storage, RecoverMissing, Authority, Text, CancelText, Resend }
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum FailureReason { Deadline, Unavailable, Outcome, Identity, History, Rejected }
+pub enum FailureReason { DeadlineUnaccepted, DeadlineTransport, DeadlineOperation, DeadlineEvents, DeadlineNetwork, DeadlineControls, Deadline, Unavailable, Outcome, Identity, History, Rejected }
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Failure { stage: FailureStage, reason: FailureReason }
 impl Failure {
     fn marker(&self) -> String {
         let stage = match self.stage { FailureStage::Open => "open", FailureStage::Enable => "enable", FailureStage::Disable => "disable", FailureStage::Restore => "restore", FailureStage::History => "history", FailureStage::Storage => "storage", FailureStage::RecoverMissing => "recover-missing", FailureStage::Authority => "authority", FailureStage::Text => "text", FailureStage::CancelText => "cancel-text", FailureStage::Resend => "resend" };
-        let reason = match self.reason { FailureReason::Deadline => "deadline", FailureReason::Unavailable => "unavailable", FailureReason::Outcome => "outcome", FailureReason::Identity => "identity", FailureReason::History => "history", FailureReason::Rejected => "rejected" };
+        let reason = match self.reason { FailureReason::DeadlineUnaccepted => "deadline-unaccepted", FailureReason::DeadlineTransport => "deadline-transport", FailureReason::DeadlineOperation => "deadline-operation", FailureReason::DeadlineEvents => "deadline-events", FailureReason::DeadlineNetwork => "deadline-network", FailureReason::DeadlineControls => "deadline-controls", FailureReason::Deadline => "deadline", FailureReason::Unavailable => "unavailable", FailureReason::Outcome => "outcome", FailureReason::Identity => "identity", FailureReason::History => "history", FailureReason::Rejected => "rejected" };
         format!("T1_REQUEST_FAILURE {stage} {reason}")
     }
 }
@@ -113,6 +113,7 @@ mod tests {
     #[test] fn failure_diagnostics_reject_payloads_and_unknown_fields() {
         let valid: Failure = serde_json::from_str(r#"{"stage":"resend","reason":"unavailable"}"#).unwrap();
         assert_eq!(valid.marker(), "T1_REQUEST_FAILURE resend unavailable");
+        for reason in ["unaccepted", "transport", "operation", "events", "network", "controls"] { let raw = format!(r#"{{"stage":"disable","reason":"deadline-{reason}"}}"#); let valid: Failure = serde_json::from_str(&raw).unwrap(); assert_eq!(valid.marker(), format!("T1_REQUEST_FAILURE disable deadline-{reason}")); }
         for raw in [r#"{"stage":"private text","reason":"rejected"}"#, r#"{"stage":"open","reason":"secret"}"#, r#"{"stage":"open","reason":"rejected","payload":"private"}"#] {
             assert!(serde_json::from_str::<Failure>(raw).is_err());
         }

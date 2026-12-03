@@ -5,7 +5,8 @@ export async function requestCheckStage(stage, work) {
   if (!requestCheckStages.includes(stage)) throw new Error('invalid check stage');
   try { return await work(); }
   catch (error) {
-    const reason = error?.message === 'request commit timeout' ? 'deadline'
+    const configurationReason = ['unaccepted', 'transport', 'operation', 'events', 'network', 'controls'].find(value => error?.message === `configuration deadline ${value}`);
+    const reason = configurationReason ? `deadline-${configurationReason}` : error?.message === 'request commit timeout' ? 'deadline'
       : error?.message === 'text control unavailable' ? 'unavailable'
       : error?.message === 'unexpected text completion' ? 'outcome'
       : error?.message === 'request identity changed' ? 'identity'

@@ -1948,3 +1948,13 @@
 - 验证结果：专项18/18，含文档最终相关110/110（/tmp/moss-r19-drain-related.log），完整npm test1124/1124（drain-full.log），零失败取消跳过；git diff --check通过。仅测试文档改动，不重复既有构建/原生/WebView成功操作，也不重新运行当前失败WebView来制造PASS。
 - 遗留问题：disable deadline尚未解决，成功WAL恢复按钮/物理验收、保留清理/旧设置加密历史迁移回滚生产单消费者/全负载异常I/O、真实聊天唤醒语音ASR播报退出恢复监听右Ctrl听写插入复制权限焦点互斥、项目Codex原聊天交接微信/默认Beam弹框/默认关闭HTTP/HTTPS浏览器语音、完整参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、macOS正式分发授权安装回滚Windows真机仍待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装；不恢复已移除面板、不改真实数据配置权限或原.local/。见docs/verification/2026-12-03-tauri-recovery-drain-check.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-018] observe recovery completion instead of polling counts`。
+
+## SC-20261203-019 配置身份与有界诊断（实际验收失败）
+
+- 北京时间：2026-12-03 16:33:29 +08:00。
+- 修改或新增：checkConfiguration要求新request身份/同请求completed/active空/queue0/transportPending=false/按钮与联网状态同时确认；闭合deadline-unaccepted/transport/operation/events/network/controls六类，不转发任何原错误或DOM值，Rust严格枚举与runner白名单同步；未增加权限，仍仅显式debug settings自检失败出口。同步测试PLAN/README/证据。
+- 遇到的难题：上轮独立disable deadline不足以定位根因；本轮构建后唯一实际WebView首轮start/service/ping后原生TIMEOUT，退出1、signal/error=null、timeout=true，未收到细分配置诊断（/tmp/moss-r19-config-webview.log）。只读文件检查两次外层超时，随后检查实际进程/文件无改动副作用。完整npm test首轮外层150秒中断，已有13条失败标记（包括client-control启动、恢复取消、打包DELETE/WAL恢复、协议及fork），无最终统计，不能仅称外层中断或记通过；这些超时/断言失败均保留，后续通过不解释根因。成功ps确认无任务测试/编译残留后用300秒外层补验，未改变内部任何测试deadline或并发。
+- 处理方式：保留历史disable及当前TIMEOUT，不重试WebView求通过，不声称已修复；诊断仅在renderer正常返回DOM超时时可用，原生先超时则仍粗标记。四项确定性测试覆盖旧标签不能满足新请求、完成排空、六类安全分类、失败/外来身份/不可用控件。不改3秒IPC/500ms stop/4秒DOM/20秒native/30秒runner。
+- 验证结果：专项34/34，最终相关117/117（/tmp/moss-r19-config-final-related.log）；完整补验1129/1129、62842.88525ms（config-full2.log），原config-full.log中断记录保留。Rust真实IPC51/51、5.04s（config-rust.log）；Tauri构建1m31s（config-build.log）；Mac非安装构建RUST_HOST_READY/APP_BUILT（config-mac.log）。git diff --check通过，成功ps未见任务探针编译Git残留。实际WebView失败，不能把测试构建当作该阶段实际验收通过。
+- 遗留问题：disable与当前native超时尚未定位解决，成功WAL恢复按钮/物理验收仍缺；完整保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载、真实聊天唤醒语音ASR播报退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装；不恢复已移除面板、不改真实配置数据权限与原.local/。证据docs/verification/2026-12-03-tauri-configuration-check.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-019] require fresh configuration completion and bounded diagnostics`。

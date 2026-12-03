@@ -1,3 +1,4 @@
+import { checkConfiguration } from './configuration-check.mjs';
 import { requestCheckStage } from './request-check-diagnostic.mjs';
 import { waitForRequestCommit } from './request-commit-wait.mjs';
 import { checkTextCompletion } from './request-completion-check.mjs';
@@ -19,15 +20,11 @@ export async function runRequestSelfCheck(document) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(key, 'synthetic-webview-key');
   key.dispatchEvent(new Event('input', { bubbles: true }));
   await wait(() => !document.querySelector('[data-request-enable]').disabled);
-  document.querySelector('[data-request-enable]').click();
-  await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '已启用'
-    && !document.querySelector('[data-request-disable]').disabled);
+  await checkConfiguration(document, wait, true);
   if (key.value !== '') throw new Error('credential input retained');
   });
   await requestCheckStage('disable', async () => {
-  document.querySelector('[data-request-disable]').click();
-  await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '关闭'
-    && !document.querySelector('[data-request-disable]').disabled);
+  await checkConfiguration(document, wait, false);
   });
   async function readHistory(expected) {
     return requestCheckStage('history', async () => {

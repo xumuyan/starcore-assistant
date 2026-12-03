@@ -452,3 +452,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 串行IPC就绪（SC-20261203-017）
 
 本轮诊断先实际得到resend deadline；排队cancel仍在途时，旧按钮可提前显示可用而controller拒绝重发。业务按钮现同时等待transportPending释放，cancel/ACK链不短暂公开idle，原取消和ACK/drain期限保留。自检仅失败输出闭合stage/reason枚举，不含原错误或聊天内容；修改后一次WebView两轮PASS不覆盖既有FAIL/TIMEOUT。成功WAL恢复按钮与完整新版仍未验收交付或安装；完整目标不缩减。见[证据](../docs/verification/2026-12-03-tauri-transport-readiness.md)。
+
+### 配置自检（SC-20261203-019）
+
+配置自检必须观察新请求身份和实际排空，不接受旧联网标签；正常DOM超时仅输出固定细分类。当前构建一次实际WebView首轮ping后原生TIMEOUT，未得到细分信息；disable deadline及完整稳定性尚未修复验收，不重复运行求PASS。见[证据](../docs/verification/2026-12-03-tauri-configuration-check.md)。完整新版未交付、未安装，成功WAL按钮及全范围仍待完成。
