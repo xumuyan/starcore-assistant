@@ -71,7 +71,10 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
       if (row.kind !== 'blob') throw new Error('invalid retained session');
       const shouldYield = budget.row(row.size);
       if (!(row.data instanceof Uint8Array) || row.data.byteLength !== row.size) throw new Error('invalid retained session');
-      const data = Buffer.from(row.data);
+      // SQLite owns this row's Uint8Array. Keep a bounded view of exactly its
+      // byte range instead of copying the whole ciphertext again. Nothing in
+      // authentication mutates it; all GCM calls finish before the next row.
+      const data = Buffer.from(row.data.buffer, row.data.byteOffset, row.data.byteLength);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));

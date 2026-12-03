@@ -2174,3 +2174,15 @@
 - 证据：docs/verification/2026-12-04-tauri-wal-test-drain.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-002] drain WAL recovery fixtures on cancellation`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：最终相关含文档111/111、3027.3685ms；完整回归/tmp/moss-r35-full.log1189项：1188通过、1失败、0取消，89486.949ms。最大行15006.158541ms报restore-worker.mjs:50的restore validation deadline exceeded（10秒监督器，不是外层取消）；累计authenticate4843ms，worker online257/sample8003/loop8003（active7785/idle0ms）、CPU8007（user628/system34ms）/exit10058ms，无receipt/over-limit/complete。唯一内部部分样本sqlite31982次/1004ms、crypto159860次/1623ms、yield627次/3433ms，不外推剩余记录或认定历史根因。原损坏WAL矩阵3502.368167ms通过，新增WAL实际exit清理390.606416ms通过，仍不代表完整回归通过。成功最终进程快照未见本任务probe/编译器/Git远程进程，既有服务不动。本批为未验收检查点；保留失败不重跑求PASS。
+
+## SC-20261204-003 恢复认证有界密文视图
+
+- 北京时间：2026-12-04 01:48:43 +08:00。
+- 修改或新增：retained-session在原行验证后使用Buffer.from(row.data.buffer,row.data.byteOffset,row.data.byteLength)，避免每行再次整块复制；全部行预算/GCM/IV/AAD/tag/final/JSON与原让出保持。新增真实129行及非零偏移无效前后填充两项测试，检查密码调用共享正确backing范围/输入与源文件不变/认证129次；更新计划证据和文档守卫。
+- 遇到的难题：全负载恢复超时仍在，不能仅由墙钟/CPU差认定原因；TypedArray转换多一次复制可由语义确认但收益未作对照，视图若忽略offset会误认证前后无效字节。上轮播放归属测试在初始化configured前失败，尚不到ID断言，不能误归因恢复或工具链。
+- 处理方式：起点d9933e69de1ffde384bd4578f67416414b7d2fac跟踪干净原.local/，读取规则计划日志无嵌套规则；上轮001/002已普通推送并精确确认，本轮只读远端20秒ETIMEDOUT不盲目重推。核实audit-full1186通过/1失败/2取消、158223.847792ms，最大行15170.501792ms/worker exit6471无receipt、WAL5117.72125ms、播放初始化43817.14925ms，原执行1188通过/1监督失败保留。仅改JS恢复热路径，不弱化认证或期限/并发，不访问真实数据或外部付费服务。
+- 验证结果：/tmp/moss-r36-related.log35/35、3589.212583ms；低负载authenticate1297/complete3062/worker receipt1599/exit1605ms。变化产品Rust58/58、5.05s；Tauri构建53.77s；唯一该构建WebView两轮及T1_RECOVERY_SOURCE_UNCHANGED/PASS。无原生源码改动不重复旧Mac/T0/exit或安装；完整回归另记。
+- 遗留问题：减少一份密文复制不等于SQLite全链路零复制或延迟/RSS/功耗提升，未证明历史超时根因修复。继续最大行/WAL/播放configured超时及后台长期稳定功耗异常I/O退出残留、旧配置加密历史迁移回滚生产单消费者可信运行时许可、真实聊天唤醒连续ASR播报恢复监听/右Ctrl写入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam受限浏览器语音、参考动效多DPI/Spaces睡眠付款真实页面手机实收/macOS分发授权安装回滚Windows真机。T1未整体验收、完整新版未交付、未安装；真实数据配置权限/.local/不动，不恢复工作台导航。
+- 证据：docs/verification/2026-12-04-tauri-ciphertext-view.md。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-003] authenticate bounded ciphertext views`；验证后普通push并核对远端，受阻如实报告。
+- 最终验证补记：相关含文档104/104、466.663917ms；完整回归/tmp/moss-r36-full.log1192/1192通过、0失败/取消/跳过，68466.347667ms。最大行累计authenticate3696/over-limit11856/corrupt-over-limit12158/complete12405ms；worker online83/receipt7927/exit7955ms，最终sqlite50012次/1118ms、crypto250000次/1605ms、yield925次/2921ms。损坏WAL2467.792333ms、播放归属170.243542ms通过。不是同环境旧新对照、不证明历史间歇失败已修复；尤其播放路径未改，不能用此次通过归因本批复制优化。最终成功进程快照未见本任务probe/编译器/Git远程进程，既有服务不动；T1整体与完整目标未验收。

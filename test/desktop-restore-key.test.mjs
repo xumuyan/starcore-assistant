@@ -5,10 +5,10 @@ import {syncBuiltinESMExports} from 'node:module';
 import {mkdtempSync,realpathSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {DatabaseSync} from 'node:sqlite';
+import {DatabaseSync,StatementSync} from 'node:sqlite';
 import {createServiceAdapter} from '../desktop/sidecar/service-adapter.mjs';
 import {LocalVault} from '../src/assistant-vault.mjs';
-import {validateRetainedSession} from '../desktop/sidecar/retained-session.mjs';
+import {RESTORE_ROW_QUERY,validateRetainedSession} from '../desktop/sidecar/retained-session.mjs';
 async function fixture(t){
  const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-restore-key-')));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const a=createServiceAdapter({root,emit(){}});await a.start();const id=a.retainedSession();await a.close();
@@ -52,4 +52,43 @@ test('key conversion failure clears raw bytes and pre-abort never imports a key'
   await assert.rejects(validateRetainedSession(f.root,f.id),e=>e===error);assert.equal(calls,1);assert.deepEqual(raw,Buffer.alloc(32));
   const controller=new AbortController();controller.abort();await assert.rejects(validateRetainedSession(f.root,f.id,{signal:controller.signal}),{name:'AbortError'});assert.equal(calls,1);
  }finally{t.mock.restoreAll();syncBuiltinESMExports();}
+});
+
+for(const padded of [false,true])test(`restore authenticates bounded SQLite byte views without full ciphertext copies (padded=${padded})`,async t=>{
+ const f=await fixture(t),before=readFileSync(f.path),keyBefore=readFileSync(join(f.dir,'master.key'));
+ const iterate=StatementSync.prototype.iterate,decipher=crypto.createDecipheriv;
+ const rows=[];let current,authenticated=0;
+ t.mock.method(StatementSync.prototype,'iterate',function(...args){
+  const iterator=Reflect.apply(iterate,this,args),next=iterator.next.bind(iterator);
+  iterator.next=()=>{
+   const result=next();
+   if(!result.done&&Object.hasOwn(result.value,'data')){
+    const row=result.value,bytes=row.data;
+    // Retain real SQLite ciphertext; exercise a nonzero-offset subview with
+    // deliberately invalid prefix/suffix to detect accidental whole-buffer use.
+    assert.ok(bytes instanceof Uint8Array);
+    if(padded){const backing=new Uint8Array(bytes.length+29).fill(0xa5);backing.set(bytes,11);row.data=backing.subarray(11,11+bytes.length);}
+    current=row.data;rows.push({data:current,copy:Buffer.from(current.buffer)});
+   }
+   return result;
+  };return iterator;
+ });
+ t.mock.method(crypto,'createDecipheriv',(...args)=>{
+  const row=current,base=row.byteOffset;
+  assert.equal(args[2].buffer,row.buffer);assert.equal(args[2].byteOffset,base+4);assert.equal(args[2].length,12);
+  const cipher=decipher(...args),tag=cipher.setAuthTag.bind(cipher),update=cipher.update.bind(cipher),final=cipher.final.bind(cipher);
+  cipher.setAuthTag=data=>{assert.equal(data.buffer,row.buffer);assert.equal(data.byteOffset,base+row.byteLength-16);assert.equal(data.length,16);return tag(data);};
+  cipher.update=data=>{assert.equal(data.buffer,row.buffer);assert.equal(data.byteOffset,base+16);assert.equal(data.length,row.byteLength-32);return update(data);};
+  cipher.final=()=>{const result=final();authenticated++;return result;};return cipher;
+ });syncBuiltinESMExports();
+ try{assert.equal(await validateRetainedSession(f.root,f.id),join(f.root,f.id));}
+ finally{t.mock.restoreAll();syncBuiltinESMExports();}
+ assert.equal(rows.length,129);assert.equal(authenticated,129);
+ for(const {data,copy} of rows)assert.deepEqual(Buffer.from(data.buffer),copy);
+ assert.deepEqual(readFileSync(f.path),before);assert.deepEqual(readFileSync(join(f.dir,'master.key')),keyBefore);
+ // Keep the guarded projection, every-row scan and all original limits.
+ const source=readFileSync(new URL('../desktop/sidecar/retained-session.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('Buffer.from(row.data.buffer, row.data.byteOffset, row.data.byteLength)'));
+ assert.ok(source.includes('iterate(32, RESTORE_LIMITS.rowBytes)'));assert.ok(source.includes('budget.row(row.size)'));
+ assert.ok(RESTORE_ROW_QUERY.includes('ELSE NULL'));assert.doesNotMatch(RESTORE_ROW_QUERY,/WHERE|LIMIT/);
 });
