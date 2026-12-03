@@ -29,3 +29,11 @@ test('native manifest is a bounded closed schema before binary validation, not p
  assert.ok(runtime.indexOf('crate::runtime_manifest::verify(')<runtime.indexOf('pinned(&node'));
  assert.doesNotMatch(native.slice(0,native.indexOf('#[cfg(test)]')),/Command::new|fetch|current_exe|var_os/);
 });
+
+test('native seal checks strict resources and fixed probe identity without shell or trust fallback',()=>{
+ const seal=read('desktop/src-tauri/src/runtime_seal.rs'),production=seal.slice(0,seal.indexOf('#[cfg(all(test'));
+ for(const text of ['SecStaticCodeCheckValidity','SecStaticCodeCreateWithPath','SecRequirementCreateWithString','CFRelease','impl Drop for Owned','(1 << 0) | (1 << 3) | (1 << 4)','info[CFBundleIdentifier]','info[CFBundleExecutable]','runtime bundle seal invalid'])assert.ok(production.includes(text));
+ assert.doesNotMatch(production,/Command::new|var_os|unwrap|set_var/);
+ const runtime=read('desktop/src-tauri/src/runtime.rs');assert.ok(runtime.indexOf('crate::runtime_seal::verify(&app)?')<runtime.indexOf('Ok(node)'));
+ assert.ok(runtime.includes('bundled runtime not available'));
+});

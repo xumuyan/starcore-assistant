@@ -511,3 +511,7 @@ macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不�
 ### 原生运行时清单（SC-20261204-011）
 
 包内debug选择在Node/LICENSE校验前增加manifest.json验证：打开描述符限4096字节、末级链接/非普通/FIFO拒绝，严格JSON UTF-8及固定字段/版本/平台/归档与成员hash，重复/未知/缺失字段拒绝。原生接受字段重排及JSON空白（离线工具仍要求字段顺序），不将清单用作可执行路径或release授权；启动时整包签名及产品发行信任仍未完成。
+
+### 启动时本地封印检查（SC-20261204-012）
+
+包内debug启动在固定Node/LICENSE和manifest校验后，直接使用macOS Security框架进行all-architectures/nested-code/strict静态有效性校验，并要求代码标识、Info.plist的CFBundleIdentifier及CFBundleExecutable为固定探针身份。每次启动重验，无外部shell、无成功缓存；不跳过资源或主程序。系统验证调用没有硬超时，仍在阻塞worker内；原IPC/DOM期限不变。本地ad-hoc封印不构成Developer ID发布者信任/Gatekeeper公证，也不防同账户重新签名或验证后替换，release依旧关闭。

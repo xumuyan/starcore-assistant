@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-011）：包内原生启动增加有界manifest校验，4096字节严格JSON/UTF-8及固定字段，重复/未知/缺失拒绝；原生接受重排/空白而离线仍要求字段顺序。相关14/14、Rust65/65，新包无外部Node两轮WebView/六类清单篡改拒绝通过，Mac构建通过仅dist。完整1230/1230通过（68527.286ms），相关含文档121/121；仍未启动时整包签名/产品发行信任，release关闭，不安装。上轮010远端查询仍超时未确认，不盲补推。T1未整体验收、完整新版未交付、未安装，全部迁移稳定语音业务物理双平台范围不变。见[原生清单证据](docs/verification/2026-12-04-tauri-native-manifest.md)。
+当前下一步（SC-20261204-012）：包内debug启动增加macOS Security原生整包strict/nested/all-architectures封印校验和固定代码及Info.plist身份，默认关闭不开放release。本批相关15/15、Rust68/68、新包两轮WebView/三类实际封印异常拒绝通过，Mac构建通过仅dist。完整1232/1232通过（86857.256333ms），相关含文档123/123；本地ad-hoc封印不是发布者信任/公证，正式产品策略许可仍缺。已只读确认远端ae4383e，010/011未上线，后续普通push并核对。T1未整体验收、完整新版未交付、未安装，全部迁移稳定语音业务物理双平台范围不变。见[原生封印证据](docs/verification/2026-12-04-tauri-native-seal.md)。
+
+历史原生清单检查点（SC-20261204-011）：包内原生启动增加有界manifest校验，4096字节严格JSON/UTF-8及固定字段，重复/未知/缺失拒绝；原生接受重排/空白而离线仍要求字段顺序。相关14/14、Rust65/65，新包无外部Node两轮WebView/六类清单篡改拒绝通过，Mac构建通过仅dist。完整1230/1230通过（68527.286ms），相关含文档121/121；仍未启动时整包签名/产品发行信任，release关闭，不安装。上轮010远端查询仍超时未确认，不盲补推。T1未整体验收、完整新版未交付、未安装，全部迁移稳定语音业务物理双平台范围不变。见[原生清单证据](docs/verification/2026-12-04-tauri-native-manifest.md)。
 
 历史原生包内选择检查点（SC-20261204-010）：debug显式MOSS_T1_BUNDLED=1原生current_exe包内定位，每次有界SHA256校验Node/LICENSE，冲突不回退；settings授权/release关闭不变。初次hash10917ms导致新包start后失败，保留；仅sha2优化后548ms，原期限不变，变化后Rust62/62、新包无外部Node两轮WebView及篡改拒绝实际通过。完整1228/1228通过（67211.63625ms），相关含文档127/127；不验证启动时整包签名/manifest，不是release信任或安装交付。T1未整体验收、完整新版未交付、未安装，全部业务语音迁移稳定物理双平台范围不变。见[原生包内选择证据](docs/verification/2026-12-04-tauri-native-runtime.md)。
 

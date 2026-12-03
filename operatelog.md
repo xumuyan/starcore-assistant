@@ -2286,3 +2286,17 @@
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-011] validate bundled runtime manifest before native start`；普通push并核对远端，受阻如实报告。
 
 - 最终回归：完整/tmp/moss-r43-full.log1230/1230通过、0失败/取消/跳过、68527.286ms；相关含文档121/121、546.010458ms。最大行authenticate3322/complete11816ms、worker online133/receipt8001/exit8034ms；sqlite50012/1103ms、crypto250000/1536ms、yield910/3186ms；8秒sample ELU active7873ms与CPU user819/system42ms不可混称，不代表历史间歇根因修复。
+
+## SC-20261204-012 原生启动本地封印检查
+
+- 北京时间：2026-12-04 03:56:34 +08:00。
+- 修改或新增：runtime_seal.rs通过macOS Security公开API进行all architectures/nested/strict整包有效性检查，要求固定code id及Info.plist身份/主程序。每次包内debug启动在成员hash/manifest之后执行，无shell/缓存/回退；RAII释放所有Create结果。
+- 遇到的难题：仅固定Node/清单不足以检测外层资源变更；ad-hoc有效封印也不能证明身份或发布者。新增JS断言首次有正则SyntaxError，日志/tmp/moss-r44-related.log保留。
+- 处理方式：固定requirement涵盖代码/签名plist身份，Security框架严格校验；修正测试正则不改变产品政策。明确本地完整性不是Developer ID/Gatekeeper公证且不能防同账户重签/验证后交换；系统验证无硬时限，原IPC/DOM期限不变。
+- 验证结果：Rust68/68/5.07s，修正后相关15/15/257.511958ms；本次新包TLyM0V无外部Node两轮WebView PASS及源不变，前后严格签名hash一致。三个实际副本新增资源/删除封印/修改plist再签名均在服务前被原生seal拒绝，无新root、副本删除、源不变。Mac APP_BUILT仅dist。完整回归另记。
+- 状态核对：起点ffc9b6d78d3e6f32dc4a37b8be3d8968c5cb967e跟踪干净仅.local/；核实上轮audit1230/1230/110189.882541ms，无本任务进程残留。本轮只读远端成功ae4383e39d0997fb1207679eabd64a6a53971e41，010/011确未上线，后续普通push包括已验证祖先。
+- 遗留问题：正式发行信任更新/签名公证完整许可、迁移回滚生产单消费者稳定功耗异常I/O残留历史恢复/WAL/播放/ENOENT、全部真实语音听写业务桌面付款手机macOS授权安装回滚Windows仍未验收。release关闭，T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-native-seal.md和/tmp/moss-r44-{rust,related,related2,build,webview,reject,mac}.log。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-012] verify native debug bundle seal and identity`；普通push后核对远端，失败如实保留本地提交。
+
+- 最终回归：完整/tmp/moss-r44-full.log1232/1232、0失败/取消/跳过、86857.256333ms；相关含文档123/123、503.412667ms。最大行authenticate2597/complete9694ms，worker online94/receipt6641/exit6646ms，sqlite50012/957ms、crypto250000/1439ms、yield889/2611ms，不推断历史间歇根因已修复。
