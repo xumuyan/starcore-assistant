@@ -495,3 +495,7 @@ SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag
 ### 离线候选Node运行时（SC-20261204-006）
 
 显式执行 `node desktop/stage-node-runtime.mjs --archive /absolute/path/node-v24.15.0-darwin-arm64.tar.xz`，只接受源码固定官方归档hash，创建新的临时私有目录并提取固定node及完整LICENSE，输出NODE_RUNTIME_STAGED。`--verify /absolute/staged/directory`只做离线完整性核对。工具不下载/安装/签名/修改产品配置，结果不是release可用声明。当前仅macOS ARM64；发布启动仍拒绝bundled runtime not available，签名封装可信路径接线和完整产品许可仍待完成。见[证据](../docs/verification/2026-12-04-tauri-node-runtime.md)。
+
+### 内嵌运行时封装练习（SC-20261204-008）
+
+`node desktop/package-runtime-probe.mjs --probe /absolute/isolated/Probe.app --runtime /absolute/staged/runtime` 只验证隔离探针并复制到新临时目录，内嵌固定Node/完整许可证、保留Node签名，对外包做ad-hoc封印。不会构建/安装/启动GUI，源应用必须严格签名有效且不含链接，既有运行时槽位拒绝覆盖。输入旧探针不是当前源码构建证明，release选择内嵌Node尚未接线；不是产品Developer ID、公证或完整交付。见[证据](../docs/verification/2026-12-04-tauri-runtime-package.md)。

@@ -2234,3 +2234,15 @@
 - 证据：docs/verification/2026-12-04-tauri-runtime-manifest.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-007] bound runtime manifest file reads`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：完整/tmp/moss-r39-full.log1214/1214通过、0失败/取消/跳过，66849.083167ms；相关含文档121/121、588.061084ms。最大行累计authenticate4095/complete12512ms、worker online77/receipt7717/exit7759ms，最终sqlite50012/1177ms、crypto250000/1635ms、yield911/2854ms；不是历史间歇问题根因修复证据。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。
+
+## SC-20261204-008 内嵌运行时副本封装
+
+- 北京时间：2026-12-04 02:47:01 +08:00。
+- 修改或新增：package-runtime-probe.mjs显式隔离探针/固定Node候选，只复制到新临时目录，固定内嵌路径/完整LICENSE/原Node签名，外包ad-hoc封印与源不变、签名前后hash记录；新增测试README计划证据守卫。
+- 遇到的难题：初次封装失败且清理，诊断再调用报probe source changed；外包签名可更新主程序签名字节，签名后不能用签名前主程序hash作为未变断言。旧探针不是当前源码证明，内嵌存在不代表release已选择它。
+- 处理方式：起点971ee98跟踪干净仅原.local/，读规则计划日志无嵌套规则，远端精确同HEAD，006/007已线上不重推；核实audit1214/1214、63042.491083ms。保留两次失败，调整为签名前比较主程序、签名后记录成品hash且整包严格验证，源树不变/固定Nodehash仍检查。只读已安装探针作为复制源，未改/启动它。
+- 验证结果：初始23/23、303.563583ms，修正后23/23、333.172959ms；/tmp/moss-r40-package2.log成品/private/tmp/moss-runtime-package-9SS1PS。artifact日志实际Node空环境SQLite与版本架构通过，LICENSE篡改和未封资源拒绝，源及成品hash不变/临时副本清理。完整回归另记；无原生改动，不重复成功准备/构建/Rust/WebView/安装。
+- 遗留问题：尚未当前源码最终封装、release可信内置路径接线、产品签名公证完整许可；旧数据迁移回滚单消费者后台稳定功耗异常I/O退出残留历史ENOENT恢复/WAL/播放、真实聊天唤醒ASR播报听写写入复制Esc权限焦点业务交接微信Beam浏览器参考动效多DPI/Spaces睡眠付款手机实收macOS授权安装回滚Windows真机范围全保留。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动，不恢复取消面板。
+- 证据：docs/verification/2026-12-04-tauri-runtime-package.md；/tmp/moss-r40-{package,package-diagnostic,package2,artifact}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-008] seal copied probe with pinned Node runtime`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：完整/tmp/moss-r40-full.log1220/1220通过、0失败/取消/跳过，63414.532625ms；相关含文档127/127、571.079542ms。最大行累计authenticate3438/complete11239ms、worker online129/receipt7254/exit7266ms，最终sqlite50012/1118ms、crypto250000/1511ms、yield904/2701ms；不代表历史间歇根因修复。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。
