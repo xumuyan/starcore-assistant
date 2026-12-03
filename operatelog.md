@@ -2017,3 +2017,15 @@
 - 遗留问题：热journal成功按钮完整验收受authority等待阻碍，解除条件是定位等待并取得当前构建完整流程/源不变证据，物理输入另验。历史停滞/长期后台功耗稳定、残留保留清理/异常I/O取消全负载/旧配置加密历史迁移回滚生产单消费者，真实聊天唤醒连续语音ASR播报恢复监听、右Ctrl听写插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。T1未整体验收、完整新版未交付、未安装；不恢复已删除面板，不改真实配置数据权限/.local/。
 - 证据：docs/verification/2026-12-03-tauri-journal-button.md；PLAN/README同步。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-024] exercise hot journal recovery without masking live failure`。
+
+## SC-20261203-025 等待链路分段与恢复按钮当前证据
+
+- 北京时间：2026-12-03 18:14:10 +08:00。
+- 修改或新增：显式自检原生16项环增加paced/locked/written/received/validated/retiring/retired，不含身份载荷；按实际pacing/取锁/写入/读取/校验/Session Drop回收顺序记录，runner闭合枚举保持48条64KiB边界。Rust真实正常/陈旧请求/SIGKILL自有child错误退休及独立取锁测试，JS白名单与调用位置断言。50000条实际worker测试仅新增固定阶段累计毫秒，原15000ms测试、10000ms预算、全部认证/源不变/响应/超限断言和默认并发不变。
+- 遇到的难题：核对第22轮独立日志1140通过/1项15007.573708ms取消；历史authority deadline最后poll worker无返回仍未解释。文档首轮专项79/110、31个旧当前下一步024断言失败，并非业务测试失败。
+- 处理方式：未重跑旧构建，不延长超时/串行回归/重试求PASS；增加边界帮助下次自然失败定位。更新全部旧当前指向025及保留024历史失败守卫，未删断言。record仍原Mutex lock，失败dump try_lock，诊断可能扰动时序；本批不是业务修复。
+- 验证结果：/tmp/moss-r23-related.log专项24/24；rust.log 58/58、4.87s；build.log Tauri47.79s。当前变化构建唯一webview.log两轮WAL+热journal实际DOM按钮、新副本、唯一合成已提交历史、ACK/drain/stop/reap、七源文件不变及PASS，首次取得热journal完整程序驱动分项证据，非物理验收或全部恢复矩阵。full.log 1141/1141、62563.390125ms；最大行累计完成9245ms，其中准备2627ms/认证段6228ms。diagnostic.log 5/5。mac.log非安装RUST_HOST_READY/APP_BUILT。文档修正后final-related2.log 110/110、2757.940292ms；final-full.log 1142/1142、64463.795375ms，最大行累计完成11563ms（准备3370ms/认证段7663ms），不能据当前通过解释历史超时。日志均前缀/tmp/moss-r23-，保留final-related.log失败。git diff --check通过，成功ps无本任务探针编译Git残留。
+- 远端核对：开始只读确认本地/远端d01f05c722230324445c164e5271adede25511a5相同，未重推旧提交；本批提交后普通push精确核对。
+- 遗留问题：历史authority及返回后无ACK/disable/恢复失败/13失败和15秒超时仍未定位，当前无失败细分边界，不能宣称稳定修复；长期隐藏功耗/系统I/O退出延迟/异常负载取消/崩溃残留保留清理/旧配置加密历史迁移回滚生产单消费者继续。完整真实聊天唤醒连续语音ASR播报恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
+- 证据：docs/verification/2026-12-03-tauri-wait-boundaries.md，PLAN/README同步。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-025] distinguish request waits and restore test phases`。

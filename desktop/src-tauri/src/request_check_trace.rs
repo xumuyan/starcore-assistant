@@ -15,8 +15,8 @@ impl Kind {
     fn word(self) -> &'static str { match self { Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
 }
 #[derive(Clone, Copy)]
-pub enum Boundary { Enter, Worker, Returned, Failed }
-impl Boundary { fn word(self)-> &'static str { match self {Self::Enter=>"enter",Self::Worker=>"worker",Self::Returned=>"returned",Self::Failed=>"failed"} } }
+pub enum Boundary { Enter, Worker, Paced, Locked, Written, Received, Validated, Retiring, Retired, Returned, Failed }
+impl Boundary { fn word(self)-> &'static str { match self {Self::Enter=>"enter",Self::Worker=>"worker",Self::Paced=>"paced",Self::Locked=>"locked",Self::Written=>"written",Self::Received=>"received",Self::Validated=>"validated",Self::Retiring=>"retiring",Self::Retired=>"retired",Self::Returned=>"returned",Self::Failed=>"failed"} } }
 #[derive(Default)]
 pub struct Trace { entries: VecDeque<(Kind, Boundary, u8)> }
 impl Trace {

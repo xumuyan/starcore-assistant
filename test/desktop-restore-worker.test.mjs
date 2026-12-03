@@ -57,19 +57,27 @@ test('actual synchronously stalled worker cannot block parent and cancellation w
  const exit=once(worker,'exit');controller.abort();await rejected;assert.deepEqual(await exit,[1]);assert.equal(worker.threadId,-1);
 });
 test('actual worker authenticates 50000 encrypted rows, rejects row 50001, preserves bytes and parent responsiveness',{timeout:15000},async t=>{
+ const begin=performance.now();
+ const mark=phase=>t.diagnostic('RESTORE_LIMIT_PHASE '+phase+' '+Math.round(performance.now()-begin)+'ms');
+ mark('setup');
  const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-worker-limit-')));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const adapter=createServiceAdapter({root,emit(){}});await adapter.start();const id=adapter.retainedSession();await adapter.close();
  const dir=join(root,id,'assistant'),path=join(dir,'conversations.sqlite'),vault=new LocalVault(dir),db=new DatabaseSync(path);
+ mark('populate');
  const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)');db.exec('BEGIN');
  for(let id=1;id<=50000;id++)insert.run(id,vault.seal({role:'user',content:'synthetic maximum'},`message/${id}`));db.exec('COMMIT');db.close();
+ mark('authenticate');
  const before=readFileSync(path);let ticks=0;const timer=setInterval(()=>ticks++,5);
  try {assert.equal(await validateInWorker(root,id),join(root,id));} finally {clearInterval(timer);}
  assert.ok(ticks>0);assert.deepEqual(readFileSync(path),before);
+ mark('over-limit');
  const writer=new DatabaseSync(path);writer.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(50001,vault.seal({role:'user',content:'synthetic over limit'},'message/50001'));writer.close();
  const over=readFileSync(path);await assert.rejects(validateInWorker(root,id),/restore limits exceeded/);assert.deepEqual(readFileSync(path),over);
  // Population check must precede decryption, not spend a full pass before refusal.
+ mark('corrupt-over-limit');
  const corrupt=new DatabaseSync(path);corrupt.prepare('UPDATE sealed_messages SET data=? WHERE id=1').run(Buffer.alloc(40));corrupt.close();
  const rejectedBytes=readFileSync(path);await assert.rejects(validateInWorker(root,id),/restore limits exceeded/);assert.deepEqual(readFileSync(path),rejectedBytes);
+ mark('complete');
 });
 
 test('failed terminate promise cannot release ownership before an exit event',async()=>{

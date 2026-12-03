@@ -1,5 +1,6 @@
 //! Opt-in development transport and isolated empty service check. No user data/voice or shell API.
 use serde::Serialize;
+use crate::request_check_trace::Boundary;
 use crate::request_protocol::{Request, Reply, identity};
 use std::{io::{BufRead, BufReader, Read, Write}, path::PathBuf, sync::{mpsc, Mutex, Arc, atomic::{AtomicBool, Ordering}}, thread, time::{Duration, Instant}};
 use tauri::{Manager, WebviewWindow};
@@ -93,7 +94,9 @@ impl Session {
         self.session_id = Some(id.to_owned()); self.business.store(true, Ordering::SeqCst);
         Ok(id.to_owned())
     }
-    fn request(&mut self, command: Request) -> Result<Reply, String> {
+    #[cfg(test)]
+    fn request(&mut self, command: Request) -> Result<Reply, String> { self.request_traced(command, &|_| {}) }
+    fn request_traced(&mut self, command: Request, trace: &impl Fn(Boundary)) -> Result<Reply, String> {
         let id = self.session_id.as_ref().ok_or("session not open")?;
         self.request_seq = self.request_seq.checked_add(1).filter(|n| *n <= 9_007_199_254_740_991).ok_or("sequence exhausted")?;
         let mut value = serde_json::to_value(command).map_err(|_| "invalid request")?;
@@ -101,9 +104,12 @@ impl Session {
         let line = serde_json::to_string(&value).map_err(|_| "invalid request")?;
         if line.len() + 1 > 65_536 { return Err("request too large".into()); }
         writeln!(self.input.as_mut().ok_or("sidecar closed")?, "{}", line).map_err(|_| "sidecar write failed")?;
+        trace(Boundary::Written);
         let line = self.replies.recv_timeout(DEADLINE).map_err(|_| "request response unavailable")?;
+        trace(Boundary::Received);
         let reply: Reply = serde_json::from_str(&line).map_err(|_| "invalid response")?;
         if !reply.valid(id, self.request_seq) { return Err("invalid response identity or payload".into()); }
+        trace(Boundary::Validated);
         Ok(reply)
     }
     fn stop(&mut self) -> Result<StopOutcome, String> {
@@ -167,13 +173,16 @@ impl Bridge {
         let result = guard.as_mut().ok_or("sidecar disabled")?.open_requests();
         if result.is_err() { guard.take(); } result
     }
-    fn request(&self, identity: &str, command: Request) -> Result<Reply, String> {
+    #[cfg(test)]
+    fn request(&self, identity: &str, command: Request) -> Result<Reply, String> { self.request_traced(identity, command, &|_| {}) }
+    fn request_traced(&self, identity: &str, command: Request, trace: &impl Fn(Boundary)) -> Result<Reply, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
+        trace(Boundary::Locked);
         let session = guard.as_mut().ok_or("sidecar disabled")?;
         // Stale UI must not kill or send commands to a new session.
         if session.session_id.as_deref() != Some(identity) || !command.valid() { return Err("invalid request identity or payload".into()); }
-        let result = session.request(command);
-        if result.is_err() { guard.take(); } result
+        let result = session.request_traced(command, trace);
+        if result.is_err() { trace(Boundary::Retiring); guard.take(); trace(Boundary::Retired); } result
     }
     fn ping(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
@@ -251,7 +260,8 @@ pub async fn sidecar_request(caller: WebviewWindow, session: String, command: Re
         // Pace only poll on the native worker, before acquiring the bridge lock.
         // The hidden WebView must not supply timer ticks to advance this stream.
         pace_request(&command);
-        let result = caller.state::<Bridge>().request(&session, command);
+        check.trace(kind, Boundary::Paced, None);
+        let result = caller.state::<Bridge>().request_traced(&session, command, &|boundary| check.trace(kind, boundary, None));
         check.trace(kind, if result.is_ok() { Boundary::Returned } else { Boundary::Failed }, result.as_ref().ok());
         result
     }).await.map_err(|_| "sidecar worker failed")?
@@ -262,6 +272,30 @@ pub mod tests {
     use super::*;
     use std::process::{Child, Command, Stdio};
     fn node() -> PathBuf { std::env::var_os("MOSS_T1_NODE").expect("explicit test runtime required").into() }
+    #[test] fn request_trace_marks_actual_lock_write_receive_validate_and_retirement() {
+        use crate::request_check_trace::{Trace, Kind};
+        use std::cell::RefCell;
+        let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();
+        let trace = RefCell::new(Trace::default());
+        let record = |boundary| trace.borrow_mut().record(Kind::Poll, boundary, None);
+        bridge.request_traced(&id, Request::Poll {}, &record).unwrap();
+        assert_eq!(trace.borrow().markers(), vec!["T1_REQUEST_BOUNDARY poll locked 0000", "T1_REQUEST_BOUNDARY poll written 0000", "T1_REQUEST_BOUNDARY poll received 0000", "T1_REQUEST_BOUNDARY poll validated 0000"]);
+        *trace.borrow_mut() = Trace::default();
+        assert!(bridge.request_traced("stale", Request::Poll {}, &record).is_err());
+        assert_eq!(trace.borrow().markers(), vec!["T1_REQUEST_BOUNDARY poll locked 0000"]);
+        // Kill only this owned child. The queued/EOF reader must fail closed, and
+        // retired is recorded only after Session Drop's actual stop/reap/join.
+        bridge.0.lock().unwrap().as_mut().unwrap().child.kill().unwrap();
+        *trace.borrow_mut() = Trace::default();
+        assert!(bridge.request_traced(&id, Request::Poll {}, &record).is_err());
+        let markers=trace.borrow().markers();
+        assert_eq!(markers.first().unwrap(), "T1_REQUEST_BOUNDARY poll locked 0000");
+        assert_eq!(&markers[markers.len()-2..], &["T1_REQUEST_BOUNDARY poll retiring 0000", "T1_REQUEST_BOUNDARY poll retired 0000"]);
+        assert!(!markers.iter().any(|line| line.contains("validated")));
+        assert!(bridge.0.lock().unwrap().is_none());
+        crate::isolation::tests::contender(&area.0, true);
+    }
     #[test] fn native_poll_pacing_only_applies_to_poll_and_never_changes_protocol_deadline() {
         assert_eq!(poll_delay(&Request::Poll {}), Some(Duration::from_millis(50)));
         for command in [Request::Text { text: "synthetic".into() }, Request::History { before: 1 }, Request::Ack { request: 1, revision: 1 }, Request::Cancel { request: 1 }, Request::Configure { enabled: false, key: "".into(), model: "synthetic".into() }] {

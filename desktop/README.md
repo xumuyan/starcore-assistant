@@ -469,3 +469,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 
 ### 热journal按钮检查（SC-20261203-024，未验收）
 自检增加固定SIGKILL热journal、七源文件不变和唯一已提交历史断言。当前唯一WebView第二轮authority deadline失败，最后poll worker未返回，不重复至通过；第一轮到stop不代表完整验收。Rust57/57、完整1141/1141，[失败证据](../docs/verification/2026-12-03-tauri-journal-button.md)。完整新版未交付、未安装。
+
+### 等待边界及恢复证据（SC-20261203-025）
+仅自检新增原生pacing/锁/写入/接收/校验/退休边界，最大行测试固定阶段耗时；未改期限或业务。当前构建一次WebView两轮WAL+热journal及七源文件不变PASS，取得程序驱动恢复按钮分项证据；历史authority失败与15秒测试超时仍未解释，非长期稳定/物理验收。见[验证记录](../docs/verification/2026-12-03-tauri-wait-boundaries.md)，完整新版未交付、未安装。

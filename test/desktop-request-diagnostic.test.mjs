@@ -43,5 +43,18 @@ test('native boundary evidence is bounded, failure-only and cannot certify rende
  assert.doesNotMatch(trace,/println!|eprintln!|\.content|\.name|\.model|\.key|r\.session/);
  const check=read('desktop/src-tauri/src/sidecar_check.rs');assert.ok(check.includes('if !passed { check.dump_trace(); }'));assert.ok(check.includes('self.trace.try_lock()'));assert.ok(check.includes('if self.base.is_some()'));
  const native=read('desktop/src-tauri/src/sidecar.rs');assert.ok(native.indexOf('authorize(caller.label())?',native.indexOf('pub async fn sidecar_request'))<native.indexOf('let kind = Kind::of'));
+ const runner=read('desktop/check-sidecar-webview.mjs');
+ const pattern=runner.match(/filter\(line => (\/\^.*?\$\/)\.test\(line\)\)/)[1];
+ const accepts=new RegExp(pattern.slice(1,-1));
+ for(const boundary of ['paced','locked','written','received','validated','retiring','retired']) {
+   assert.ok(accepts.test('T1_REQUEST_BOUNDARY poll '+boundary+' 0000'));
+   assert.equal(accepts.test('T1_REQUEST_BOUNDARY poll '+boundary+' private'),false);
+ }
+ assert.equal(accepts.test('T1_REQUEST_BOUNDARY poll arbitrary 0000'),false);
+ const session=native.slice(native.indexOf('fn request_traced(&mut self'),native.indexOf('fn stop(&mut self'));
+ assert.ok(session.indexOf('trace(Boundary::Written)')>session.indexOf('writeln!'));
+ assert.ok(session.indexOf('trace(Boundary::Received)')>session.indexOf('recv_timeout(DEADLINE)'));
+ assert.ok(session.indexOf('trace(Boundary::Validated)')>session.indexOf('reply.valid'));
+ assert.ok(native.includes('trace(Boundary::Retiring); guard.take(); trace(Boundary::Retired)'));
  assert.ok(native.includes('result.as_ref().ok()'));assert.ok(read('desktop/src-tauri/src/main.rs').includes('handle.state::<sidecar_check::Check>().dump_trace();'));
 });

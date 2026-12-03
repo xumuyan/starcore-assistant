@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-024）：补入真实SIGKILL热journal合成夹具、七源文件不变检查及实际恢复按钮/唯一已提交历史接线，Rust57/57、完整1141/1141。但当前构建唯一WebView第二轮authority deadline失败，最后poll worker未见返回；第一轮到stop不能替代整体验收与结束源不变。热journal按钮仍未验收，不重试求PASS；先定位50ms pacing/Bridge/Node写读边界，保留历史返回后无ACK的不同失败。继续下述完整稳定数据迁移回滚语音听写业务付款体验macOS分发Windows范围，T1未整体验收、完整新版未交付、未安装。见[热journal按钮失败证据](docs/verification/2026-12-03-tauri-journal-button.md)。
+当前下一步（SC-20261203-025）：第22轮独立回归1140通过/1超时取消保持失败；本批增加原生paced/locked/written/received/validated/retiring/retired和最大行测试六阶段毫秒诊断，不改超时/ACK/业务实现/默认并发。当前唯一WebView两轮WAL+热journal成功DOM恢复、唯一已提交历史、排空停止及七源文件不变PASS，取得热journal按钮程序驱动分项证据（非物理输入/全矩阵）。Rust58/58，本批最终完整1142/1142，但无当前失败的细分边界，历史authority及返回后无ACK和15秒超时仍未解释，不能宣布稳定性修复。继续定位自然失败、稳定数据兼容迁移回滚与下述完整语音听写业务付款体验macOS分发Windows范围，T1未整体验收、完整新版未交付、未安装。见[等待边界与恢复证据](docs/verification/2026-12-03-tauri-wait-boundaries.md)。
+
+热journal失败检查点（SC-20261203-024）：补入真实SIGKILL热journal合成夹具、七源文件不变检查及实际恢复按钮/唯一已提交历史接线，Rust57/57、完整1141/1141。但当前构建唯一WebView第二轮authority deadline失败，最后poll worker未见返回；第一轮到stop不能替代整体验收与结束源不变。热journal按钮仍未验收，不重试求PASS；先定位50ms pacing/Bridge/Node写读边界，保留历史返回后无ACK的不同失败。继续下述完整稳定数据迁移回滚语音听写业务付款体验macOS分发Windows范围，T1未整体验收、完整新版未交付、未安装。见[热journal按钮失败证据](docs/verification/2026-12-03-tauri-journal-button.md)。
 
 WAL按钮检查点（SC-20261203-023）：成功WAL恢复按钮程序驱动DOM→Rust→Node→worker→历史ACK→stop/reap→源DB/WAL/SHM/key字节不变两轮通过，真实SIGKILL合成源不含真实数据；Rust56/56、完整1139/1139。首版恢复清空输入导致cancel-text unavailable，移至文本检查后再测，原失败保留。不是物理点击、热journal按钮、完整恢复矩阵或长期稳定验收；第20轮history等待链路停滞仍未解决。继续残留保留清理/异常I/O全负载、旧设置加密历史迁移回滚生产单消费者，以及下述全部真实聊天语音听写业务付款体验macOS分发Windows范围。T1未整体验收、完整新版未交付、未安装。见[WAL按钮证据](docs/verification/2026-12-03-tauri-wal-button.md)。
 
