@@ -45,7 +45,8 @@ test('self-check is explicit settings-only and uses native private temp data rat
   assert.match(main, /arg == "--sidecar-self-check"/);
   assert.match(main, /base\.is_some\(\) && label == "settings"/);
   for (const text of ['debug_assertions', 'std::env::temp_dir()', 'builder.create(&base)', 'builder.mode(0o700)', 'self.base.is_some()', 'caller.label() != "settings"', 'Lease::acquire(base)', 'StopOutcome::Graceful']) assert.ok(native.includes(text));
-  assert.deepEqual([...native.matchAll(/var_os\("([^"]+)"\)/g)].map(m=>m[1]), ["MOSS_T1_NODE"]);
+  assert.deepEqual([...native.matchAll(/var_os\("([^"]+)"\)/g)].map(m=>m[1]), []);
+  assert.ok(native.includes("crate::runtime::development_runtime()?"));
   assert.doesNotMatch(native, /MOSS_T1.*DIR|CGEvent|AXUI|Command::new/);
   const controls = read('desktop/frontend/sidecar-controls.jsx');
   for (const text of ['pending.current', 'data-sidecar-command', 'data-revision', "state.stopOutcome === 'forced'", "state.stopOutcome === 'exited'"]) assert.ok(controls.includes(text));

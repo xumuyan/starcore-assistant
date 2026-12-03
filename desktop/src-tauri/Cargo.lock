@@ -1876,6 +1876,7 @@ dependencies = [
  "libc",
  "serde",
  "serde_json",
+ "sha2",
  "signal-hook",
  "tauri",
  "tauri-build",

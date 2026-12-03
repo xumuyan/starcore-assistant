@@ -36,6 +36,9 @@ impl Check {
     }
     pub fn with_exit(enabled: bool, exit_mode: bool) -> Result<Self, String> {
         if exit_mode && !enabled { return Err("exit check requires explicit self-check".into()); }
+        // Resolve before creating a root so failed opt-in leaves no fixture directory.
+        #[cfg(target_os="macos")]
+        let fixture_node = if enabled && !exit_mode && !cfg!(test) { Some(crate::runtime::development_runtime()?) } else { None };
         let base = if enabled {
             if !cfg!(debug_assertions) || !cfg!(target_os = "macos") { return Err("debug macOS check required".into()); }
             // Exclusive creation: never delete or reuse a pre-existing path.
@@ -48,8 +51,8 @@ impl Check {
         } else { None };
         #[cfg(target_os="macos")]
         let fixture = if let Some(base) = base.as_ref().filter(|_| !exit_mode && !cfg!(test)) {
-            let node=std::env::var_os("MOSS_T1_NODE").ok_or("fixture runtime required")?;
-            Some(crate::recovery_check::Fixture::create(base,std::path::Path::new(&node))?)
+            let node=fixture_node.as_ref().ok_or("fixture runtime required")?;
+            Some(crate::recovery_check::Fixture::create(base,node)?)
         } else {None};
         Ok(Self { #[cfg(target_os="macos")] fixture, base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()), renderer: Mutex::new(RendererTrace::default()) })
     }

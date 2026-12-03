@@ -503,3 +503,7 @@ SC-20261203-034：隔离恢复单次复用KeyObject，每行独立GCM/IV/AAD/tag
 ### 当前源码内嵌运行时构建（SC-20261204-009）
 
 `node desktop/build-runtime-probe.mjs --runtime /absolute/staged/runtime` 使用仓库固定Tauri CLI构建debug应用，复制并封印后调用内嵌运行时封装。build.json记录Git起点、限定desktop/src/package.json/package-lock.json构建输入hash、dirty、构建原始主程序/两次签名后摘要；不读取无关.local/。构建前后输入必须一致，dirty=true不是最终提交证明；依赖安装目录和系统工具链不在该hash范围。仅新临时副本，不安装/启动GUI，不启用release。此构建不同于上节使用任意旧探针的封装练习。
+
+### 包内原生运行时选择（SC-20261204-010）
+
+macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不设置`MOSS_T1_NODE`。原生从current_exe的固定.app/Contents/MacOS布局选择node，对Node与完整LICENSE做固定SHA256、有界流式/末级非链接读取；缺失/冲突/非法值失败关闭，不回退PATH或外部Node。settings授权不变，验证位于阻塞worker；恢复自检使用同一选择器。默认仍不启用，release仍拒绝。该路径尚未进行启动时整包签名或manifest验证，不是恶意同账户竞态隔离或正式发行安全证明，产品签名策略仍待完成。

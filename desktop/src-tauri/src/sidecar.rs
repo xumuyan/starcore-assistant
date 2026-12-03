@@ -205,11 +205,12 @@ pub async fn sidecar_start(caller: WebviewWindow) -> Result<Status, String> {
     // Development-only explicit runtime, never renderer-supplied. Distribution
     // remains blocked until a signed bundled runtime is selected and verified.
     if !cfg!(debug_assertions) { return Err("bundled runtime not available".into()); }
-    let node = std::env::var_os("MOSS_T1_NODE").ok_or("set MOSS_T1_NODE to opt in for development")?;
+    // MOSS_T1_NODE external development mode or explicit package-relative mode.
+    // Resolve/hash on the blocking worker, never the WebView thread.
     let base = if let Some(base) = &caller.state::<crate::sidecar_check::Check>().base {
         base.clone()
     } else { caller.path().data_dir().map_err(|_| "OS app-data parent unavailable")? };
-    tauri::async_runtime::spawn_blocking(move || observed(&caller, "start", caller.state::<Bridge>().start(node.into(), base)))
+    tauri::async_runtime::spawn_blocking(move || observed(&caller, "start", crate::runtime::development_runtime().and_then(|node| caller.state::<Bridge>().start(node, base))))
         .await.map_err(|_| "sidecar worker failed")?
 }
 #[tauri::command]

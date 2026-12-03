@@ -2258,3 +2258,18 @@
 - 证据：docs/verification/2026-12-04-tauri-runtime-build.md；/tmp/moss-r41-{related,build,bundled-webview}.log。
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-009] bind embedded runtime package to current debug build`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：完整/tmp/moss-r41-full.log1225/1225通过、0失败/取消/跳过，65097.29025ms；相关含文档132/132、1744.277375ms。最大行累计authenticate2700/complete11030ms、worker online102/receipt7663/exit7690ms，最终sqlite50012/1117ms、crypto250000/1473ms、yield922/2795ms；不是历史间歇根因修复证据。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。
+
+## SC-20261204-010 原生包内运行时选择
+
+- 北京时间：2026-12-04 03:22:06 +08:00。
+- 修改或新增：runtime.rs包内debug显式选择/Node与LICENSE每次有界SHA256，不回退；同选择器接sidecar阻塞worker及恢复自检root创建之前。sha2固定已有版本，增加单测、说明证据计划。
+- 遇到的难题：初次新包start后FAIL/status1，测实际全文件hash10917ms超原4秒；首次Mac检查漏设已有toolchain覆盖报missing manifest stable/101。
+- 处理方式：检查无probe残留，不延长期限/缓存/跳过hash；仅debug sha2编译优化后测548ms，构建变化后新包成功。Mac进程级RUSTUP_TOOLCHAIN=1.100.0纠正后APP_BUILT，仅dist不安装。起点ae4383e干净仅原.local/，已核audit1225/1225、70477.765291ms；首次远端20秒ETIMEDOUT未补推旧提交。
+- 验证结果：初始Rust61/61、相关21/21；变化后Rust62/62、5.05s。实际新包/private/tmp/moss-runtime-package-uqFIVW删除MOSS_T1_NODE仅MOSS_T1_BUNDLED=1，两轮start/service/ping/stop、恢复源不变/PASS且签名hash不变；临时副本双变量冲突/LICENSE修改/Node链接和坏字节均启动前拒绝，无新check root，源不变副本删除。完整回归另记。
+- 遗留问题：启动时整包签名/manifest未验，不是release信任，祖先链接/同账户竞态/阻塞I/O非硬限；release仍关闭。迁移回滚单消费者稳定功耗异常退出历史ENOENT恢复/WAL/播放、全部真实语音听写业务交接微信Beam浏览器物理动效多屏付款手机macOS授权安装回滚Windows仍待验收；T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动。
+- 证据：docs/verification/2026-12-04-tauri-native-runtime.md及/tmp/moss-r42-{rust,rust2,related,build,build2,bundled-webview,bundled-webview2,hash-observe,hash-observe2,native-reject,mac,mac2}.log。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-010] verify explicit native bundled debug runtime`；普通push并核对远端，受阻如实报告。
+
+- 文档合并检查首次失败：生产环境变量静态断言误包含新增cfg(test)测量变量MOSS_RUNTIME_PIN_TEST；修正扫描限定生产段，不改运行时行为，失败日志/tmp/moss-r42-docs.log保留。
+
+- 最终回归：完整/tmp/moss-r42-full.log1228/1228通过、0失败/取消/跳过、67211.63625ms；相关含文档127/127、973.857084ms。最大行authenticate3137/complete11638ms、worker online117/receipt7926/exit7952ms，sqlite50012/1083ms、crypto250000/1610ms、yield906/3206ms；不代表历史间歇问题根因已修复。

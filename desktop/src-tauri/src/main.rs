@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod check;
 mod sidecar;
+mod runtime;
 mod request_protocol;
 mod sidecar_check;
 mod recovery_check;
