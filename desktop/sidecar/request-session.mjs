@@ -1,4 +1,5 @@
 // Private, bounded request/event protocol. No renderer or production data access.
+import { validHistoryPage } from './history-page.mjs';
 import { validChatOptions } from './chat-options.mjs';
 import { randomUUID } from 'node:crypto';
 import { createServiceAdapter } from './service-adapter.mjs';
@@ -16,6 +17,8 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
     let value;
     if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
       value = { type: 'message', role: event.role, content: event.content };
+    } else if (event.type === 'history' && validHistoryPage(event)) {
+      value = { type: 'history', messages: event.messages.map(row => ({ id: row.id, role: row.role, content: row.content, truncated: row.truncated })), before: event.before, next: event.next };
     } else if (event.type === 'state' && typeof event.name === 'string') {
       value = { type: 'state', name: event.name.slice(0, 32) };
     } else if (event.type === 'error') value = { type: 'error', code: 'service-error' };
@@ -46,20 +49,22 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (input.type === 'text' || input.type === 'configure') {
+    if (['text', 'configure', 'history'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
+      const history = input.type === 'history';
+      if (history && !positive(input.before)) throw new Error('invalid history cursor');
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!configuring && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');

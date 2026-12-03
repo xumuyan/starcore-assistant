@@ -129,3 +129,13 @@ test('bundled configuration accepts explicit opt-in without network, secret echo
   await send('configure',{enabled:false,key:'',model:'synthetic'});
   h.child.stdin.end();assert.equal((await h.exited)[0],0);
 });
+
+test('real bundled history reads encrypted service records and retires every page by exact ACK', async t => {
+  const h=await harness(t),send=await openSession(h);
+  async function drain(){const events=[];for(let i=0;i<32;i++){const reply=await send('poll');if(reply.event){events.push(reply.event);await send('ack',{request:reply.event.request,revision:reply.event.revision});}else if(reply.completion)return events;}assert.fail('did not drain');}
+  await send('history',{before:Number.MAX_SAFE_INTEGER});assert.deepEqual((await drain())[0].messages,[]);
+  await send('text',{text:'synthetic stored history'});await drain();
+  await send('history',{before:Number.MAX_SAFE_INTEGER});const page=(await drain())[0];
+  assert.equal(page.type,'history');assert.equal(page.messages[0].content,'synthetic stored history');assert.equal(page.messages.length,1); // Existing offline setup notice is deliberately not persisted.
+  h.child.stdin.end();assert.equal((await h.exited)[0],0);
+});

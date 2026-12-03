@@ -115,6 +115,7 @@ test('session network opt-in uses existing service, fixed gateway and no credent
   await adapter.text('synthetic online');assert.equal(calls.length,1);
   assert.equal(calls[0].url,'https://api.yunqiao.me/v1/responses');assert.equal(calls[0].options.headers.Authorization,'Bearer synthetic-key-only');assert.equal(calls[0].options.redirect,'error');
   assert.equal(JSON.parse(calls[0].options.body).model,'synthetic-model');assert.ok(events.some(e=>e.content==='synthetic online reply'));
+  adapter.readHistory(Number.MAX_SAFE_INTEGER);assert.ok(events.at(-1).messages.some(row=>row.role==='assistant'&&row.content==='synthetic online reply'));
   assert.equal(JSON.stringify(events).includes('synthetic-key-only'),false);
   await adapter.configureChat({enabled:false,key:'',model:'synthetic-model'});await adapter.text('synthetic offline again');assert.equal(calls.length,1);
   t.mock.method(AssistantService.prototype,'text',()=>new Promise(resolve=>{release=resolve;}));const pending=adapter.text('controlled');await Promise.resolve();
@@ -129,4 +130,19 @@ test('network cancellation aborts actual fetch signal and close waits response b
   const pending=adapter.text('synthetic pending network');await new Promise(resolve=>setImmediate(resolve));
   const closing=adapter.close();assert.equal(signal.aborted,true);let done=false;closing.then(()=>{done=true;});await new Promise(resolve=>setImmediate(resolve));assert.equal(done,false);
   release();await pending;await closing;assert.equal(done,true);assert.equal(events.some(e=>e.type==='message'&&e.role==='assistant'),false);
+});
+
+test('history reads real encrypted rows with descending page cursors, bounded preview and no data mutation', async t => {
+  const {adapter,events}=fixture(t);await adapter.start();
+  adapter.readHistory(Number.MAX_SAFE_INTEGER);assert.deepEqual(events.at(-1).messages,[]);
+  t.mock.method(AssistantService.prototype,'text',function(text){this.memory.append('user',text);});
+  for(let i=0;i<7;i++)await adapter.text(i===0?'😀'.repeat(1001):`synthetic row ${i}`);
+  adapter.readHistory(Number.MAX_SAFE_INTEGER);let page=events.at(-1);
+  assert.deepEqual(page.messages.map(r=>r.id),[4,5,6,7]);assert.equal(page.next,4);
+  adapter.readHistory(page.next);page=events.at(-1);
+  assert.deepEqual(page.messages.map(r=>r.id),[1,2,3]);assert.equal(page.next,null);
+  assert.equal(Array.from(page.messages[0].content).length,1000);assert.equal(page.messages[0].truncated,true);
+  adapter.history();assert.equal(Array.from(events.at(-1).messages[0].content).length,1001);
+  for(const cursor of [0,-1,1.5,Number.MAX_SAFE_INTEGER+1,'1'])assert.throws(()=>adapter.readHistory(cursor));
+  const pending=adapter.text('pending');assert.throws(()=>adapter.readHistory(10),/draining/);await pending;
 });

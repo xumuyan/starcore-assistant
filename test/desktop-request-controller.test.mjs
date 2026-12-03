@@ -64,3 +64,14 @@ test('dispose while cancellation intent waits suppresses both late presentation 
   h.pending.shift()(frame({activeRequest:1}));await turn();
   assert.equal(h.calls.length,3);assert.equal(h.states.length,count);
 });
+
+test('history is explicit, single-flight and cannot be ACKed with a copied page', async () => {
+  const h=fixture();const open=h.controller.open();h.pending.shift()('s');await open;
+  assert.equal(await h.controller.history(0),false);
+  const read=h.controller.history();assert.deepEqual(h.calls.at(-1)[1].command,{type:'history',before:Number.MAX_SAFE_INTEGER});
+  assert.equal(await h.controller.text('busy'),false);h.pending.shift()(frame({activeRequest:1}));await read;
+  assert.equal(await h.controller.history(),false);h.tick();
+  const event={type:'history',request:1,revision:1,before:Number.MAX_SAFE_INTEGER,next:null,messages:[]};
+  h.pending.shift()(frame({queued:1,event}));await turn();
+  assert.equal(await h.controller.commit({...event}),false);const ack=h.controller.commit(event);h.pending.shift()(frame());await ack;h.controller.dispose();
+});

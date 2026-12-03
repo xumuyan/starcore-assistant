@@ -25,6 +25,15 @@ export async function runRequestSelfCheck(document) {
   document.querySelector('[data-request-disable]').click();
   await wait(() => document.querySelector('[data-request-phase]').dataset.requestNetwork === '关闭'
     && !document.querySelector('[data-request-disable]').disabled);
+  async function readHistory(expected) {
+    const previous = document.querySelector('[data-request-history]').dataset.historyRevision;
+    document.querySelector('[data-history-load]').click();
+    await wait(() => document.querySelector('[data-request-history]').dataset.historyRevision !== previous
+      && !document.querySelector('[data-history-load]').disabled);
+    const rows = document.querySelector('[data-history-rows]');
+    if (expected ? !rows.textContent.includes(expected) : rows.children.length !== 0) throw new Error('history commit mismatch');
+  }
+  await readHistory(null);
   const input = document.querySelector('[data-request-text]');
   const value = 'synthetic WebView request';
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);
@@ -37,6 +46,7 @@ export async function runRequestSelfCheck(document) {
       && document.querySelector('[data-request-role="user"]')?.textContent === value
       && !!document.querySelector('[data-request-role="assistant"]')?.textContent.trim();
   });
+  await readHistory(value);
   // Exercise the real control while the accepted request is still active in UI.
   // Node may already have completed; cancellation must not kill the session or
   // relabel a completed request as cancelled.

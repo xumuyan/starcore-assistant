@@ -10,6 +10,7 @@ pub fn identity(value: &str) -> bool {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
     Text { text: String }, Poll {},
+    History { before: u64 },
     Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
 }
@@ -22,6 +23,7 @@ impl Request {
                 let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
                 key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
             }
+            Self::History { before } => positive(*before),
             Self::Poll {} => true,
             Self::Ack { request, revision } => positive(*request) && positive(*revision),
             Self::Cancel { request } => positive(*request),
@@ -36,8 +38,14 @@ pub struct Completion { pub request: u64, pub outcome: Outcome }
 pub enum Outcome { Completed, Cancelled, Failed }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct HistoryMessage { pub id: u64, pub role: String, pub content: String, pub truncated: bool }
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Event {
     pub session: String, pub request: u64, pub revision: u64,
+    #[serde(skip_serializing_if = "Option::is_none")] pub messages: Option<Vec<HistoryMessage>>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub before: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub next: Option<u64>,
     #[serde(rename = "type")] pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")] pub role: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub content: Option<String>,
@@ -59,6 +67,19 @@ impl Reply {
             || self.completion.as_ref().is_some_and(|v| !positive(v.request)) { return false; }
         if let Some(event) = &self.event {
             if self.queued == 0 || event.session != session || !positive(event.request) || !positive(event.revision) { return false; }
+            if event.kind == "history" {
+                if event.role.is_some() || event.content.is_some() || event.name.is_some() || event.code.is_some() { return false; }
+                let Some(before) = event.before else { return false; };
+                let Some(rows) = &event.messages else { return false; };
+                if !positive(before) || rows.len() > 4 { return false; }
+                let mut previous = 0;
+                for row in rows {
+                    if !positive(row.id) || row.id <= previous || row.id >= before || !matches!(row.role.as_str(), "user" | "assistant") || row.content.chars().count() > 1000 { return false; }
+                    previous = row.id;
+                }
+                return event.next.is_none() || (rows.len() == 4 && event.next == rows.first().map(|row| row.id));
+            }
+            if event.messages.is_some() || event.before.is_some() || event.next.is_some() { return false; }
             return match event.kind.as_str() {
                 "message" => matches!(event.role.as_deref(), Some("user" | "assistant")) && event.content.as_ref().is_some_and(|s| s.len() <= 32_768) && event.name.is_none() && event.code.is_none(),
                 "state" => event.name.as_ref().is_some_and(|s| s.len() <= 128) && event.content.is_none() && event.role.is_none() && event.code.is_none(),
@@ -72,6 +93,19 @@ impl Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn history_payload_is_bounded_ordered_and_exclusive() {
+        assert!(Request::History { before: MAX_SAFE }.valid());
+        assert!(!Request::History { before: 0 }.valid());
+        let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"history","before":10,"next":null,"messages":[{"id":1,"role":"user","content":"synthetic","truncated":false}]}}"#).unwrap();
+        assert!(reply.valid("s",1));
+        reply.event.as_mut().unwrap().next = Some(1); assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().next = None;
+        reply.event.as_mut().unwrap().messages.as_mut().unwrap()[0].id = 10; assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().messages.as_mut().unwrap()[0].id = 1;
+        reply.event.as_mut().unwrap().messages.as_mut().unwrap()[0].content = "x".repeat(1001); assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().messages.as_mut().unwrap()[0].content = "synthetic".into();
+        reply.event.as_mut().unwrap().kind = "message".into(); assert!(!reply.valid("s",1));
+    }
     #[test] fn only_bounded_typed_requests_and_explicit_events() {
         for raw in [r#"{"type":"poll","path":"x"}"#, r#"{"type":"exec"}"#, r#"{"type":"ack","request":-1,"revision":1}"#] {
             assert!(serde_json::from_str::<Request>(raw).is_err());

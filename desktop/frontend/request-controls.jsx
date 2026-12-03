@@ -6,15 +6,20 @@ import { createRequestController } from './request-controller.mjs';
 export function RequestControls({ onOpen }) {
   const [state, setState] = useState({ phase: 'disabled' });
   const [text, setText] = useState('');
+  const [history, setHistory] = useState(null);
+  const [historyError, setHistoryError] = useState(false);
   const [network, setNetwork] = useState('关闭');
   const [key, setKey] = useState('');
   const [model, setModel] = useState('gpt-6-astra');
   const [messages, setMessages] = useState([]);
   const controller = useRef(null);
   const shown = useRef(null);
+  const historyShown = useRef(null);
   useLayoutEffect(() => {
     const current = createRequestController(invoke, next => {
       setState(next);
+      if (next.event?.type === 'history') { setHistory(next.event); setHistoryError(false); }
+      if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
       if (next.event?.name === 'network-enabled') setNetwork('已启用');
       if (next.event?.name === 'network-disabled') setNetwork('关闭');
       if (next.phase === 'error') setNetwork('未确认，请停止通信');
@@ -24,14 +29,15 @@ export function RequestControls({ onOpen }) {
   }, []);
   useLayoutEffect(() => {
     const event = state.event;
-    if (event && shown.current?.dataset.revision === String(event.revision)) {
+    if (event && shown.current?.dataset.revision === String(event.revision)
+      && (event.type !== 'history' || historyShown.current?.dataset.historyRevision === String(event.revision))) {
       // Runs after React has committed the matching text to our DOM node.
       void controller.current?.commit(event);
     }
   }, [state.event]);
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
-  const content = event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
+  const content = event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
@@ -50,6 +56,13 @@ export function RequestControls({ onOpen }) {
     </form>
     <p role="status">{state.phase === 'error' ? '会话未确认，请停止通信后重新启用。' : state.phase === 'ready' ? `隔离会话已打开；${state.activeRequest ? '处理中' : state.completion?.outcome ?? '等待输入'}` : '会话默认关闭'}</p>
     <div data-request-messages>{messages.map(item => <p key={item.revision} data-request-role={item.role}>{item.content}</p>)}</div>
+    <section ref={historyShown} aria-label="当前会话加密历史" data-request-history data-history-revision={history?.revision ?? ''}>
+      <h3>当前会话历史</h3><p>仅当前隔离会话，尚未接入旧产品历史；每页最多4条，单条预览最多1000个字符，原记录不修改。</p>
+      <Button size="sm" data-history-load disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.history(); }}>读取最新记录</Button>
+      <Button size="sm" data-history-older disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || !history?.next} onClick={() => { void controller.current?.history(history.next); }}>更早记录</Button>
+      <p role="status">{historyError ? '操作失败，历史可能未更新；不是空历史。' : !history ? '尚未读取' : history.messages.length ? '已读取当前页' : '当前页没有记录'}</p>
+      <div data-history-rows>{history?.messages.map(row => <p key={row.id} data-history-role={row.role}>{row.role === 'user' ? '用户：' : '助理：'}{row.content}{row.truncated ? '（预览已截断，原记录保留）' : ''}</p>)}</div>
+    </section>
     <p ref={shown} data-request-event data-revision={event?.revision ?? ''} aria-live="polite">{content}</p>
   </section>;
 }

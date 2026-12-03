@@ -135,3 +135,20 @@ test('completion winning cancel race preserves actual outcome and retires only c
   send('text', { text: 'next request' });
   assert.throws(() => send('cancel', { request: 1 }), /invalid cancellation/);
 });
+
+test('history uses request identities and ACK/drain; failed reads do not produce an empty page', async t => {
+  let emit,broken=false;
+  const {send}=await fixture(t,options=>{emit=options.emit;return {start:async()=>{},readHistory:before=>{if(broken)throw Error('private error');emit({type:'history',before,next:null,messages:[{id:1,role:'user',content:'synthetic',truncated:false,secret:'omit'}],path:'omit'});},cancel(){},close:async()=>{}};});
+  for(const before of [0,-1,'1',Number.MAX_SAFE_INTEGER+1])assert.throws(()=>send('history',{before}));
+  send('history',{before:10});assert.throws(()=>send('history',{before:10}),/draining/);await turn();
+  const event=send('poll').event;assert.equal(event.type,'history');assert.equal(event.before,10);assert.equal(event.request,1);
+  assert.equal('secret' in event.messages[0],false);assert.equal('path' in event,false);
+  assert.throws(()=>send('text',{text:'overlap'}),/unacknowledged/);
+  send('ack',{request:event.request,revision:event.revision});broken=true;
+  send('history',{before:10});await turn();const reply=send('poll');assert.equal(reply.completion.outcome,'failed');assert.equal(reply.event,null);
+});
+
+test('worst-case history escaping stays under single event and wire budgets', async t => {
+  const {send}=await fixture(t,({emit})=>({start:async()=>{},readHistory:before=>emit({type:'history',before,next:1,messages:Array.from({length:4},(_,i)=>({id:i+1,role:'user',content:'\u0000'.repeat(1000),truncated:false}))}),cancel(){},close:async()=>{}}));
+  send('history',{before:10});await turn();const reply=send('poll');assert.equal(reply.event.messages.length,4);assert.ok(Buffer.byteLength(JSON.stringify(reply.event))<32768);
+});

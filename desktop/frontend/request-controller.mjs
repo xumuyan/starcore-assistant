@@ -47,6 +47,11 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'text', text });
   }
+  function history(before = Number.MAX_SAFE_INTEGER) {
+    if (busy || waiting || state.activeRequest || state.queued || !Number.isSafeInteger(before) || before < 1) return Promise.resolve(false);
+    cancelled = false;
+    return command({ type: 'history', before });
+  }
   function configure(options) {
     if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
     cancelled = false;
@@ -66,5 +71,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; unschedule(timer); }
-  return { open, text, configure, commit, cancel, dispose };
+  return { open, text, configure, history, commit, cancel, dispose };
 }

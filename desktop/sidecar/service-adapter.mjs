@@ -78,6 +78,19 @@ export function createServiceAdapter({ root, emit } = {}) {
     if (pending) throw new Error('operation still draining');
     service.historyPage();
   }
+  function readHistory(before) {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    if (!Number.isSafeInteger(before) || before < 1) throw new Error('invalid history cursor');
+    // Never export vault metadata, paths or arbitrary service event fields.
+    const rows = service.memory.page(before, 4);
+    const messages = rows.map(row => {
+      if (!Number.isSafeInteger(row.id) || row.id < 1 || !['user', 'assistant'].includes(row.role) || typeof row.content !== 'string') throw new Error('invalid history row');
+      const characters = Array.from(row.content);
+      return { id: row.id, role: row.role, content: characters.slice(0, 1000).join(''), truncated: characters.length > 1000 };
+    });
+    sink({ type: 'history', messages, before, next: rows.length === 4 ? rows[0].id : null });
+  }
   function close() {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
@@ -91,5 +104,5 @@ export function createServiceAdapter({ root, emit } = {}) {
     })();
     return closing;
   }
-  return Object.freeze({ status, start, configureChat, text, cancel, history, close });
+  return Object.freeze({ status, start, configureChat, text, cancel, history, readHistory, close });
 }

@@ -282,6 +282,28 @@ pub mod tests {
         bridge.request(&id, Request::Configure { enabled: false, key: String::new(), model: "synthetic".into() }).unwrap();
         assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
     }
+    #[test] fn history_request_reads_actual_service_and_requires_exact_ack() {
+        let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();
+        for request in [Request::Text { text: "synthetic native history".into() }, Request::History { before: 9_007_199_254_740_991 }] {
+            let history = matches!(request, Request::History { .. });
+            bridge.request(&id, request).unwrap(); let mut seen = false;
+            for _ in 0..32 {
+                let reply = bridge.request(&id, Request::Poll {}).unwrap();
+                if let Some(event) = reply.event {
+                    if history {
+                        assert_eq!(event.kind, "history");
+                        let rows = event.messages.as_ref().unwrap();
+                        assert_eq!(rows.len(), 1); assert_eq!(rows[0].content, "synthetic native history");
+                        seen = true;
+                    }
+                    bridge.request(&id, Request::Ack { request: event.request, revision: event.revision }).unwrap();
+                } else if reply.completion.is_some() { break; }
+            }
+            if history { assert!(seen); }
+        }
+        assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+    }
     #[test] fn request_payload_reader_stays_bounded_and_checks_reply_identity() {
         for reply in ["x".repeat(65_537), "{}".into()] {
             let script = format!("process.stdout.write('MOSS_SIDECAR/1 READY\\n');let n=0;process.stdin.on('data',()=>{{if(n++===0)process.stdout.write('SESSION_READY 1 00000000-0000-4000-8000-000000000000\\n');else process.stdout.write({});}});", serde_json::to_string(&(reply + "\n")).unwrap());

@@ -1798,3 +1798,13 @@
 - 验证结果：相关47/47、Rust46/46、完整npm test1028/1028、Tauri debug构建、两轮实际WebView配置/离线请求/取消PASS、Mac非安装构建RUST_HOST_READY/APP_BUILT、git diff --check通过。受控fetch覆盖固定URL/model/授权、默认无网络、密钥不落盘/不回显、取消AbortSignal与实际响应体drain、超限坏UTF8/JSON。
 - 遗留问题：真实服务商连通/模型/额度及真人在线聊天未验收，需显式有效凭据启用后验证；未调用真实付费请求。会话保留恢复/旧数据设置兼容/生产单消费者/语音听写/迁移回滚/项目Codex提醒浏览器/矩阵/正式macOS与Windows未完成，间歇WebView超时仍未根治；T1已启动、未验收，完整目标未缩减。未安装，旧配置权限数据未动。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-004] add explicit session-only gateway chat opt-in`。
+
+## SC-20261203-005 当前隔离会话历史有界接线检查点
+
+- 北京时间：2026-12-03 11:44:28 +08:00。
+- 修改或新增：设置侧卡接真实加密会话历史、每页4条/单条1000码点预览及截断标记、before/next游标，Rust/Node双校验；单IPC/请求槽、原事件身份及匹配历史DOM提交后ACK。历史页只保留一页、失败与空历史区分，不读取旧库、不改原记录。新增协议/真实Node/Rust/页面/文档测试并更新PLAN/README/证据。
+- 遇到的难题：首次新测试错误假设离线设置提示写入历史，39/40；首轮150秒链超时；独立WebView第二轮ping后FAIL，诊断运行成功但最终实际WebView第二轮ping后原生20秒TIMEOUT。
+- 处理方式：核实原服务answer(...,false)规则，只改新增错误断言，另用受控联网回复验证assistant保存；按最坏JSON转义把历史页限定4条以守住32768事件预算；中断后核查完成日志及成功ps查询，无探针/编译器残留，不终止其他Node。临时数字等待点诊断没有复现失败且已恢复，不能宣称根治。未放宽3/4/20/30秒期限，不重跑制造验收通过。
+- 验证结果：最终相关含文档110/110、完整npm test1036/1036、Rust48/48、Tauri debug非安装构建、Mac非安装构建RUST_HOST_READY/APP_BUILT、git diff --check通过。最终实际WebView超时失败，本批仅保存未整体验收接线检查点，不作为完整功能交付；诊断两轮PASS与最终失败分别保留。证据docs/verification/2026-12-03-tauri-session-history.md。
+- 遗留问题：必须定位隐藏WebView请求轮询/回执/DOM调度等待，当前实际验收未通过。会话保留恢复/旧配置与加密历史迁移回滚/生产单消费者/真实在线/唤醒连续语音右Ctrl听写插入复制回退/项目Codex微信提醒/Beam完成弹框浏览器语音/视觉性能焦点穿透DPI睡眠生命周期矩阵/可信运行时macOS正式分发Windows真机均未完成；T1已启动、未整体验收，完整目标不缩减。未安装、不改真实配置权限或运行数据，原.local/不动。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-005] wire bounded encrypted session history pending live acceptance`。
