@@ -428,3 +428,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 恢复查询的本次提交确认（SC-20261203-011）
 
 编号查询自检现在要求新的storageRevision与按钮重新可用，避免第二轮恢复后已有编号使等待提前结束。当前构建两轮WebView包含恢复历史PASS；历史FAIL/TIMEOUT仍保留，不证明稳定性根治或完整交付。见[证据](../docs/verification/2026-12-03-tauri-storage-commit.md)。
+
+### 显式恢复支持边界（SC-20261203-012）
+
+恢复只接受当前隔离库的精确结构，拒绝额外触发器/视图/索引；上限64 MiB数据库、50000条、单条密文256 KiB、累计密文64 MiB、10秒协作认证预算。超限不截断原文，不自动修复或新建；正常写入不受本次恢复限制约束，因此后续超限恢复/导出仍需另行实现。同步文件/SQLite调用不能被预算强制打断。当前构建两轮WebView PASS不等于稳定性根治或完整产品交付。见[证据与限制](../docs/verification/2026-12-03-tauri-restore-bounds.md)。

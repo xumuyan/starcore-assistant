@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, realpathSync, rmSync, readFileSync, statSync, truncateSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { DatabaseSync } from 'node:sqlite';
+import { createServiceAdapter } from '../desktop/sidecar/service-adapter.mjs';
+import { validateRetainedSession } from '../desktop/sidecar/retained-session.mjs';
+import { LocalVault } from '../src/assistant-vault.mjs';
+async function fixture(t) {
+ const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-restore-bounds-')));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const a=createServiceAdapter({root,emit(){}});await a.start();await a.text('synthetic bounds');const id=a.retainedSession();await a.close();
+ const dir=join(root,id,'assistant');return {root,id,dir,path:join(dir,'conversations.sqlite')};
+}
+test('unsupported executable schema is rejected before opening mutable service constructors',async t=>{
+ for(const sql of [
+  'CREATE TRIGGER unexpected AFTER INSERT ON sealed_messages BEGIN DELETE FROM sealed_messages WHERE id!=new.id; END',
+  'CREATE VIEW unexpected AS SELECT data FROM sealed_messages',
+  'CREATE INDEX unexpected ON sealed_messages(data)',
+ ]) {
+  const {root,id,path}=await fixture(t),db=new DatabaseSync(path);db.exec(sql);db.close();const before=readFileSync(path);
+  await assert.rejects(validateRetainedSession(root,id),/unsupported retained session/);
+  assert.deepEqual(readFileSync(path),before);
+ }
+});
+test('authenticated oversized row is refused without rewriting or truncating its original',async t=>{
+ const {root,id,dir,path}=await fixture(t),vault=new LocalVault(dir),db=new DatabaseSync(path);
+ db.prepare('UPDATE sealed_messages SET data=? WHERE id=1').run(vault.seal({role:'user',content:'x'.repeat(262144)},'message/1'));db.close();
+ const before=readFileSync(path);await assert.rejects(validateRetainedSession(root,id),/restore limits exceeded/);assert.deepEqual(readFileSync(path),before);
+});
+test('file-size and key-size bounds are checked before database open and key allocation',async t=>{
+ for(const which of ['database','key']) {
+  const {root,id,dir,path}=await fixture(t),target=which==='key'?join(dir,'master.key'):path;
+  truncateSync(target,which==='key'?1048576:67108865);const size=statSync(target).size;
+  await assert.rejects(validateRetainedSession(root,id),which==='key'?/invalid retained session/:/restore limits exceeded/);
+  assert.equal(statSync(target).size,size);
+ }
+});
+
+test('fixed budget rejects totals and deadlines, yields by row count or slice time, never resets total time',async()=>{
+ const {createRestoreBudget,RESTORE_LIMITS:L}=await import('../desktop/sidecar/restore-budget.mjs');
+ assert.equal(Object.isFrozen(L),true);let now=0;let budget=createRestoreBudget(()=>now);
+ for(let i=0;i<63;i++)assert.equal(budget.row(32),false);assert.equal(budget.row(32),true);budget.yielded();
+ now=8;assert.equal(budget.row(32),true);budget.yielded();now=9999;budget.check();now=10000;
+ assert.throws(()=>budget.check(),/deadline/);assert.throws(()=>budget.yielded(),/deadline/);
+ budget=createRestoreBudget(()=>0);for(let i=0;i<L.rows;i++)budget.row(32);assert.throws(()=>budget.row(32),/limits/);
+ budget=createRestoreBudget(()=>0);for(let i=0;i<L.ciphertextBytes/L.rowBytes;i++)budget.row(L.rowBytes);assert.throws(()=>budget.row(32),/limits/);
+ for(const size of [31,L.rowBytes+1,NaN,Infinity,1.1])assert.throws(()=>createRestoreBudget(()=>0).row(size),/limits/);
+});
+
+test('exact row boundary authenticates, the next byte fails, and unsupported metadata schema is not repaired',async t=>{
+ const {root,id,dir,path}=await fixture(t),vault=new LocalVault(dir);
+ for(const delta of [0,1]) {
+  const prefix=JSON.stringify({role:'user',content:''});
+  const raw=Buffer.from(JSON.stringify({role:'user',content:'x'.repeat(262144-32-Buffer.byteLength(prefix)+delta)}));
+  const sealed=vault.seal(raw,'message/1');assert.equal(sealed.length,262144+delta);
+  const db=new DatabaseSync(path);db.prepare('UPDATE sealed_messages SET data=? WHERE id=1').run(sealed);db.close();
+  if(delta)await assert.rejects(validateRetainedSession(root,id),/limits/);else await validateRetainedSession(root,id);
+ }
+ const db=new DatabaseSync(path);db.exec('ALTER TABLE metadata ADD COLUMN unexpected TEXT');db.close();const original=readFileSync(path);
+ await assert.rejects(validateRetainedSession(root,id),/unsupported/);assert.deepEqual(readFileSync(path),original);
+});
+
+test('a multi-batch 4096-message encrypted database validates with cancellation opportunities and unchanged bytes',async t=>{
+ const {root,id,dir,path}=await fixture(t),vault=new LocalVault(dir),db=new DatabaseSync(path);
+ const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)');db.exec('BEGIN');
+ for(let id=2;id<=4096;id++)insert.run(id,vault.seal({role:'user',content:'synthetic bounded history'},`message/${id}`));
+ db.exec('COMMIT');db.close();const before=readFileSync(path);let ticks=0,stop=false;
+ const tick=()=>{ticks++;if(!stop)setImmediate(tick);};setImmediate(tick);
+ const started=performance.now();try { await validateRetainedSession(root,id); } finally { stop=true; }
+ assert.ok(ticks>=64);assert.ok(performance.now()-started<10000);assert.deepEqual(readFileSync(path),before);
+});
+
+test('wire restore rejects executable schema and preserves current authority and candidate bytes',async t=>{
+ const {createRequestSession}=await import('../desktop/sidecar/request-session.mjs');
+ const {root,id,path}=await fixture(t),db=new DatabaseSync(path);
+ db.exec('CREATE TRIGGER unexpected AFTER INSERT ON sealed_messages BEGIN DELETE FROM sealed_messages; END');db.close();const before=readFileSync(path);
+ const session=createRequestSession({root});await session.start();t.after(()=>session.close());let sequence=0;
+ const send=(type,extra={})=>session.execute({session:session.session,sequence:++sequence,type,...extra});
+ async function drain(){let events=[];for(let i=0;i<100;i++){const reply=send('poll');if(reply.event){events.push(reply.event);send('ack',{request:reply.event.request,revision:reply.event.revision});}if(!reply.activeRequest&&!reply.queued)return {reply,events};await new Promise(resolve=>setImmediate(resolve));}assert.fail('no drain');}
+ send('storage');const original=(await drain()).events[0].id;
+ send('restore',{id});const failed=await drain();assert.equal(failed.reply.completion.outcome,'failed');assert.deepEqual(failed.events,[]);
+ send('storage');assert.equal((await drain()).events[0].id,original);assert.deepEqual(readFileSync(path),before);
+ await session.close();
+});

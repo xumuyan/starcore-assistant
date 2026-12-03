@@ -1,18 +1,21 @@
-// Adapter-only restore boundary. The native owner must hold its existing root
+// Explicit isolated restore boundary. The native owner must hold its existing root
 // lease through start/work/close; this is not an additional ownership mechanism.
 // Never enumerate, guess "latest", import legacy files, repair modes or keys.
 import { lstatSync, realpathSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createDecipheriv } from 'node:crypto';
 import { setImmediate as yieldTurn } from 'node:timers/promises';
+import { createRestoreBudget, RESTORE_LIMITS } from './restore-budget.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
 export const validRetainedSession = value => typeof value === 'string' && /^service-[A-Za-z0-9]{6}$/.test(value);
 function privateNode(path, directory) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink() || (directory ? !stat.isDirectory() : !stat.isFile()) || stat.uid !== process.getuid() || (stat.mode & 0o777) !== (directory ? 0o700 : 0o600) || (!directory && stat.nlink !== 1) || realpathSync(path) !== path) throw new Error('invalid retained session');
+  return stat;
 }
 export async function validateRetainedSession(root, id, { signal } = {}) {
+  const budget = createRestoreBudget();
   signal?.throwIfAborted();
   await yieldTurn(undefined, { signal });
   signal?.throwIfAborted();
@@ -23,7 +26,10 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
   const names = readdirSync(assistant).sort();
   if (names.join(',') !== 'conversations.sqlite,master.key') throw new Error('unsupported retained session');
   const keyPath = join(assistant, 'master.key'), dbPath = join(assistant, 'conversations.sqlite');
-  privateNode(keyPath, false); privateNode(dbPath, false);
+  if (privateNode(keyPath, false).size !== 32) throw new Error('invalid retained session');
+  const databaseSize = privateNode(dbPath, false).size;
+  if (databaseSize > RESTORE_LIMITS.databaseBytes) throw new Error('restore limits exceeded');
+  budget.check();
   const key = readFileSync(keyPath);
   if (key.length !== 32) throw new Error('invalid retained session');
   // Validate before AssistantService/LocalVault constructors, which otherwise
@@ -31,22 +37,33 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
   let db;
   try {
     db = new DatabaseSync(dbPath, { readOnly: true });
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON;');
+    const schema = db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all();
+    const expected = {
+      metadata: ['table', 'CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT)'],
+      sealed_messages: ['table', 'CREATE TABLE sealed_messages (id INTEGER PRIMARY KEY, data BLOB NOT NULL)'],
+      sqlite_autoindex_metadata_1: ['index', null],
+    };
+    if (schema.length !== 3 || schema.some(row => !Object.hasOwn(expected, row.name) || row.type !== expected[row.name][0] || row.sql !== expected[row.name][1])) throw new Error('unsupported retained session');
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(row => row.name);
     if (tables.join(',') !== 'metadata,sealed_messages' || !db.prepare('SELECT value FROM metadata WHERE key=?').get('legacy-imported')) throw new Error('unsupported retained session');
-    let checked = 0;
-    for (const row of db.prepare('SELECT id,data FROM sealed_messages ORDER BY id').iterate()) {
+    budget.check();
+    // Read only lengths first. SQLite must not materialize an oversized blob in JS.
+    const getData = db.prepare('SELECT data FROM sealed_messages WHERE id=?');
+    for (const row of db.prepare('SELECT id,length(data) AS size,typeof(data) AS kind FROM sealed_messages ORDER BY id').iterate()) {
       signal?.throwIfAborted();
       if (!Number.isSafeInteger(row.id) || row.id < 1) throw new Error('invalid retained session');
-      const data = Buffer.from(row.data);
+      if (row.kind !== 'blob') throw new Error('invalid retained session');
+      const shouldYield = budget.row(row.size);
+      const data = Buffer.from(getData.get(row.id).data);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', key, data.subarray(4, 16));
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
       const value = JSON.parse(Buffer.concat([cipher.update(data.subarray(16, -16)), cipher.final()]));
       if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');
-      // Bound uninterrupted row processing, not total database size or latency.
-      if (++checked % 64 === 0) await yieldTurn(undefined, { signal });
+      if (shouldYield) { await yieldTurn(undefined, { signal }); budget.yielded(); }
     }
   } finally { try { db?.close(); } finally { key.fill(0); } }
-  signal?.throwIfAborted();
+  signal?.throwIfAborted(); budget.check();
   return dir;
 }

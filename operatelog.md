@@ -1872,3 +1872,14 @@
 - 推送上下文：上轮0fb59acebfc6a9046bb98d5dcf268351d25f5191已精确核对远端，不重复已确认成功的推送。
 - 遗留问题：历史FAIL/TIMEOUT保留，本次单次PASS不证明稳定性根治。恢复保留清理/崩溃journal恢复/大库边界、旧配置加密历史迁移回滚生产单消费者、真实服务商模型真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除Codex项目面板）、默认Beam弹框和默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍未完成。T1未整体验收、完整新版未交付、未安装，完整目标不缩减，真实权限配置运行数据/原.local/未改。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-011] wait for a new storage query DOM revision after restoration`。
+
+## SC-20261203-012 显式恢复支持边界与结构认证
+
+- 北京时间：2026-12-03 14:04:58 +08:00。
+- 修改或新增：restore-budget固定64 MiB文件/50000条/256 KiB单条/64 MiB累计密文/10000毫秒协作预算；验证32字节key大小后才读取，SQLite精确结构校验并禁用trusted_schema、query_only；先读取长度及类型再物化密文，64行或8毫秒让出；UI披露上限与同步调用不能强制打断，同步PLAN/README/证据及8项测试（7项功能+1项文档）。
+- 遇到的难题：旧实现接受带额外trigger的库、有效但超大密文、超大文件；密文认证不等于数据库行为可信。
+- 处理方式：先写回归旧实现3/3失败（Missing expected rejection，/tmp/moss-r13-before.log），再限制精确隔离格式并在物化前检查预算；拒绝不截断不修复不自动新建，原生根租约及operation/cancel/drain仍保持。预算不是硬实时取消，不把同步文件SQLite阻塞描述为已解决。
+- 验证结果：初次相关43/43、边界7/7；最终含文档相关120/120，完整npm test1078/1078；Rust/真实子进程IPC50/50及T1_SIDECAR_TRANSPORT_PASS；Tauri debug构建47.76秒；当前制品实际WKWebView两轮包含恢复历史PASS、无重试；git diff --check通过，成功ps未见探针/编译器/Git通信残留。4096条真实加密合成库认证通过/至少64次调度机会/文件逐字节不变；50000条仅预算单元测试，不冒称真库验收。无原生源码修改，不重复Mac非安装构建。证据docs/verification/2026-12-03-tauri-restore-bounds.md；日志/tmp/moss-r13-{before,related2,bounds,build,webview,final-related,final-full,rust}.log。
+- 推送上下文：本轮初始b1f89329794bc291c221fdb363501b5fdbdb27cd已由上轮独立核对线上一致，不重复成功推送，原.local/保留。
+- 遗留问题：历史FAIL/TIMEOUT保留、稳定性未根治；同步文件/SQLite硬阻塞、超限库可扩展恢复/导出、保留清理崩溃journal恢复、旧设置加密历史迁移回滚生产单消费者、真实服务商真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除Codex项目面板）、默认Beam完成弹框与默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发授权安装回滚Windows构建打包真机仍未完成。完整目标不缩减；T1未整体验收、完整新版未交付、未安装；真实权限配置运行数据未改。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-012] bound isolated restore validation and reject executable schemas`。
