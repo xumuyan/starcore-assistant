@@ -2222,3 +2222,15 @@
 - 证据：docs/verification/2026-12-04-tauri-node-runtime.md，/tmp/moss-r38-{stage,runtime-rust,runtime-webview,artifact-check}.log。
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-006] stage pinned offline Node runtime candidate`；普通push并核对远端，受阻如实报告。
 - 最终验证补记：完整/tmp/moss-r38-full.log1208/1208通过、0失败/取消/跳过，62772.16175ms；相关含文档115/115、663.00375ms。最大行累计authenticate3090/complete10797ms、worker online142/receipt7108/exit7144ms，最终sqlite50012/1043ms、crypto250000/1357ms、yield901/2660ms；原Rust stale-success本次618.657458ms通过，不等于历史ENOENT或间歇超时已修复。最终候选--verify通过，清单校验抽取后未重复提取或候选Node成功检查。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动；仍未安装/交付。
+
+## SC-20261204-007 运行时清单读取边界
+
+- 北京时间：2026-12-04 02:36:55 +08:00。
+- 修改或新增：manifest使用与归档/Node/LICENSE相同的打开描述符reader，读取前限制4096字节、普通文件及末级非链接，严格UTF-8和原固定清单结构校验；新增链接、边界、格式、FIFO不阻塞和接线测试，更新计划证据守卫。
+- 遇到的难题：006清单普通readFileSync没有尺寸/链接防护；独立审计实际接受链接和2MiB空白，不能泛称全部文件安全读取。此前推送失败、上轮远端仍f84777c，本轮查询20秒ETIMEDOUT。
+- 处理方式：核对起点32e8b1f跟踪干净仅原.local/，规则计划日志无嵌套规则，audit1208/1208、61322.162208ms及缺口日志。先提取原清单读取接线后两测试实际失败，再共用reader修复，固定成员hash/原预算并发/默认关闭不变；O_NOFOLLOW只保证末级，不宣称恶意同账户/祖先目录安全。
+- 验证结果：/tmp/moss-r39-before.log6通过/2失败；相关18/18、296.658167ms。/tmp/moss-r39-artifact.log真实候选临时副本拒绝链接/4097/2097652字节，4096和原清单通过，源三文件hash不变/副本清除；无原生/执行路径改动，不重做候选准备/Rust/WebView/构建/安装，完整回归另记。
+- 遗留问题：006/007普通推送及远端精确核对待执行；release可信路径/签名公证完整许可、迁移回滚单消费者、后台稳定功耗异常I/O退出残留与历史ENOENT恢复/WAL/播放、真实聊天唤醒ASR播报听写写入复制Esc焦点权限业务交接微信Beam浏览器、参考动效多DPI/Spaces睡眠付款手机实收macOS授权安装回滚Windows真机全部范围保持。T1未整体验收、完整新版未交付、未安装，真实数据配置权限/.local/不动，不恢复取消面板。
+- 证据：docs/verification/2026-12-04-tauri-runtime-manifest.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-007] bound runtime manifest file reads`；普通push并核对远端，受阻如实报告。
+- 最终验证补记：完整/tmp/moss-r39-full.log1214/1214通过、0失败/取消/跳过，66849.083167ms；相关含文档121/121、588.061084ms。最大行累计authenticate4095/complete12512ms、worker online77/receipt7717/exit7759ms，最终sqlite50012/1177ms、crypto250000/1635ms、yield911/2854ms；不是历史间歇问题根因修复证据。成功进程快照未见本任务probe/编译器/Git远程残留，既有服务未动，未安装/交付。

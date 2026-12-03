@@ -3,7 +3,7 @@
 // official Node HTTPS SHASUMS256.txt; this is not detached-signature verification.
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {constants,openSync,closeSync,fstatSync,readSync,readFileSync,writeFileSync,mkdtempSync,chmodSync,rmSync,realpathSync} from 'node:fs';
+import {constants,openSync,closeSync,fstatSync,readSync,writeFileSync,mkdtempSync,chmodSync,rmSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -22,7 +22,7 @@ export function checkedRuntimeCommand(result){
 function run(command,args,options={}){
  return checkedRuntimeCommand(spawnSync(command,args,{env:{},encoding:null,timeout:10000,maxBuffer:128*1024*1024,...options}));
 }
-export function readPinnedFile(path,expected,maximum){
+function readRuntimeFile(path,maximum){
  const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
  try{
   const stat=fstatSync(fd);
@@ -30,21 +30,30 @@ export function readPinnedFile(path,expected,maximum){
   const bytes=Buffer.alloc(stat.size);let offset=0;
   while(offset<bytes.length){const n=readSync(fd,bytes,offset,bytes.length-offset,null);if(!n)throw new Error('runtime file changed');offset+=n;}
   if(readSync(fd,Buffer.alloc(1),0,1,null)!==0)throw new Error('runtime file changed');
-  if(bytes.length>maximum||createHash('sha256').update(bytes).digest('hex')!==expected)throw new Error('runtime hash mismatch');
   return bytes;
  }finally{closeSync(fd);}
+}
+export function readPinnedFile(path,expected,maximum){
+ const bytes=readRuntimeFile(path,maximum);
+ if(createHash('sha256').update(bytes).digest('hex')!==expected)throw new Error('runtime hash mismatch');
+ return bytes;
 }
 export function runtimeManifest(){return {schema:1,...NODE_RUNTIME,acceptance:'offline-staged-only',installed:false,signedByProduct:false};}
 export function validateRuntimeManifest(manifest){
  if(JSON.stringify(manifest)!==JSON.stringify(runtimeManifest()))throw new Error('invalid runtime manifest');
  return manifest;
 }
+export function readRuntimeManifest(path){
+ // Apply the same opened-descriptor/type/size/link checks before decoding.
+ // Fatal UTF-8 prevents replacement characters from hiding invalid input bytes.
+ const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(readRuntimeFile(path,4096));
+ return validateRuntimeManifest(JSON.parse(text));
+}
 export function verifyRuntime(directory){
  const binary=join(directory,'node'),license=join(directory,'LICENSE');
  readPinnedFile(binary,NODE_RUNTIME.binarySha256,128*1024*1024);
  readPinnedFile(license,NODE_RUNTIME.licenseSha256,1024*1024);
- const manifest=JSON.parse(readFileSync(join(directory,'manifest.json'),'utf8'));
- const expected=validateRuntimeManifest(manifest);
+ const expected=readRuntimeManifest(join(directory,'manifest.json'));
  return {binary,license,...expected};
 }
 export function stageNodeRuntime(archive){

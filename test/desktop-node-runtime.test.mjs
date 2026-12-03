@@ -5,7 +5,7 @@ import {mkdtempSync,writeFileSync,rmSync,symlinkSync,readFileSync,readdirSync} f
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
-import {NODE_RUNTIME,runtimeManifest,validateRuntimeManifest,readPinnedFile,checkedRuntimeCommand,stageNodeRuntime,verifyRuntime} from '../desktop/stage-node-runtime.mjs';
+import {NODE_RUNTIME,readRuntimeManifest,runtimeManifest,validateRuntimeManifest,readPinnedFile,checkedRuntimeCommand,stageNodeRuntime,verifyRuntime} from '../desktop/stage-node-runtime.mjs';
 function fixture(t){const dir=mkdtempSync(join(tmpdir(),'moss-runtime-test-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;}
 test('runtime hash pin validates exact opened regular bytes and refuses unsafe types and bounds',t=>{
  const dir=fixture(t),path=join(dir,'file'),bytes=Buffer.from('synthetic executable'),hash=createHash('sha256').update(bytes).digest('hex');writeFileSync(path,bytes);
@@ -46,4 +46,41 @@ test('runtime manifest refuses altered identity, license, signature and installa
  const m=runtimeManifest();assert.equal(validateRuntimeManifest(m),m);
  for(const [key,value] of Object.entries({schema:2,version:'other',arch:'x64',platform:'win32',licenseSha256:'0'.repeat(64),binarySha256:'0'.repeat(64),archiveSha256:'0'.repeat(64),checksums:'https://example.invalid',installed:true,signedByProduct:true,acceptance:'release',extra:1}))assert.throws(()=>validateRuntimeManifest({...m,[key]:value}));
  for(const value of [null,[],{},undefined])assert.throws(()=>validateRuntimeManifest(value));
+});
+
+test('runtime manifest rejects final-component symlinks without touching their targets',t=>{
+ const dir=fixture(t),target=join(dir,'target'),link=join(dir,'manifest.json'),bytes=JSON.stringify(runtimeManifest())+'\n';
+ writeFileSync(target,bytes);symlinkSync(target,link);
+ assert.throws(()=>readRuntimeManifest(link));assert.equal(readFileSync(target,'utf8'),bytes);
+});
+test('runtime manifest limits input to 4096 bytes before parsing including JSON whitespace',t=>{
+ const dir=fixture(t),path=join(dir,'manifest.json'),json=JSON.stringify(runtimeManifest());
+ assert.ok(Buffer.byteLength(json)<4096);
+ for(const size of [4096,4097,2*1024*1024+json.length]){
+  writeFileSync(path,json+' '.repeat(size-Buffer.byteLength(json)));
+  if(size===4096)assert.deepEqual(readRuntimeManifest(path),runtimeManifest());
+  else assert.throws(()=>readRuntimeManifest(path));
+ }
+});
+
+test('runtime manifest rejects invalid encoding, shape, empty files and directories',t=>{
+ const dir=fixture(t),path=join(dir,'manifest.json'),json=JSON.stringify(runtimeManifest());
+ for(const bytes of ['', '{', 'null', '[]', '{}', json.replace('24.15.0','24.15.1'), Buffer.concat([Buffer.from(json),Buffer.from([0xff])]), '\ufeff'+json]){
+  writeFileSync(path,bytes);assert.throws(()=>readRuntimeManifest(path));
+ }
+ assert.throws(()=>readRuntimeManifest(dir));
+ writeFileSync(path,json+'\n');assert.deepEqual(readRuntimeManifest(path),runtimeManifest());
+});
+test('runtime manifest refuses FIFOs without waiting for a writer',{skip:process.platform==='win32'},t=>{
+ const dir=fixture(t),path=join(dir,'manifest.json');
+ const mk=spawnSync('mkfifo',[path],{timeout:1000});assert.equal(mk.status,0);
+ const entry=new URL('../desktop/stage-node-runtime.mjs',import.meta.url).href;
+ const result=spawnSync(process.execPath,['--input-type=module','-e',`import{readRuntimeManifest}from ${JSON.stringify(entry)};try{readRuntimeManifest(process.argv[1]);process.exitCode=2;}catch{console.log('FIFO_REJECTED');}`,path],{encoding:'utf8',timeout:2000});
+ assert.equal(result.error,undefined);assert.equal(result.signal,null);assert.equal(result.status,0);assert.equal(result.stdout.trim(),'FIFO_REJECTED');
+});
+test('artifact verifier routes manifest through bounded opened-descriptor reader',()=>{
+ const code=readFileSync(new URL('../desktop/stage-node-runtime.mjs',import.meta.url),'utf8');
+ assert.ok(code.includes("readRuntimeManifest(join(directory,'manifest.json'))"));
+ assert.ok(code.includes('readRuntimeFile(path,4096)'));assert.doesNotMatch(code,/readFileSync/);
+ assert.ok(code.includes('finally{closeSync(fd);}'));
 });
