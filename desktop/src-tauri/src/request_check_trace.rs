@@ -1,0 +1,46 @@
+//! Self-check-only bounded native boundary evidence. No payloads or identifiers.
+use std::collections::VecDeque;
+use crate::request_protocol::{Request, Reply};
+#[derive(Clone, Copy)]
+pub enum Kind { Open, Text, Poll, History, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
+impl Kind {
+    pub fn of(request: &Request) -> Self { match request {
+        Request::Text {..} => Self::Text, Request::Poll {} => Self::Poll,
+        Request::History {..} => Self::History, Request::Storage {} => Self::Storage,
+        Request::Restore {..} => Self::Restore, Request::Recover {..} => Self::Recover,
+        Request::Configure {enabled:true,..} => Self::Enable,
+        Request::Configure {enabled:false,..} => Self::Disable,
+        Request::Ack {..} => Self::Ack, Request::Cancel {..} => Self::Cancel,
+    }}
+    fn word(self) -> &'static str { match self { Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
+}
+#[derive(Clone, Copy)]
+pub enum Boundary { Enter, Worker, Returned, Failed }
+impl Boundary { fn word(self)-> &'static str { match self {Self::Enter=>"enter",Self::Worker=>"worker",Self::Returned=>"returned",Self::Failed=>"failed"} } }
+#[derive(Default)]
+pub struct Trace { entries: VecDeque<(Kind, Boundary, u8)> }
+impl Trace {
+    pub fn record(&mut self, kind: Kind, boundary: Boundary, reply: Option<&Reply>) {
+        // Four Boolean bits only: active, queue nonempty, delivered event, completion.
+        let bits = reply.map_or(0, |r| u8::from(r.active_request.is_some()) | (u8::from(r.queued != 0)<<1) | (u8::from(r.event.is_some())<<2) | (u8::from(r.completion.is_some())<<3));
+        if self.entries.len() == 16 { self.entries.pop_front(); }
+        self.entries.push_back((kind,boundary,bits));
+    }
+    pub fn markers(&self) -> Vec<String> { self.entries.iter().map(|(k,b,bits)| format!("T1_REQUEST_BOUNDARY {} {} {:04b}",k.word(),b.word(),bits)).collect() }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn ring_retains_only_last_sixteen_fixed_records() {
+        let mut trace=Trace::default();trace.record(Kind::Open,Boundary::Enter,None);
+        for _ in 0..17 {trace.record(Kind::Poll,Boundary::Worker,None);}
+        assert_eq!(trace.markers(),vec!["T1_REQUEST_BOUNDARY poll worker 0000";16]);
+    }
+    #[test] fn payloads_and_identity_never_enter_trace() {
+        let mut trace=Trace::default();let request=Request::Configure{enabled:false,key:"private".into(),model:"private".into()};
+        let reply=Reply{session:"private".into(),sequence:991,phase:"private".into(),active_request:Some(991),completion:None,queued:32,event:None};
+        trace.record(Kind::of(&request),Boundary::Returned,Some(&reply));
+        trace.record(Kind::Ack,Boundary::Failed,None);
+        assert_eq!(trace.markers(),vec!["T1_REQUEST_BOUNDARY disable returned 0011","T1_REQUEST_BOUNDARY ack failed 0000"]);
+    }
+}

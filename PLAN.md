@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-019）：配置自检新增新request身份/实际排空要求与闭合deadline诊断，本批当前构建唯一一次WebView在首轮ping后原生TIMEOUT，未得到细分配置诊断；不重复至通过，不声称disable或全部间歇问题已修复。继续定位等待边界、补成功WAL恢复按钮，完整迁移回滚语音听写业务付款体验macOS分发Windows范围保留；T1未整体验收、完整新版未交付、未安装。见[配置自检证据](docs/verification/2026-12-03-tauri-configuration-check.md)。
+当前下一步（SC-20261203-020）：仅自检的16条固定原生边界记录已在本轮失败时生效；唯一WebView首轮ping后TIMEOUT，最后poll returned 1110（完成/事件/队列非空/无活动），无后续ACK进入。继续定位原生返回之后renderer接收/DOM提交/ACK链路，不声称根因或稳定性已解决；成功WAL按钮及完整迁移回滚聊天语音听写业务付款体验macOS分发Windows范围保留。T1未整体验收、完整新版未交付、未安装。b2a373f已补推且精确核对。见[原生边界证据](docs/verification/2026-12-03-tauri-native-boundary.md)。
+
+配置检查点（SC-20261203-019）：配置自检新增新request身份/实际排空要求与闭合deadline诊断，本批当前构建唯一一次WebView在首轮ping后原生TIMEOUT，未得到细分配置诊断；不重复至通过，不声称disable或全部间歇问题已修复。继续定位等待边界、补成功WAL恢复按钮，完整迁移回滚语音听写业务付款体验macOS分发Windows范围保留；T1未整体验收、完整新版未交付、未安装。见[配置自检证据](docs/verification/2026-12-03-tauri-configuration-check.md)。
 
 恢复测试检查点（SC-20261203-018）：核对第18轮独立WebView第二轮disable deadline及WAL recovered=undefined；两项均保留失败，当前UI未通过。本批仅修复恢复测试固定64次poll的确定性假阴性，既有3秒总预算内观察原session/request终态和精确ACK，不重试恢复操作；真实源不变/新编号/历史/退出断言保留。下一步定位disable及成功WAL恢复按钮，完整迁移回滚语音听写业务付款体验macOS分发Windows范围不缩减，T1未整体验收、完整新版未交付、未安装。见[恢复drain测试](docs/verification/2026-12-03-tauri-recovery-drain-check.md)。
 

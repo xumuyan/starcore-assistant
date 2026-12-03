@@ -3,6 +3,7 @@ mod check;
 mod sidecar;
 mod request_protocol;
 mod sidecar_check;
+mod request_check_trace;
 mod isolation;
 #[cfg(target_os = "macos")]
 mod sidecar_process;
@@ -526,6 +527,7 @@ fn main() {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(20));
+                    handle.state::<sidecar_check::Check>().dump_trace();
                     eprintln!("T1_WEBVIEW_CHECK TIMEOUT"); handle.exit(1);
                 });
             }

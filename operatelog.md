@@ -1958,3 +1958,14 @@
 - 验证结果：专项34/34，最终相关117/117（/tmp/moss-r19-config-final-related.log）；完整补验1129/1129、62842.88525ms（config-full2.log），原config-full.log中断记录保留。Rust真实IPC51/51、5.04s（config-rust.log）；Tauri构建1m31s（config-build.log）；Mac非安装构建RUST_HOST_READY/APP_BUILT（config-mac.log）。git diff --check通过，成功ps未见任务探针编译Git残留。实际WebView失败，不能把测试构建当作该阶段实际验收通过。
 - 遗留问题：disable与当前native超时尚未定位解决，成功WAL恢复按钮/物理验收仍缺；完整保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载、真实聊天唤醒语音ASR播报退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装；不恢复已移除面板、不改真实配置数据权限与原.local/。证据docs/verification/2026-12-03-tauri-configuration-check.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-019] require fresh configuration completion and bounded diagnostics`。
+
+## SC-20261203-020 原生请求边界证据
+
+- 北京时间：2026-12-03 16:48:49 +08:00。
+- 修改或新增：显式debug macOS自检16条环形原生边界，仅固定kind/boundary/4Boolean位，authorize后记录，不含请求ID/session/payload/路径/key/错误内容；正常运行无记录、成功无输出。失败与原20秒watchdog独立trace.try_lock输出，runner固定白名单最多32条，原64KiB/30秒/PASS精确序列不变。新增Rust2项和JS源码安全检查，计划证据同步。
+- 遇到的难题：上轮独立第二轮TIMEOUT无法定位等待；本轮唯一当前构建WebView仍首轮ping后TIMEOUT，但最后poll returned 1110且无后续ACK进入，证明原生已返回带事件/队列非空/completion、无active的回复，不证明renderer收到或DOM已提交，不能认定全部历史disable同根因。
+- 处理方式：保留失败（/tmp/moss-r20-webview.log，status1/signal/error=null/timeout=true），不重试；下一步定位返回到页面ACK链路及隐藏调度，不以诊断代替修复。Tauri macOS14+调度API仅阅读未改变。
+- 验证结果：专项15/15，含文档最终99/99（final-related.log），完整npm test1131/1131、57694.223ms（full.log）；Rust53/53、5.45s（rust.log），Tauri59.41s（build.log），Mac非安装构建RUST_HOST_READY/APP_BUILT（mac.log），git diff --check通过，成功ps未见本任务探针编译Git残留。实际业务WebView失败，未整体验收。
+- 远端副作用：先只读确认e5f1fde，普通补推既有b2a373f后独立查询b2a373f6e9bd1b2a4e04fccb0a1f6d4e906c01a0精确一致，没有重复已成功操作。
+- 遗留问题：成功WAL恢复按钮/崩溃残留保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载；真实聊天唤醒连续语音ASR播报退出恢复监听/右Ctrl录音插入复制Esc权限焦点互斥；项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音；参考动效托盘穿透焦点多屏DPI睡眠性能生命周期、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均待完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装。不恢复已移除面板，不改真实配置数据权限/.local/。证据docs/verification/2026-12-03-tauri-native-boundary.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-020] bound native request diagnostics at timeout`。

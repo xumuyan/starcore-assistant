@@ -225,7 +225,15 @@ pub async fn sidecar_stop(caller: WebviewWindow) -> Result<Status, String> {
 #[tauri::command]
 pub async fn sidecar_session_open(caller: WebviewWindow) -> Result<String, String> {
     authorize(caller.label())?;
-    tauri::async_runtime::spawn_blocking(move || caller.state::<Bridge>().open_requests()).await.map_err(|_| "sidecar worker failed")?
+    use crate::request_check_trace::{Kind, Boundary};
+    caller.state::<crate::sidecar_check::Check>().trace(Kind::Open, Boundary::Enter, None);
+    tauri::async_runtime::spawn_blocking(move || {
+        let check = caller.state::<crate::sidecar_check::Check>();
+        check.trace(Kind::Open, Boundary::Worker, None);
+        let result = caller.state::<Bridge>().open_requests();
+        check.trace(Kind::Open, if result.is_ok() { Boundary::Returned } else { Boundary::Failed }, None);
+        result
+    }).await.map_err(|_| "sidecar worker failed")?
 }
 fn poll_delay(command: &Request) -> Option<Duration> {
     matches!(command, Request::Poll {}).then_some(Duration::from_millis(50))
@@ -234,11 +242,18 @@ fn pace_request(command: &Request) { if let Some(delay) = poll_delay(command) { 
 #[tauri::command]
 pub async fn sidecar_request(caller: WebviewWindow, session: String, command: Request) -> Result<Reply, String> {
     authorize(caller.label())?;
+    use crate::request_check_trace::{Kind, Boundary};
+    let kind = Kind::of(&command);
+    caller.state::<crate::sidecar_check::Check>().trace(kind, Boundary::Enter, None);
     tauri::async_runtime::spawn_blocking(move || {
+        let check = caller.state::<crate::sidecar_check::Check>();
+        check.trace(kind, Boundary::Worker, None);
         // Pace only poll on the native worker, before acquiring the bridge lock.
         // The hidden WebView must not supply timer ticks to advance this stream.
         pace_request(&command);
-        caller.state::<Bridge>().request(&session, command)
+        let result = caller.state::<Bridge>().request(&session, command);
+        check.trace(kind, if result.is_ok() { Boundary::Returned } else { Boundary::Failed }, result.as_ref().ok());
+        result
     }).await.map_err(|_| "sidecar worker failed")?
 }
 

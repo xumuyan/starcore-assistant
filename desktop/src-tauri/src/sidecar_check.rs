@@ -28,7 +28,7 @@ impl Progress {
         self.finished = true; valid
     }
 }
-pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress> }
+pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress>, trace: Mutex<crate::request_check_trace::Trace> }
 impl Check {
     #[cfg(test)]
     pub fn new(enabled: bool) -> Result<Self, String> {
@@ -46,7 +46,14 @@ impl Check {
             builder.create(&base).map_err(|_| "temporary check directory failed")?;
             Some(base.canonicalize().map_err(|_| "temporary root unavailable")?)
         } else { None };
-        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()) })
+        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()) })
+    }
+    pub fn trace(&self, kind: crate::request_check_trace::Kind, boundary: crate::request_check_trace::Boundary, reply: Option<&crate::request_protocol::Reply>) {
+        if self.base.is_some() { if let Ok(mut trace) = self.trace.lock() { trace.record(kind, boundary, reply); } }
+    }
+    pub fn dump_trace(&self) {
+        // Never wait on the business bridge or a stuck diagnostic producer.
+        if self.base.is_some() { if let Ok(trace) = self.trace.try_lock() { for marker in trace.markers() { println!("{marker}"); } } }
     }
     pub fn observe_exit(&self, result: &Result<Status, String>) {
         if !self.exit_mode { return; }
@@ -97,6 +104,7 @@ pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool, failure: Option
         println!("T1_ACTIVE_EXIT ARMED");
         return Ok(());
     }
+    if !passed { check.dump_trace(); }
     let passed = check.progress.lock().map_err(|_| "check unavailable")?.finish(passed);
     let _ = caller.state::<crate::sidecar::Bridge>().shutdown();
     // A second open must acquire the lease after the actual child has been reaped.
