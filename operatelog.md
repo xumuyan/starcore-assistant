@@ -2385,3 +2385,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-018] materialize isolated native source trees`；验证后普通push核对远端。
 
 - 最终验证：/tmp/moss-r50-full.log完整1264/1264通过、0失败/取消/跳过、92973.418292ms，exit0；/tmp/moss-r50-docs.log专项含文档124/124通过、2198.58625ms。实际隔离还原通过不代表历史间歇故障修复、最终构建或完整交付；未重复原生构建GUI安装。
+
+## SC-20261204-019 Cargo隔离目录源准备
+
+- 北京时间：2026-12-04 05:58:11 +08:00。
+- 修改或新增：Python显式只写新目录工具，先后严格比较旧源码树，逐包归档验证副本后增加.cargo-checksum.json及显式offline配置；合成Cargo真实编译及篡改拒绝测试、文档计划同步。
+- 遇到的难题：244包只是macOS过滤解析集合，产品Cargo metadata仍需objc2-ui-kit而返回101；不筛选平台的离线解析缺bit-set0.11.1返回101。锁定442注册表包的缓存缺20归档。远端只读20秒ETIMEDOUT。
+- 处理方式：保留失败，不删依赖、不改锁、不回退共享源码绕过；明确补齐全解析依赖材料为下一步。既有镜像只挂载使用、不重建/还原；新vendor副本原始文件0600，旧源码树前后核对通过。任务卷已正常卸载，镜像保留。
+- 验证结果：首次4/4、1438.204667ms；增加合成Cargo验收后4/4、2087.754916ms（新Python6项）。真实244包9854文件104835507字节/hash/成员/权限/锁checksum核对通过，README双名独立inode；合成Cargo使用空CARGO_HOME及锁定离线源编译通过，修改源码新target被checksum拒绝。产品构建未通过，完整回归另记。
+- 遗留问题：完整解析包集/执行权限/实际构建输入与产物对应未完成；11许可全文及Apple SDK/MPL完整产品许可源码分发、发布者信任更新签名公证release、迁移回滚单消费者长期稳定功耗异常退出历史恢复/WAL/播放/ENOENT、真实语音听写B1–B8桌面付款手机macOS正式安装回滚Windows未完成；T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-native-vendor.md；/tmp/moss-r51-{related,related2,attach,vendor,detach}.log、artifact.json/vendor-report.json/resolve.err/all-metadata.err。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-019] prepare isolated Cargo directory sources`；验证后普通push核对远端。
+
+- 最终验证：/tmp/moss-r51-full.log完整1267/1267通过、0失败/取消/跳过、88381.949541ms，exit0；/tmp/moss-r51-docs.log专项含文档127/127通过、3312.427375ms。产品目录源解析101仍未通过，不据回归通过声称构建或完整交付验收，不重复旧原生构建GUI安装。
