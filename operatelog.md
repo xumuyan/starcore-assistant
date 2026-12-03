@@ -2314,3 +2314,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-013] inventory offline native license texts and gaps`；验证后普通push并核对远端。
 
 - 最终回归：完整/tmp/moss-r45-full.log1238/1238通过、0失败/取消/跳过、84917.406709ms；相关含文档114/114、453.882084ms。最大行authenticate2248/complete9956ms，worker online229/receipt7195/exit7234ms，sqlite50012/975ms、crypto250000/1447ms、yield894/2876ms；不推断历史间歇根因修复。
+
+## SC-20261204-014 精确版本上游许可材料
+
+- 北京时间：2026-12-04 04:31:33 +08:00。
+- 修改或新增：4原始上游文本、13包固定repository/revision/VCS path映射及离线collector补充路径，严格身份/版本/hash/blob/文件边界，说明型材料与全文分开记录，相关测试及计划证据更新。
+- 遇到的难题：objc2上游LICENSE.md仅许可说明和链接并提示Apple SDK衍生许可问题；selectors上游无对应全文。一次raw请求ECONNRESET，树文件已成功保存。
+- 处理方式：不伪造/挪用许可，objc2标declaration-only继续缺失；selectors保留缺失；检查副作用后只补取未成功的blob，固定tree/blob SHA1/SHA256逐项核对。离线工具不访问网络或外部链接。
+- 验证结果：11/11专项150.629125ms；新产物/private/tmp/moss-native-licenses-3DRjTM含244依赖/419本地成员/14上游材料/169文本；2包全文补齐、12仍缺全文，complete:false。输出hash/长度/权限/锁文件及13包tree/blob映射通过；最终回归另记。不改原生运行路径，不重复旧构建GUI安装。
+- 状态：本地/远端62a66f82b069ef37ffb57824b73662b902bc449c核对一致，只有原.local/；上轮audit1238/1238、90728.325458ms日志核实，无任务进程残留。
+- 遗留问题：12缺全文、Apple SDK/MPL/版权NOTICE/最终包分发等完整许可、正式发布者信任更新签名公证、迁移回滚单消费者长期稳定历史恢复/WAL/播放/ENOENT、真实语音听写业务B1–B8桌面付款手机macOS正式安装回滚Windows仍未验收；T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-license-supplements.md及/tmp/moss-r46-{upstream,sources,blobs,related,inventory,artifact}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-014] pin upstream native license supplements`；验证后普通push并核对远端。
+
+- 最终验证：完整/tmp/moss-r46-full.log1245/1245通过，0失败/取消/跳过、92878.388834ms；最终实现专项含文档121/121、575.424792ms。最大行authenticate2991/complete10462ms，worker online188/receipt6886/exit6933ms；sqlite50012/1082ms、crypto250000/1251ms、yield880/2879ms。不据此宣称历史间歇问题修复。

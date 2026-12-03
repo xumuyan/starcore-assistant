@@ -27,13 +27,16 @@ function member(root,name){
 }
 // Source text stays byte-exact and separate from JSON metadata. No source code,
 // absolute cache paths, package scripts or private workspace files are exported.
-export function collectNativeLicenses(metadata,cacheRoot){
+export function collectNativeLicenses(metadata,cacheRoot,supplementRoot=null){
  if(!metadata||metadata.version!==1||!Array.isArray(metadata.packages)||!Array.isArray(metadata.resolve?.nodes)||metadata.packages.length>2000)throw new Error('invalid cargo metadata');
  const cache=realpathSync(cacheRoot),packages=new Map();
  for(const p of metadata.packages){if(packages.has(p.id))throw new Error('duplicate package');packages.set(p.id,p);}
  const root=packages.get(metadata.resolve.root);if(!root||root.name!=='moss-desktop-probe'||root.source!==null)throw new Error('unexpected workspace root');
  const selected=new Set(metadata.resolve.nodes.map(n=>n.id));if(selected.size!==metadata.resolve.nodes.length||!selected.has(root.id))throw new Error('invalid resolve graph');
  for(const node of metadata.resolve.nodes){if(!packages.has(node.id)||!Array.isArray(node.dependencies)||node.dependencies.some(id=>!selected.has(id)))throw new Error('incomplete resolve graph');}
+ const supplements=supplementRoot?JSON.parse(decode(bounded(member(supplementRoot,'manifest.json'),128*1024))):null;
+ if(supplements&&(supplements.schema!==1||supplements.acceptance!=='version-pinned-upstream-materials-not-distribution-clearance'||!Array.isArray(supplements.dependencies)||supplements.dependencies.length>100))throw new Error('invalid supplements');
+ const supplementKeys=new Set();for(const entry of supplements?.dependencies??[]){const key=entry.name+'@'+entry.version;if(supplementKeys.has(key))throw new Error('duplicate supplement');supplementKeys.add(key);}
  const rows=[],texts=new Map();let total=0;
  for(const id of [...selected].sort()){
   const p=packages.get(id);if(id===root.id)continue;
@@ -62,7 +65,21 @@ export function collectNativeLicenses(metadata,cacheRoot){
    decode(bytes);total+=bytes.length;if(total>32*1024*1024)throw new Error('license total limit');
    texts.set(expected,bytes);files.push({path:name,sha256:expected,bytes:bytes.length,text:`texts/${expected}.txt`});
   }
-  rows.push({name:p.name,version:p.version,source:p.source,license:p.license??null,licenseFile:p.license_file??null,files,review:files.length?'text-collected-review-required':'missing-license-text'});
+  const upstreamMaterials=[];
+  const supplement=supplements?.dependencies.find(s=>s.name===p.name&&s.version===p.version);
+  if(supplement){
+   const vcs=JSON.parse(decode(bounded(member(base,'.cargo_vcs_info.json'),16384)));
+   if(supplement.license!==p.license||supplement.repository!==p.repository||!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository)||!/^[a-f0-9]{40}$/.test(supplement.revision)||supplement.revision!==vcs.git?.sha1||supplement.pathInVcs!==vcs.path_in_vcs||!Array.isArray(supplement.files)||!supplement.files.length||supplement.files.length>10)throw new Error('supplement version provenance mismatch');
+   for(const file of supplement.files){
+    if(!['license-text','declaration-only'].includes(file.kind)||!/^[a-f0-9]{40}$/.test(file.blob)||!/^[a-f0-9]{64}$/.test(file.sha256)||typeof file.upstreamPath!=='string'||!/^[A-Za-z0-9_.-]+$/.test(file.upstreamPath))throw new Error('invalid supplement file');
+    const bytes=bounded(member(supplementRoot,file.file),1024*1024);decode(bytes);
+    const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+    if(sha(bytes)!==file.sha256||blob!==file.blob||bytes.length!==file.bytes)throw new Error('supplement text mismatch');
+    total+=bytes.length;if(total>32*1024*1024)throw new Error('license total limit');texts.set(file.sha256,bytes);
+    upstreamMaterials.push({kind:file.kind,repository:supplement.repository,revision:supplement.revision,pathInVcs:supplement.pathInVcs,path:file.upstreamPath,blob:file.blob,sha256:file.sha256,bytes:bytes.length,text:'texts/'+file.sha256+'.txt'});
+   }
+  }
+  rows.push({name:p.name,version:p.version,source:p.source,license:p.license??null,licenseFile:p.license_file??null,files,upstreamMaterials,review:files.length||upstreamMaterials.some(f=>f.kind==='license-text')?'text-collected-review-required':'missing-license-text'});
  }
  rows.sort((a,b)=>a.name.localeCompare(b.name,'en')||a.version.localeCompare(b.version,'en'));
  return {inventory:{schema:1,target:TARGET,scope:'cargo-resolve-including-build-dependencies-not-link-map',acceptance:'inventory-only-not-distribution-clearance',complete:false,textProvenance:'local-cargo-cache-not-registry-authenticated',dependencies:rows},texts};
@@ -72,7 +89,7 @@ export function auditNativeLicenses(){
  if(result.error||result.signal||result.status!==0)throw new Error('offline cargo metadata failed');
  const cargoHome=process.env.CARGO_HOME||(process.env.HOME?join(process.env.HOME,'.cargo'):'');
  if(!isAbsolute(cargoHome))throw new Error('absolute cargo cache required');
- const collected=collectNativeLicenses(JSON.parse(result.stdout),join(cargoHome,'registry/src'));
+ const collected=collectNativeLicenses(JSON.parse(result.stdout),join(cargoHome,'registry/src'),join(ROOT,'licenses/native-supplements'));
  const lock=bounded(join(ROOT,'desktop/src-tauri/Cargo.lock'),4*1024*1024);
  const directory=mkdtempSync(join(tmpdir(),'moss-native-licenses-'));
  return writeCollection(directory,collected,sha(lock));

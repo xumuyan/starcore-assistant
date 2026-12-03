@@ -519,3 +519,5 @@ macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不�
 ### 离线原生许可盘点（SC-20261204-013）
 
 使用已有Rust工具链运行 `node desktop/audit-native-licenses.mjs --offline`，需要有效HOME或绝对CARGO_HOME。固定macOS ARM64 Cargo解析图包含build依赖，新建临时私有目录保存许可原始文本及内容hash、缺失项和锁文件摘要。不执行包脚本、不下载、不安装；本地文本未经注册表认证，完整产品许可审查与包内分发尚未完成，complete始终false。详见docs/verification/2026-12-04-tauri-native-licenses.md。
+
+SC-20261204-014：离线许可盘点增加仓库内精确版本上游补充材料，验证metadata/VCS与文本hash/blob；说明型材料不解除缺文本状态。当前缺全文12项，complete:false。来源与限制见licenses/native-supplements/README.md及docs/verification/2026-12-04-tauri-license-supplements.md。
