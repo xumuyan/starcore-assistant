@@ -1,3 +1,4 @@
+import { queryStorageCommit } from './storage-check.mjs';
 // Fixed synthetic text only. DOM input is not physical OS input acceptance.
 let retainedCheck;
 export async function runRequestSelfCheck(document) {
@@ -44,10 +45,7 @@ export async function runRequestSelfCheck(document) {
       && !document.querySelector('[data-storage-query]').disabled);
     await readHistory('synthetic WebView request');
   } else await readHistory(null);
-  document.querySelector('[data-storage-query]').click();
-  await wait(() => /^service-[A-Za-z0-9]{6}$/.test(document.querySelector('[data-request-storage]').textContent)
-    && !document.querySelector('[data-storage-query]').disabled);
-  retainedCheck = document.querySelector('[data-request-storage]').textContent;
+  retainedCheck = await queryStorageCommit(document, wait);
   const input = document.querySelector('[data-request-text]');
   const value = 'synthetic WebView request';
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);

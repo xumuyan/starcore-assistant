@@ -424,3 +424,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 显式隔离恢复入口（SC-20261203-010）
 
 打开隔离会话后可查询并自行保存当前编号；关闭联网后填写已保存编号恢复，不扫描旧产品。恢复异步验证全库，允许取消但切换后取消不保证回滚；可重新查询编号。随后启用联网将发送恢复上下文。保留清理/崩溃恢复/旧数据迁移仍未完成；实际WebView检查TIMEOUT，尚未端到端验收。见[证据](../docs/verification/2026-12-03-tauri-restore-entry.md)。
+
+### 恢复查询的本次提交确认（SC-20261203-011）
+
+编号查询自检现在要求新的storageRevision与按钮重新可用，避免第二轮恢复后已有编号使等待提前结束。当前构建两轮WebView包含恢复历史PASS；历史FAIL/TIMEOUT仍保留，不证明稳定性根治或完整交付。见[证据](../docs/verification/2026-12-03-tauri-storage-commit.md)。

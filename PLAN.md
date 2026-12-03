@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-010）：显式隔离编号查询/恢复已接页面、Rust及Node异步业务槽，校验失败保留当前库、联网开启拒绝恢复、取消保持drain与切换后非回滚语义；相关真实加密库/子进程/Rust测试通过。但实际WebView第二轮ping后TIMEOUT，入口未端到端验收，稳定性仍阻塞。下一步稳定验收、保留清理/崩溃恢复/旧配置加密历史迁移回滚/生产单消费者、真实在线语音听写、项目Codex微信/Beam弹框浏览器、完整体验矩阵/macOS分发Windows。完整目标不缩减，T1未整体验收、完整新版未交付、未安装。见[恢复入口证据](docs/verification/2026-12-03-tauri-restore-entry.md)。
+当前下一步（SC-20261203-011）：修复恢复后查询把既有编号误当本次完成的确定性自检缺陷，要求新storageRevision及按钮恢复可用；保持原期限和业务步骤。本次构建后实际WebView两轮包含恢复历史PASS，历史FAIL/TIMEOUT保留，不认定稳定性根治。继续稳定性/保留清理崩溃恢复大库边界、旧配置加密历史迁移回滚生产单消费者、真实在线语音听写、项目Codex原聊天交接微信（不恢复已移除Codex项目面板）/Beam弹框浏览器、完整体验矩阵/macOS正式分发Windows。T1未整体验收、完整新版未交付、未安装。见[本次查询提交证据](docs/verification/2026-12-03-tauri-storage-commit.md)。
+
+显式恢复入口检查点（SC-20261203-010）：显式隔离编号查询/恢复已接页面、Rust及Node异步业务槽，校验失败保留当前库、联网开启拒绝恢复、取消保持drain与切换后非回滚语义；相关真实加密库/子进程/Rust测试通过。但实际WebView第二轮ping后TIMEOUT，入口未端到端验收，稳定性仍阻塞。下一步稳定验收、保留清理/崩溃恢复/旧配置加密历史迁移回滚/生产单消费者、真实在线语音听写、项目Codex微信/Beam弹框浏览器、完整体验矩阵/macOS分发Windows。完整目标不缩减，T1未整体验收、完整新版未交付、未安装。见[恢复入口证据](docs/verification/2026-12-03-tauri-restore-entry.md)。
 
 恢复drain检查点（SC-20261203-009）：恢复校验改为每64行让出并接受取消，close等待starting和业务pending实际完成，取消不提前释放租约或复活ready。恢复仍仅适配器API，未接协议/UI；同步单行/SQLite打开仍不可中断，无大库期限验收。最终实际WebView第二轮ping后TIMEOUT，稳定性仍阻塞。继续稳定性、恢复选择/协议/保留清理/崩溃恢复、旧设置加密数据迁移回滚/生产单消费者、真实在线/语音听写/项目Codex微信/Beam弹框浏览器/完整矩阵/macOS分发Windows，范围不缩减，T1未整体验收、完整新版未交付、未安装。见[恢复取消与drain证据](docs/verification/2026-12-03-tauri-restore-drain.md)。
 

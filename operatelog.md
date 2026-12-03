@@ -1861,3 +1861,14 @@
 - 上轮推送恢复：先查远端3d64bb00bd5c5e12c5390bc9e8ef13c447f7a9d1，普通补推3922b36988fbb3e3ae78b23f8cecaaa735de0518并独立ls-remote精确核对；已确认操作未重复。用户提供第10轮独立WebView PASS保留为历史证据，不覆盖失败。
 - 遗留问题：恢复入口未端到端验收、WebView稳定性未根治；单条同步/巨大单条大库/文件系统阻塞、保留清理/崩溃及journal恢复、旧设置加密历史迁移回滚/生产单消费者、真实服务商模型真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信、默认Beam完成弹框与默认关闭HTTP/HTTPS浏览器语音、参考视觉焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍未完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装，未更改真实权限配置运行数据或原.local/。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-010] connect explicit isolated restore through typed requests and UI`。
+
+## SC-20261203-011 恢复后的编号查询等待本次DOM提交
+
+- 北京时间：2026-12-03 13:44:22 +08:00。
+- 修改或新增：React整快照同步提交storageRevision并在恢复开始清空；提取queryStorageCommit，点击前捕获revision，等新revision/合法编号/按钮重新可用后返回；新增4项测试、同步PLAN/README和证据。
+- 遇到的难题：第二轮恢复后已有编号，旧查询谓词在按钮忙碌状态尚未提交前可立即通过，导致后续输入发送与查询竞争；历史WebView失败不能仅靠生命周期标记定位。
+- 处理方式：保留旧谓词确定性失败对照/tmp/moss-r12-before.log（acceptedByOld=true/newRevision=false），以本次事件revision区分相同编号重复查询；不更改单飞/ACK/队列/取消恢复语义或4秒步骤/20秒原生/30秒runner期限，无重试。对照不是旧WebView根因跟踪。
+- 验证结果：相关26/26，最终含文档101/101，完整npm test1070/1070，Tauri debug构建通过；当前制品实际WKWebView两轮包含第二轮恢复第一轮合成历史及最终PASS通过，此次未重试。git diff --check通过；成功ps未见探针/编译器/Git通信残留。无原生源码修改，未重复Rust/Mac构建，不把上轮结果记作本轮。详见docs/verification/2026-12-03-tauri-storage-commit.md。
+- 推送上下文：上轮0fb59acebfc6a9046bb98d5dcf268351d25f5191已精确核对远端，不重复已确认成功的推送。
+- 遗留问题：历史FAIL/TIMEOUT保留，本次单次PASS不证明稳定性根治。恢复保留清理/崩溃journal恢复/大库边界、旧配置加密历史迁移回滚生产单消费者、真实服务商模型真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex原聊天交接微信（不恢复已移除Codex项目面板）、默认Beam弹框和默认关闭HTTP/HTTPS浏览器语音、参考动效焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍未完成。T1未整体验收、完整新版未交付、未安装，完整目标不缩减，真实权限配置运行数据/原.local/未改。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-011] wait for a new storage query DOM revision after restoration`。
