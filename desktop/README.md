@@ -460,3 +460,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 隐藏请求调度（SC-20261203-021）
 
 仅settings请求所有者在受支持macOS14+显式Disabled后台暂停，其余页面Suspend；不显示/抢焦点、不自动启动服务、不改变默认关闭联网。当前唯一WebView两轮PASS不是长期稳定、功耗或完整交付验收；前一TIMEOUT及原生poll returned 1110证据保留。[验证与限制](../docs/verification/2026-12-03-tauri-background-scheduling.md)。T1未整体验收、完整新版未交付、未安装。
+
+### 页面等待边界（SC-20261203-022）
+独立第20轮仍history事件返回后TIMEOUT，不能认定后台策略已修复。仅显式debug macOS自检增加settings闭合页面检查点，最多512次/原生16条，无payload、默认关闭；新增诊断会改变时序，当前唯一WebView PASS不证明修复。[证据](../docs/verification/2026-12-03-tauri-renderer-boundary.md)。完整新版未交付、未安装。

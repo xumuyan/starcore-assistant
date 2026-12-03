@@ -33,7 +33,7 @@ test('runner fails closed with diagnostic evidence and retains original pass seq
  const stdout=[...steps.map(step=>`T1_WEBVIEW_STEP ${step}`),'T1_REQUEST_FAILURE resend deadline','T1_WEBVIEW_CHECK PASS'].join('\n');
  assert.throws(()=>verifySidecarWebview({status:0,stdout}),/incomplete/);
  const runner=readFileSync(new URL('../desktop/check-sidecar-webview.mjs',import.meta.url),'utf8');
- assert.ok(runner.includes('timeout: 30_000, maxBuffer: 64 * 1024'));assert.ok(runner.includes('.slice(0, 32)'));assert.ok(runner.includes('T1_REQUEST_FAILURE (open|enable'));
+ assert.ok(runner.includes('timeout: 30_000, maxBuffer: 64 * 1024'));assert.ok(runner.includes('.slice(0, 48)'));assert.ok(runner.includes('T1_REQUEST_FAILURE (open|enable'));
 });
 
 test('native boundary evidence is bounded, failure-only and cannot certify rendering or include raw payloads',()=>{

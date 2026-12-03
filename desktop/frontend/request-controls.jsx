@@ -2,6 +2,7 @@ import React, { useState, useRef, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import { Button } from './beui.jsx';
+import { createRendererTrace } from './request-renderer-trace.mjs';
 import { createRequestController } from './request-controller.mjs';
 
 export function RequestControls({ onOpen }) {
@@ -17,6 +18,7 @@ export function RequestControls({ onOpen }) {
   const [model, setModel] = useState('gpt-6-astra');
   const [messages, setMessages] = useState([]);
   const controller = useRef(null);
+  const trace = useRef(createRendererTrace(invoke, new URLSearchParams(location.search).get('sidecarCheck') === '1'));
   const shown = useRef(null);
   const historyShown = useRef(null);
   useLayoutEffect(() => {
@@ -33,11 +35,12 @@ export function RequestControls({ onOpen }) {
       if (next.phase === 'error') setNetwork('未确认，请停止通信');
       if (next.event?.type === 'message') setMessages(previous => [...previous.filter(item => item.revision !== next.event.revision), next.event].slice(-32));
       });
-    }); controller.current = current;
+    }, { trace: trace.current }); controller.current = current;
     return () => { current.dispose(); controller.current = null; };
   }, []);
   useLayoutEffect(() => {
     const event = state.event;
+    if (event) trace.current('layout', event.type);
     if (event && shown.current?.dataset.revision === String(event.revision)
       && (event.type !== 'history' || historyShown.current?.dataset.historyRevision === String(event.revision))) {
       // Runs after React has committed the matching text to our DOM node.

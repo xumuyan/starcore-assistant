@@ -1981,3 +1981,15 @@
 - 遗留问题：settings持续后台调度空闲功耗/长期稳定/多系统需实际验收；macOS14以前及Windows不可宣称支持。成功WAL恢复按钮、崩溃残留保留清理、旧设置加密历史迁移回滚与生产单消费者、异常I/O全负载、真实聊天唤醒语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc权限焦点互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装；不恢复已删除面板，不修改安装产品/真实数据权限配置/.local/。
 - 证据：docs/verification/2026-12-03-tauri-background-scheduling.md。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-021] keep hidden request owner scheduled on macOS`。
+
+## SC-20261203-022 页面接收提交边界
+
+- 北京时间：2026-12-03 17:17:39 +08:00。
+- 修改或新增：显式debug macOS settings自检增加闭合received/publishing/published/layout/commit/fault及固定event-kind诊断。独立原生16条ring/最多512条接收，JS最多512次非等待、不重试、异常吞掉；不含payload/session/请求ID/路径/密钥/DOM原值/原错误。新增settings命令仅native-owned Check启用，正常运行无记录无输出；成功不输出，失败/watchdog固定白名单最多48条，原64KiB/30s/20s/4s/3s/500ms不改。
+- 遇到的难题：读取第20轮独立history poll returned 1110后无ACK TIMEOUT证据，后台调度修改不能认定已修复。页面事实仍无跨请求精确关联，诊断增加IPC会改变时序，不能称零扰动。
+- 处理方式：将原生返回之后拆为页面收到/状态发布/实际React布局/原event通过身份检查的commit，观察不提前ACK，不阻塞业务；原事件匹配、单飞和完成断言保留。新增Rust1项及JS4项闭合词汇、权限、512上限、异常无业务影响、控制器真实顺序与原event ACK测试。
+- 验证结果：Rust55/55、4.94s（/tmp/moss-r21-rust.log），Tauri47.14s（build.log）；当前构建唯一WebView两轮PASS（webview.log），未复现失败，未反复运行；专项35/35（related.log）及含文档最终119/119、422.641125ms（final-related.log），完整npm test1136/1136、61730.61525ms（full.log）。Mac非安装RUST_HOST_READY/APP_BUILT（mac.log），git diff --check通过，成功ps未见本任务探针编译Git残留。历史独立失败与本次通过都保留，不认定停滞已修复。
+- 远端核对：起点9fc31ec9019811a8f5c3f92fab4315705d807785只读查询精确一致，无重复推送。本条完成后普通提交推送再核对。
+- 遗留问题：诊断尚无实际失败时页面事实，等待链路/后台功耗长期稳定未验收；成功WAL恢复按钮/崩溃残留保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载、真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc跨应用焦点权限资源互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠生命周期性能、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不改真实配置数据权限与.local/。
+- 证据：docs/verification/2026-12-03-tauri-renderer-boundary.md。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-022] observe bounded renderer request checkpoints`。

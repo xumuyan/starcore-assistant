@@ -18,7 +18,7 @@ fn main() {
         "sidecar_ping",
         "sidecar_service_check",
         "sidecar_stop", "sidecar_session_open", "sidecar_request",
-        "sidecar_check_finish",
+        "sidecar_check_finish", "sidecar_check_renderer",
         "probe_check_ready",
         "probe_check_rendered",
         "probe_check",

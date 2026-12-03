@@ -28,7 +28,7 @@ impl Progress {
         self.finished = true; valid
     }
 }
-pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress>, trace: Mutex<crate::request_check_trace::Trace> }
+pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress>, trace: Mutex<crate::request_check_trace::Trace>, renderer: Mutex<RendererTrace> }
 impl Check {
     #[cfg(test)]
     pub fn new(enabled: bool) -> Result<Self, String> {
@@ -46,12 +46,13 @@ impl Check {
             builder.create(&base).map_err(|_| "temporary check directory failed")?;
             Some(base.canonicalize().map_err(|_| "temporary root unavailable")?)
         } else { None };
-        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()) })
+        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()), renderer: Mutex::new(RendererTrace::default()) })
     }
     pub fn trace(&self, kind: crate::request_check_trace::Kind, boundary: crate::request_check_trace::Boundary, reply: Option<&crate::request_protocol::Reply>) {
         if self.base.is_some() { if let Ok(mut trace) = self.trace.lock() { trace.record(kind, boundary, reply); } }
     }
     pub fn dump_trace(&self) {
+        if let Ok(trace) = self.renderer.try_lock() { for marker in trace.markers() { println!("{marker}"); } }
         // Never wait on the business bridge or a stuck diagnostic producer.
         if self.base.is_some() { if let Ok(trace) = self.trace.try_lock() { for marker in trace.markers() { println!("{marker}"); } } }
     }
@@ -157,5 +158,47 @@ mod tests {
     }
     #[test] fn out_of_order_and_failed_results_are_terminal() {
         let mut p = Progress::default(); p.record("stop", None); assert!(p.failed); assert!(!p.finish(true));
+    }
+}
+
+// Independent ring: diagnostic invokes cannot evict native business boundaries.
+#[derive(serde::Deserialize, Clone, Copy)]
+#[serde(rename_all="lowercase")]
+pub enum RendererStage { Received, Publishing, Published, Layout, Commit, Fault }
+#[derive(serde::Deserialize, Clone, Copy)]
+#[serde(rename_all="lowercase")]
+pub enum RendererKind { None, Message, State, History, Storage, Error }
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RendererFact { stage: RendererStage, kind: RendererKind }
+impl RendererFact {
+    fn marker(&self) -> String {
+        let stage=match self.stage {RendererStage::Received=>"received",RendererStage::Publishing=>"publishing",RendererStage::Published=>"published",RendererStage::Layout=>"layout",RendererStage::Commit=>"commit",RendererStage::Fault=>"fault"};
+        let kind=match self.kind {RendererKind::None=>"none",RendererKind::Message=>"message",RendererKind::State=>"state",RendererKind::History=>"history",RendererKind::Storage=>"storage",RendererKind::Error=>"error"};
+        format!("T1_RENDERER_BOUNDARY {stage} {kind}")
+    }
+}
+#[derive(Default)]
+struct RendererTrace { entries: std::collections::VecDeque<RendererFact>, total: usize }
+impl RendererTrace {
+    fn record(&mut self, fact: RendererFact) { if self.total >= 512 {return;} self.total+=1; if self.entries.len()==16 {self.entries.pop_front();} self.entries.push_back(fact); }
+    fn markers(&self)->Vec<String> {self.entries.iter().map(RendererFact::marker).collect()}
+}
+#[tauri::command]
+pub fn sidecar_check_renderer(caller: WebviewWindow, fact: RendererFact) -> Result<(), String> {
+    if caller.label() != "settings" { return Err("settings window required".into()); }
+    let check=caller.state::<Check>();
+    if check.base.is_none() {return Err("self-check disabled".into());}
+    if let Ok(mut trace)=check.renderer.try_lock() {trace.record(fact);}
+    Ok(())
+}
+#[cfg(test)]
+mod renderer_tests {
+    use super::*;
+    #[test] fn renderer_facts_are_closed_bounded_and_payload_free() {
+        for raw in [r#"{"stage":"received","kind":"history","payload":"private"}"#,r#"{"stage":"private","kind":"history"}"#,r#"{"stage":"received","kind":"private"}"#] {assert!(serde_json::from_str::<RendererFact>(raw).is_err());}
+        let mut trace=RendererTrace::default();
+        for _ in 0..600 {trace.record(RendererFact{stage:RendererStage::Layout,kind:RendererKind::History});}
+        assert_eq!(trace.total,512);assert_eq!(trace.markers(),vec!["T1_RENDERER_BOUNDARY layout history";16]);
     }
 }

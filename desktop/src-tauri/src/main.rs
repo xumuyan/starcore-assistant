@@ -437,6 +437,7 @@ fn main() {
             sidecar::sidecar_session_open,
             sidecar::sidecar_request,
             sidecar_check::sidecar_check_finish,
+            sidecar_check::sidecar_check_renderer,
             check::probe_check_ready,
             check::probe_check_rendered,
             check::probe_check,

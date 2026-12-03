@@ -1,7 +1,7 @@
 import { scheduleRequest, unscheduleRequest } from './request-scheduler.mjs';
 // One IPC in flight and one committed event awaiting ACK. No unbounded queue.
 export function createRequestController(invoke, publish, {
-  schedule = scheduleRequest, unschedule = unscheduleRequest,
+  schedule = scheduleRequest, unschedule = unscheduleRequest, trace = () => {},
 } = {}) {
   let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null, ackIntent = null;
   let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null, transportPending: false };
@@ -20,12 +20,15 @@ export function createRequestController(invoke, publish, {
     const session = state.session;
     try {
       const reply = await invoke('sidecar_request', { session, command: payload });
+      trace('received', reply.event?.type ?? 'none');
       if (!alive || state.session !== session) return false;
       if (reply.session !== session) throw new Error('stale response');
       waiting = cancelled ? null : reply.event;
+      trace('publishing', waiting?.type ?? 'none');
       update({ ...reply, event: waiting });
+      trace('published', waiting?.type ?? 'none');
       return true;
-    } catch { if (alive) fail(); return false; }
+    } catch { trace('fault'); if (alive) fail(); return false; }
     finally {
       busy = false;
       if (alive && state.phase === 'ready' && cancelIntent !== null) {
@@ -79,6 +82,7 @@ export function createRequestController(invoke, publish, {
   function commit(event) {
     // Exact object from this controller, not a copied/stale frame or display flag.
     if (!alive || !waiting || waiting !== event || ackIntent || cancelled) return Promise.resolve(false);
+    trace('commit', event.type);
     // A layout-effect may synchronously reenter publish before its IPC finally.
     // Keep exactly one original event until that IPC releases; never overlap it.
     if (busy) { ackIntent = event; return Promise.resolve(true); }
