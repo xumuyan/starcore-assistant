@@ -129,3 +129,23 @@ test('a synchronous commit during ACK response drains next original event withou
   h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();h.tick();
   assert.equal(h.calls.length,5);h.controller.dispose();
 });
+
+test('storage and explicit restore use original event ACK and retain single flight and stale guards',async()=>{
+ const h=fixture();const opening=h.controller.open();h.pending.shift()('s');await opening;
+ for(const id of ['latest','../service-AbC123','service-AbC12\n'])assert.equal(await h.controller.restore(id),false);
+ const query=h.controller.storage();assert.equal(await h.controller.restore('service-AbC123'),false);
+ h.pending.shift()(frame({activeRequest:1}));await query;h.tick();
+ const event={session:'s',request:1,revision:1,type:'storage',id:'service-AbC123'};
+ h.pending.shift()(frame({queued:1,event}));await turn();
+ assert.equal(await h.controller.restore(event.id),false);assert.equal(await h.controller.commit({...event}),false);
+ const ack=h.controller.commit(event);h.pending.shift()(frame());await ack;
+ const restoring=h.controller.restore(event.id);assert.deepEqual(h.calls.at(-1)[1].command,{type:'restore',id:event.id});
+ h.pending.shift()(frame({activeRequest:2}));await restoring;h.controller.dispose();assert.equal(await h.controller.storage(),false);
+});
+
+test('restore UI requires network off and discloses restored context and cancellation boundary',()=>{
+ const source=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
+ for(const value of ["network !== '关闭'",'data-storage-id','data-storage-restore','setHistory(null)','setMessages([])','恢复的上下文','不保证回滚'])assert.ok(source.includes(value));
+ const check=readFileSync(new URL('../desktop/frontend/request-self-check.mjs',import.meta.url),'utf8');
+ assert.ok(check.includes('retainedCheck'));assert.ok(check.includes("await readHistory('synthetic WebView request')"));
+});

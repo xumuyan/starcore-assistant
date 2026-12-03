@@ -152,3 +152,65 @@ test('worst-case history escaping stays under single event and wire budgets', as
   const {send}=await fixture(t,({emit})=>({start:async()=>{},readHistory:before=>emit({type:'history',before,next:1,messages:Array.from({length:4},(_,i)=>({id:i+1,role:'user',content:'\u0000'.repeat(1000),truncated:false}))}),cancel(){},close:async()=>{}}));
   send('history',{before:10});await turn();const reply=send('poll');assert.equal(reply.event.messages.length,4);assert.ok(Buffer.byteLength(JSON.stringify(reply.event))<32768);
 });
+
+test('explicit restoration switches only validated isolated history, remains offline and survives failed selection', async t => {
+  const { createServiceAdapter } = await import('../desktop/sidecar/service-adapter.mjs');
+  const { root, send } = await fixture(t);
+  const old = createServiceAdapter({ root, emit() {} }); await old.start();
+  await old.text('synthetic retained context'); const id = old.retainedSession(); await old.close();
+  async function drain() {
+    for (let i = 0; i < 100; i++) {
+      const reply = send('poll');
+      if (reply.event) send('ack', { request: reply.event.request, revision: reply.event.revision });
+      if (!reply.activeRequest && !reply.queued) return reply;
+      await turn();
+    }
+    assert.fail('did not drain');
+  }
+  send('storage'); await turn(); const fresh = send('poll').event; assert.match(fresh.id, /^service-[A-Za-z0-9]{6}$/); assert.notEqual(fresh.id, id); await drain();
+  assert.throws(() => send('restore', { id: '../escape' }));
+  send('restore', { id }); assert.throws(() => send('text', { text: 'overlap' }), /draining/);
+  let restored;
+  for (let i = 0; i < 100 && !restored; i++) { await turn(); restored = send('poll').event; }
+  assert.equal(restored.id, id); await drain();
+  send('history', { before: Number.MAX_SAFE_INTEGER }); await turn();
+  assert.equal(send('poll').event.messages[0].content, 'synthetic retained context'); await drain();
+  send('restore', { id: 'service-AbC123' }); assert.equal((await drain()).completion.outcome, 'failed');
+  send('storage'); await turn(); assert.equal(send('poll').event.id, id); await drain();
+  send('configure', { enabled: true, key: 'synthetic-no-request', model: 'model' }); await drain();
+  send('restore', { id: fresh.id }); assert.equal((await drain()).completion.outcome, 'failed');
+  send('configure', { enabled: false, key: '', model: 'model' }); await drain();
+  send('restore', { id: fresh.id }); assert.equal((await drain()).completion.outcome, 'completed');
+  send('history', { before: Number.MAX_SAFE_INTEGER }); await turn(); assert.deepEqual(send('poll').event.messages, []); await drain();
+});
+
+test('cancel and close retain restoration slot until candidate startup and cleanup actually finish', async t => {
+  let release, candidateClosed = false, activeClosed = false;
+  const { session, send } = await fixture(t, ({ resume }) => resume ? {
+    start: () => new Promise(resolve => release = resolve),
+    close: async () => { await new Promise(resolve => setImmediate(resolve)); candidateClosed = true; },
+  } : {
+    start: async () => {}, status: () => ({ network: false }), retainedSession: () => 'service-Fresh1',
+    cancel() {}, close: async () => { activeClosed = true; },
+  });
+  const accepted = send('restore', { id: 'service-Old123' }); await turn();
+  send('cancel', { request: accepted.activeRequest });
+  assert.throws(() => send('storage'), /draining/);
+  let closed = false; const closing = session.close().then(() => closed = true);
+  await turn(); assert.equal(closed, false); assert.equal(candidateClosed, true); assert.equal(activeClosed, true);
+  release(); await closing; assert.equal(closed, true);
+});
+
+test('cancel after restoration authority switch does not close the promoted adapter or pretend rollback',async t=>{
+ let release, closes=0, initial;
+ const {send}=await fixture(t,({resume,emit})=>{
+  if(!resume){initial={start:async()=>{},status:()=>({network:false}),retainedSession:()=> 'service-Fresh1',cancel(){},close:()=>new Promise(resolve=>release=resolve)};return initial;}
+  return {start:async()=>{},retainedSession:()=>resume,cancel(){},readHistory:()=>emit({type:'history',before:Number.MAX_SAFE_INTEGER,next:null,messages:[]}),close:async()=>{closes++;}};
+ });
+ const accepted=send('restore',{id:'service-Old123'});await turn();assert.equal(typeof release,'function');
+ send('cancel',{request:accepted.activeRequest});await turn();assert.equal(closes,0);
+ release();await turn();let reply=send('poll');assert.equal(reply.completion.outcome,'cancelled');assert.equal(reply.queued,0);
+ send('storage');await turn();reply=send('poll');assert.equal(reply.event.id,'service-Old123');
+ send('ack',{request:reply.event.request,revision:reply.event.revision});
+ send('history',{before:Number.MAX_SAFE_INTEGER});await turn();assert.equal(send('poll').event.type,'history');
+});

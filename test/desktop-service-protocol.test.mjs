@@ -139,3 +139,20 @@ test('real bundled history reads encrypted service records and retires every pag
   assert.equal(page.type,'history');assert.equal(page.messages[0].content,'synthetic stored history');assert.equal(page.messages.length,1); // Existing offline setup notice is deliberately not persisted.
   h.child.stdin.end();assert.equal((await h.exited)[0],0);
 });
+
+test('bundled child restores an explicit closed encrypted database via async poll and exact ACK',async t=>{
+ const {createServiceAdapter}=await import('../desktop/sidecar/service-adapter.mjs');
+ const h=await harness(t), old=createServiceAdapter({root:h.root,emit(){}});
+ await old.start();await old.text('synthetic bundled restoration');const id=old.retainedSession();await old.close();
+ const send=await openSession(h);await send('restore',{id});let restored=false,completed=false;
+ for(let i=0;i<64;i++){
+  const reply=await send('poll');
+  if(reply.event){if(reply.event.type==='storage'){assert.equal(reply.event.id,id);restored=true;}await send('ack',{request:reply.event.request,revision:reply.event.revision});}
+  else if(!reply.activeRequest){assert.equal(reply.completion.outcome,'completed');completed=true;break;}
+ }
+ assert.equal(restored,true);assert.equal(completed,true);
+ await send('history',{before:Number.MAX_SAFE_INTEGER});const history=await send('poll');
+ assert.equal(history.event.messages[0].content,'synthetic bundled restoration');
+ await send('ack',{request:history.event.request,revision:history.event.revision});
+ h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
+});

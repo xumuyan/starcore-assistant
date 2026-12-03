@@ -420,3 +420,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 恢复取消与启动drain（SC-20261203-009）
 
 校验首次及每64行让出事件循环并检查取消，close等待starting与业务pending实际完成；单行/SQLite打开仍同步，不是耗时上限。尚未接恢复协议/UI、未验收大库或崩溃恢复，实际WebView仍TIMEOUT。见[证据与边界](../docs/verification/2026-12-03-tauri-restore-drain.md)。
+
+### 显式隔离恢复入口（SC-20261203-010）
+
+打开隔离会话后可查询并自行保存当前编号；关闭联网后填写已保存编号恢复，不扫描旧产品。恢复异步验证全库，允许取消但切换后取消不保证回滚；可重新查询编号。随后启用联网将发送恢复上下文。保留清理/崩溃恢复/旧数据迁移仍未完成；实际WebView检查TIMEOUT，尚未端到端验收。见[证据](../docs/verification/2026-12-03-tauri-restore-entry.md)。

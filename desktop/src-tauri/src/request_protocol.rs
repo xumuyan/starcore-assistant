@@ -6,11 +6,15 @@ pub fn identity(value: &str) -> bool {
         if [8, 13, 18, 23].contains(&i) { c == b'-' } else { c.is_ascii_hexdigit() && !c.is_ascii_uppercase() }
     })
 }
+fn retained_id(id: &str) -> bool {
+    id.len() == 14 && id.starts_with("service-") && id[8..].bytes().all(|c| c.is_ascii_alphanumeric())
+}
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
     Text { text: String }, Poll {},
     History { before: u64 },
+    Storage {}, Restore { id: String },
     Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
 }
@@ -23,6 +27,8 @@ impl Request {
                 let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
                 key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
             }
+            Self::Storage {} => true,
+            Self::Restore { id } => retained_id(id),
             Self::History { before } => positive(*before),
             Self::Poll {} => true,
             Self::Ack { request, revision } => positive(*request) && positive(*revision),
@@ -43,6 +49,7 @@ pub struct HistoryMessage { pub id: u64, pub role: String, pub content: String, 
 #[serde(deny_unknown_fields)]
 pub struct Event {
     pub session: String, pub request: u64, pub revision: u64,
+    #[serde(skip_serializing_if = "Option::is_none")] pub id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub messages: Option<Vec<HistoryMessage>>,
     #[serde(skip_serializing_if = "Option::is_none")] pub before: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")] pub next: Option<u64>,
@@ -67,6 +74,10 @@ impl Reply {
             || self.completion.as_ref().is_some_and(|v| !positive(v.request)) { return false; }
         if let Some(event) = &self.event {
             if self.queued == 0 || event.session != session || !positive(event.request) || !positive(event.revision) { return false; }
+            if event.kind == "storage" {
+                return event.id.as_deref().is_some_and(retained_id) && event.messages.is_none() && event.before.is_none() && event.next.is_none() && event.role.is_none() && event.content.is_none() && event.name.is_none() && event.code.is_none();
+            }
+            if event.id.is_some() { return false; }
             if event.kind == "history" {
                 if event.role.is_some() || event.content.is_some() || event.name.is_some() || event.code.is_some() { return false; }
                 let Some(before) = event.before else { return false; };
@@ -121,5 +132,22 @@ mod tests {
         let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"error","code":"service-error"}}"#).unwrap();
         assert!(reply.valid("s", 1)); assert!(!reply.valid("old", 1)); assert!(!reply.valid("s", 2));
         reply.event.as_mut().unwrap().content = Some("unexpected".into()); assert!(!reply.valid("s", 1));
+    }
+}
+
+#[cfg(test)]
+mod restoration_tests {
+    use super::*;
+    #[test] fn explicit_storage_commands_and_events_reject_paths_and_mixed_payloads() {
+        assert!(Request::Storage {}.valid());
+        for (id, valid) in [("service-AbC123", true), ("service-AbC12\n", false), ("../service-AbC123", false), ("latest", false), ("service-中文", false)] {
+            assert_eq!(Request::Restore { id: id.into() }.valid(), valid);
+        }
+        assert!(serde_json::from_str::<Request>(r#"{"type":"storage","id":"service-AbC123"}"#).is_err());
+        let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"storage","id":"service-AbC123"}}"#).unwrap();
+        assert!(reply.valid("s",1));
+        reply.event.as_mut().unwrap().content = Some("unexpected".into()); assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().content = None;
+        reply.event.as_mut().unwrap().kind = "state".into(); assert!(!reply.valid("s",1));
     }
 }

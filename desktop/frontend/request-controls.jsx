@@ -6,6 +6,8 @@ import { createRequestController } from './request-controller.mjs';
 
 export function RequestControls({ onOpen }) {
   const [state, setState] = useState({ phase: 'disabled' });
+  const [retained, setRetained] = useState('');
+  const [resume, setResume] = useState('');
   const [text, setText] = useState('');
   const [history, setHistory] = useState(null);
   const [historyError, setHistoryError] = useState(false);
@@ -22,6 +24,7 @@ export function RequestControls({ onOpen }) {
       // ACK remains in the matching layout effect, never before DOM commit.
       flushSync(() => {
       setState(next);
+      if (next.event?.type === 'storage') setRetained(next.event.id);
       if (next.event?.type === 'history') { setHistory(next.event); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
       if (next.event?.name === 'network-enabled') setNetwork('已启用');
@@ -42,10 +45,21 @@ export function RequestControls({ onOpen }) {
   }, [state.event]);
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
-  const content = event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
+  const content = event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
+    <details><summary>隔离会话恢复（显式编号）</summary>
+      <p>仅此验证壳的隔离记录，不扫描旧产品或猜测最近记录。停止通信不删除记录。校验失败不替换当前会话；取消可能发生在切换之后，不保证回滚，请重新查询编号。</p>
+      <p>当前隔离编号：<span data-request-storage>{retained || '尚未确认'}</span></p>
+      <Button size="sm" data-storage-query disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.storage(); }}>查询当前编号</Button>
+      <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
+      <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
+        setRetained(''); setHistory(null); setMessages([]); setKey(''); setText('');
+        void controller.current?.restore(resume);
+      }}>关闭联网后恢复此编号</Button>
+      <p>恢复会逐批认证全部密文，可取消；不是崩溃修复或旧数据迁移。恢复后联网仍关闭；以后启用联网会发送恢复的上下文，可能产生费用。</p>
+    </details>
     <p>本会话联网：{network}</p>
     <details><summary>会话联网设置（默认关闭）</summary>
       <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>

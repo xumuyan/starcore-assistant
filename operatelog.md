@@ -1850,3 +1850,14 @@
 - 上轮推送恢复：查询远端仍9754708后普通补推3d64bb00bd5c5e12c5390bc9e8ef13c447f7a9d1，再ls-remote精确核对一致；已解除上轮远端不确定性，不重复成功操作。
 - 遗留问题：实际WebView稳定性未通过、完整新版未交付、T1未整体验收。恢复选择/协议/UI/保留清理/崩溃恢复/大库和恶意单条耗时、旧配置加密历史迁移回滚/生产单消费者、真实在线模型真人聊天、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信、默认Beam弹框HTTP/HTTPS浏览器语音、参考视觉焦点穿透DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍待完成。完整目标不缩减，未安装、不改真实配置权限运行数据或原.local/。
 - 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-009] drain cancellable retained-session validation before closing`。
+
+## SC-20261203-010 显式隔离恢复入口
+
+- 北京时间：2026-12-03 13:34:21 +08:00。
+- 修改或新增：页面新增隔离编号查询与明确恢复按钮，Rust严格storage/restore及storage事件，Node异步单业务槽认证并切换候选适配器；联网开启拒绝恢复、校验失败保留原库、候选启动不发布数据、取消/close等待实际结束、切换后取消不回滚且不关闭已接管适配器。恢复后仍离线，明确后续启用联网会发送恢复上下文。更新两轮WebView自检、相关测试/PLAN/README/证据。
+- 遇到的难题：全库认证不能同步占用3秒IPC，候选取消与切换权威存在竞争，实际WebView间歇超时仍未根治。
+- 处理方式：返回activeRequest后通过原poll/ACK跟踪；保留64行yield及原生根租约；在同步切换点立即清除candidate引用，测试切换后取消不会关闭新库。取消不代表回滚；编号不是凭据或锁，不扫描旧产品。
+- 验证结果：最终相关含文档140/140、完整npm test1065/1065，Rust50/50及真实IPC通过，Tauri debug及build:mac:check非安装构建通过，git diff --check通过。实际WebView第二轮ping后原20秒TIMEOUT（status1/signal null/error null），不能判断已到恢复步骤，未重试到通过。之后仅修改UI文案“恢复失败”为“校验失败”，未重复构建/实际检查，最终文案制品亦未验收。成功ps未见探针/编译器/Git通信残留。独立打包Node恢复真实加密库并读合成历史/EOF正常退出通过，但不是真人/物理输入验收。详见docs/verification/2026-12-03-tauri-restore-entry.md。
+- 上轮推送恢复：先查远端3d64bb00bd5c5e12c5390bc9e8ef13c447f7a9d1，普通补推3922b36988fbb3e3ae78b23f8cecaaa735de0518并独立ls-remote精确核对；已确认操作未重复。用户提供第10轮独立WebView PASS保留为历史证据，不覆盖失败。
+- 遗留问题：恢复入口未端到端验收、WebView稳定性未根治；单条同步/巨大单条大库/文件系统阻塞、保留清理/崩溃及journal恢复、旧设置加密历史迁移回滚/生产单消费者、真实服务商模型真人对话、唤醒连续语音ASR播报右Ctrl听写插入复制、项目Codex微信、默认Beam完成弹框与默认关闭HTTP/HTTPS浏览器语音、参考视觉焦点穿透多屏DPI性能睡眠生命周期、可信运行时macOS正式分发安装回滚Windows构建打包真机仍未完成。完整目标不缩减，T1未整体验收、完整新版未交付、未安装，未更改真实权限配置运行数据或原.local/。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-010] connect explicit isolated restore through typed requests and UI`。

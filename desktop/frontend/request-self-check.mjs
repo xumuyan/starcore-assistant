@@ -1,4 +1,5 @@
 // Fixed synthetic text only. DOM input is not physical OS input acceptance.
+let retainedCheck;
 export async function runRequestSelfCheck(document) {
   async function wait(predicate) {
     if (predicate()) return;
@@ -33,7 +34,20 @@ export async function runRequestSelfCheck(document) {
     const rows = document.querySelector('[data-history-rows]');
     if (expected ? !rows.textContent.includes(expected) : rows.children.length !== 0) throw new Error('history commit mismatch');
   }
-  await readHistory(null);
+  if (retainedCheck) {
+    const field = document.querySelector('[data-storage-id]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, retainedCheck);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(() => !document.querySelector('[data-storage-restore]').disabled);
+    document.querySelector('[data-storage-restore]').click();
+    await wait(() => document.querySelector('[data-request-storage]').textContent === retainedCheck
+      && !document.querySelector('[data-storage-query]').disabled);
+    await readHistory('synthetic WebView request');
+  } else await readHistory(null);
+  document.querySelector('[data-storage-query]').click();
+  await wait(() => /^service-[A-Za-z0-9]{6}$/.test(document.querySelector('[data-request-storage]').textContent)
+    && !document.querySelector('[data-storage-query]').disabled);
+  retainedCheck = document.querySelector('[data-request-storage]').textContent;
   const input = document.querySelector('[data-request-text]');
   const value = 'synthetic WebView request';
   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, value);

@@ -1,4 +1,5 @@
 // Private, bounded request/event protocol. No renderer or production data access.
+import { validRetainedSession } from './retained-session.mjs';
 import { validHistoryPage } from './history-page.mjs';
 import { validChatOptions } from './chat-options.mjs';
 import { randomUUID } from 'node:crypto';
@@ -11,11 +12,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   let phase = 'starting', command = 0, request = 0, revision = 0;
   let active, operation, closing, delivered, bytes = 0, events = [], failed = false;
   let completion = null;
-  const adapter = makeAdapter({ root, emit(event) {
+  let candidate;
+  const emit = event => {
     if (phase !== 'ready' || !active || active.cancelled || failed) return;
     // Explicit projection only. Never forward settings, paths, keys or raw errors.
     let value;
-    if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
+    if (event.type === 'storage' && validRetainedSession(event.id)) {
+      value = { type: 'storage', id: event.id };
+    } else if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
       value = { type: 'message', role: event.role, content: event.content };
     } else if (event.type === 'history' && validHistoryPage(event)) {
       value = { type: 'history', messages: event.messages.map(row => ({ id: row.id, role: row.role, content: row.content, truncated: row.truncated })), before: event.before, next: event.next };
@@ -28,12 +32,31 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
     const size = Buffer.byteLength(JSON.stringify(frame));
     if (size > LIMIT / 2 || events.length >= EVENT_LIMIT || bytes + size > QUEUE_BYTES) { overflow(); return; }
     events.push({ frame, size }); bytes += size;
-  } });
+  };
+  let adapter = makeAdapter({ root, emit });
+  async function restore(id, current) {
+    if (adapter.status().network) throw new Error('disable network before restore');
+    if (id === adapter.retainedSession()) { emit({ type: 'storage', id }); return; }
+    let promoted = false;
+    const next = makeAdapter({ root, resume: id, emit(event) { if (promoted) emit(event); } });
+    candidate = next;
+    try {
+      await next.start();
+      if (current.cancelled || phase !== 'ready') return;
+      // Atomic authority switch. Cancellation after this point is not rollback.
+      const previous = adapter; adapter = next; promoted = true; candidate = undefined;
+      await previous.close();
+      emit({ type: 'storage', id: adapter.retainedSession() });
+    } finally {
+      if (!promoted) await next.close();
+      candidate = undefined;
+    }
+  }
   function clear() { events = []; bytes = 0; delivered = undefined; }
   function overflow() {
     failed = true; clear();
     if (active) active.cancelled = true;
-    adapter.cancel();
+    adapter.cancel(); void candidate?.close().catch(() => {});
   }
   function snapshot() {
     return { session, phase, activeRequest: active?.id ?? null, completion, queued: events.length };
@@ -49,27 +72,29 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { storage: [], restore: ['id'], history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['text', 'configure', 'history'].includes(input.type)) {
+    if (['text', 'configure', 'history', 'restore', 'storage'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
+      const restoring = input.type === 'restore', storage = input.type === 'storage';
+      if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
       const history = input.type === 'history';
       if (history && !positive(input.before)) throw new Error('invalid history cursor');
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
       if (active) {
-        if (!active.cancelled) { active.cancelled = true; clear(); adapter.cancel(); }
+        if (!active.cancelled) { active.cancelled = true; clear(); adapter.cancel(); void candidate?.close().catch(() => {}); }
       } else if (completion?.request === input.request) {
         // Completion can win the transport race. Retire pending presentation,
         // but never rewrite completed/failed as cancelled or roll back history.
@@ -94,7 +119,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
     phase = 'draining'; clear(); if (active) active.cancelled = true;
     // Install closing before invoking adapter callbacks, including synchronous ones.
     closing = Promise.resolve().then(async () => {
-      const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), operation]);
+      const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), Promise.resolve().then(() => candidate?.close()), operation]);
       phase = 'closed';
       if (results.some(result => result.status === 'rejected')) throw new Error('session close failed');
       return snapshot();
