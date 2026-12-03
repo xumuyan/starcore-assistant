@@ -42,3 +42,33 @@ test('supplement manifest rejects duplicate package, wrong blob and traversal',t
 test('tauri retains both upstream license alternatives without automatic selection',t=>{
  const f=fixture(t,'tauri-plugin'),row=f.collect().inventory.dependencies[0];assert.equal(row.license,'Apache-2.0 OR MIT');assert.equal(row.upstreamMaterials.length,2);assert.ok(row.upstreamMaterials.every(m=>m.kind==='license-text'));assert.equal(row.review,'text-collected-review-required');
 });
+test('expanded lock supplements bind all nine versions and retain complete alternatives',t=>{
+ const expected=new Map([
+  ['dlopen2',['0.8.2',1]],['dlopen2_derive',['0.4.3',1]],
+  ['jni-sys-macros',['0.4.1',2]],['ndk',['0.9.0',2]],
+  ['ndk-sys',['0.6.0+11769913',2]],['ndk-context',['0.1.1',2]],
+  ['webview2-com',['0.39.1',1]],['webview2-com-sys',['0.39.1',1]],
+  ['webview2-com-macros',['0.8.1',1]],
+ ]);
+ for(const[name,[version,count]]of expected){
+  const f=fixture(t,name),r=f.collect(),row=r.inventory.dependencies[0];
+  assert.equal(row.version,version);assert.equal(row.upstreamMaterials.length,count);
+  assert.equal(row.review,'text-collected-review-required');assert.equal(r.inventory.complete,false);
+  for(const material of row.upstreamMaterials){
+   assert.equal(material.kind,'license-text');assert.equal(material.revision,f.entry.revision);
+   const file=f.entry.files.find(x=>x.sha256===material.sha256);
+   assert.deepEqual(r.texts.get(material.sha256),readFileSync(join(committed,file.file)));
+  }
+  f.dep.version+='-unreviewed';assert.equal(f.collect().inventory.dependencies[0].review,'missing-license-text');
+  f.dep.version=version;
+  writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:f.entry.revision},path_in_vcs:'other-crate'}));
+  assert.throws(f.collect,/provenance mismatch/);
+ }
+});
+test('upstream copyright bytes remain intact and NDK missing notice is not fabricated',()=>{
+ assert.match(readFileSync(join(committed,'dlopen-license.txt'),'utf8'),/Copyright \(c\) 2017 Szymon Wieloch/);
+ assert.match(readFileSync(join(committed,'jni-license-mit.txt'),'utf8'),/Copyright \(c\) 2015 The rust-jni-sys Developers/);
+ assert.match(readFileSync(join(committed,'webview-license.txt'),'utf8'),/Copyright \(c\) 2021 Bill Avery/);
+ const ndk=readFileSync(join(committed,'ndk-license-mit.txt'),'utf8');
+ assert.match(ndk,/The above copyright notice/);assert.doesNotMatch(ndk,/Copyright \(c\)/);
+});

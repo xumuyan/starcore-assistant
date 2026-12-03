@@ -535,3 +535,5 @@ SC-20261204-019：`python3 -B desktop/prepare-native-vendor.py --staged /absolut
 SC-20261204-020：`node desktop/collect-locked-sources.mjs --lock /absolute/Cargo.lock --cache /absolute/cache --output /absolute/private-empty-directory --download` 显式收集整个锁文件的注册表归档；默认无网络，--download才从固定HTTPS取缺项，hash核对后私有写入，失败保留已验证材料供显式续收。实际442包74811554字节通过锁hash核验，原244字节保持；licenseReview pending、built:false/complete:false/published:false。全量展开超旧还原工具限额，未放宽或冒充产品解析通过，见docs/verification/2026-12-04-tauri-lock-archives.md。
 
 SC-20261204-022：`python3 -B desktop/materialize-locked-vendor.py --staged /absolute/collection --parent /absolute/private-parent --lock /absolute/Cargo.lock` 为完整锁归档创建流式Cargo目录源。64KiB块、有界GNU长名、192MiB单包/1GiB完整解压流、16MiB单文件，写入前检查容量；拒绝PAX/链接/特殊/冲突，owner执行位保留，其余0600。旧工具限额不变，不自动挂载/构建/安装。实际442包完整离线解析及路径核验通过；许可扩展盘点33缺全文仍待审查，built:false/complete:false/published:false。见docs/verification/2026-12-04-tauri-locked-vendor.md。
+
+SC-20261204-023补齐完整锁集合九个版本的上游许可全文，完整442包库存现有24项全文缺口；不是release许可放行。上一轮.d实际在build/.../out，313份中311引用新目录源，之前只查deps的失败保留并校正；最终npm/前端/系统输入对应仍未验收。见docs/verification/2026-12-04-tauri-expanded-license-texts.md。

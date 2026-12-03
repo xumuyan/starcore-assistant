@@ -2439,3 +2439,17 @@
 
 - 最终验证：专项含文档130/130（8074.399875ms）；完整1279/1279（98208.067667ms）、exit0，无失败/取消/跳过；最大行worker exit8026ms不证明历史deadline根治。新target离线cargo debug构建3m16s成功，binary SHA256 695c9e72daec2ca7e52daef92eb895a672fe2a9a984a7a36c9408eddae6e4545。
 - 后续难题与处理：deps目录不存在导致依赖来源断言/读取失败，原因未定、完整构建输入对应未通过；源复核工具30秒中断，先查副作用确认23964源hash结果已写出、无残留进程但镜像仍附加。image路径detach失败保留，改用已核对实际设备正常disk5 ejected，未重复成功复核/构建。许可747引用hash/长度/私有权限通过；无原生应用源码修改/生产安装。
+
+## SC-20261204-023 完整锁集合许可全文补充
+
+- 北京时间：2026-12-04 07:32:20 +08:00。
+- 修改或新增：九个精确版本绑定GitHub固定revision/root tree/blob和VCS路径，新增六份原字节许可文本与13引用；逐包测试版本漂移/子目录不匹配/全部选项及版权保留。
+- 遇到的难题：上轮查deps目录不足，独立审计在build/.../out发现313份.d、311引用隔离源；许可审计把声明材料误计为全文，初始脚本失败。NDK上游MIT无具体版权署名，不能补造。
+- 处理方式：保留原失败/中断并校正结论，复用上轮131/131及1279/1279审计，不重复成功源码比较或构建；全文按kind/review区分。只读挂载既有源码镜像生成新库存后正常disk5 ejected。保留所有OR选项/原版权字节，NDK归属待审。
+- 验证结果：专项18/18（259.648375ms）；完整442包新库存732本地条目/28上游引用/238文本/24缺全文；760引用独立hash/长度/0600、根0700通过。库存/private/tmp/moss-lock-licenses-gwi1Sx，inventorySHA256=1dcb15f85b93d9ca7b7230470bd5047f1af67425021d1794aa8c8cc70394c69c。完整回归另记。
+- 遗留问题：24全文及完整版权Apple SDK/NOTICE/MPL源码分发、最终构建输入/产物对应、签名公证release、迁移回滚长期稳定真实语音听写B1–B8桌面付款手机/macOS正式交付Windows均未完成。release关闭、T1未整体验收、完整新版未交付、未安装。
+- 线上状态：本轮初查远端014cf46，SC019–022未发布，待验证后普通push及核对。
+- 证据：docs/verification/2026-12-04-tauri-expanded-license-texts.md，/tmp/moss-r55-{materials,licenses,license-check}.json、related.log、attach.log/detach.log；上一轮audit-summary.json及原始日志保留。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-023] pin expanded native license texts`。
+
+- 最终验证：专项含文档137/137、719.485ms（/tmp/moss-r55-docs.log）；完整默认并发1282/1282、94022.176541ms、exit0、无失败/取消/跳过（/tmp/moss-r55-full.log/exit）。最大行用例9578.114125ms、worker receipt6714/exit6739ms；历史deadline失败保留。/tmp/moss-r55-provenance.json额外逐九包核对归档SHA256、归档内VCS和新增材料Git blob/SHA256/长度全部匹配。未重建未改动的原生/GUI/生产应用，git diff --check通过。
