@@ -75,3 +75,57 @@ test('history is explicit, single-flight and cannot be ACKed with a copied page'
   h.pending.shift()(frame({queued:1,event}));await turn();
   assert.equal(await h.controller.commit({...event}),false);const ack=h.controller.commit(event);h.pending.shift()(frame());await ack;h.controller.dispose();
 });
+
+function reentrantFixture(action) {
+  const calls=[],pending=[],states=[];let tick,controller;
+  controller=createRequestController((name,args)=>{calls.push([name,args]);return new Promise(resolve=>pending.push(resolve));},state=>{states.push(state);if(state.event)action(controller,state.event,calls);},{schedule:fn=>{tick=fn;},unschedule:()=>{tick=null;}});
+  return {controller,calls,pending,states,tick:()=>tick?.()};
+}
+test('synchronous presentation commit inside publish must not strand a delivered event',async()=>{
+  let accepted,duplicate,copied;
+  const h=reentrantFixture((controller,event,calls)=>{
+    const before=calls.length;
+    copied=controller.commit({...event});accepted=controller.commit(event);duplicate=controller.commit(event);
+    assert.equal(calls.length,before,'ACK cannot overlap the publishing IPC');
+  });
+  const opening=h.controller.open();h.pending.shift()('s');await opening;
+  const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;h.tick();
+  const event={session:'s',type:'history',request:1,revision:1,before:9,next:null,messages:[]};
+  h.pending.shift()(frame({queued:1,event}));await turn();
+  assert.equal(await copied,false);assert.equal(await duplicate,false);assert.equal(await accepted,true);
+  assert.deepEqual(h.calls.at(-1)[1].command,{type:'ack',request:1,revision:1});
+  h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();h.tick();
+  assert.equal(h.calls.length,4);h.controller.dispose();
+});
+
+test('queued original ACK is invalidated by reentrant cancel, dispose or failed publish',async()=>{
+  for(const action of ['cancel','dispose','throw']) {
+    const h=reentrantFixture((controller,event)=>{
+      void controller.commit(event);
+      if(action==='throw')throw new Error('synthetic publish failure');
+      void controller[action]();
+    });
+    const opening=h.controller.open();h.pending.shift()('s');await opening;
+    const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;h.tick();
+    h.pending.shift()(frame({activeRequest:1,queued:1,event:{session:'s',request:1,revision:1,type:'state',name:'idle'}}));await turn();
+    assert.equal(h.calls.filter(([,args])=>args?.command.type==='ack').length,0);
+    if(action==='cancel'){
+      assert.deepEqual(h.calls.at(-1)[1].command,{type:'cancel',request:1});
+      h.pending.shift()(frame({completion:{request:1,outcome:'cancelled'}}));await turn();
+    } else assert.equal(h.calls.length,3);
+    if(action==='throw')assert.equal(h.states.at(-1).phase,'error');
+    h.controller.dispose();
+  }
+});
+test('a synchronous commit during ACK response drains next original event without overlap',async()=>{
+  const h=reentrantFixture((controller,event)=>{void controller.commit(event);});
+  const opening=h.controller.open();h.pending.shift()('s');await opening;
+  const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;h.tick();
+  const event=revision=>({session:'s',request:1,revision,type:'state',name:'idle'});
+  h.pending.shift()(frame({queued:2,event:event(1)}));await turn();
+  assert.deepEqual(h.calls.at(-1)[1].command,{type:'ack',request:1,revision:1});
+  h.pending.shift()(frame({queued:1,event:event(2)}));await turn();
+  assert.deepEqual(h.calls.at(-1)[1].command,{type:'ack',request:1,revision:2});
+  h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();h.tick();
+  assert.equal(h.calls.length,5);h.controller.dispose();
+});

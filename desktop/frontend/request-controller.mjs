@@ -2,10 +2,10 @@
 export function createRequestController(invoke, publish, {
   schedule = setTimeout, unschedule = clearTimeout,
 } = {}) {
-  let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null;
+  let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null, ackIntent = null;
   let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null };
   function update(extra) { state = { ...state, ...extra }; if (alive) publish(Object.freeze({ ...state })); }
-  function fail() { waiting = null; update({ phase: 'error', event: null, activeRequest: null }); }
+  function fail() { waiting = null; ackIntent = null; update({ phase: 'error', event: null, activeRequest: null }); }
   function later() {
     unschedule(timer);
     if (alive && state.phase === 'ready' && !waiting && (state.activeRequest || state.queued)) {
@@ -29,6 +29,12 @@ export function createRequestController(invoke, publish, {
       if (alive && state.phase === 'ready' && cancelIntent !== null) {
         const request = cancelIntent; cancelIntent = null;
         void command({ type: 'cancel', request });
+      } else if (alive && state.phase === 'ready' && ackIntent !== null) {
+        const event = ackIntent; ackIntent = null;
+        if (!cancelled && waiting === event) {
+          waiting = null;
+          void command({ type: 'ack', request: event.request, revision: event.revision });
+        } else later();
       } else later();
     }
   }
@@ -59,17 +65,20 @@ export function createRequestController(invoke, publish, {
   }
   function commit(event) {
     // Exact object from this controller, not a copied/stale frame or display flag.
-    if (!alive || !waiting || waiting !== event || busy || cancelled) return Promise.resolve(false);
+    if (!alive || !waiting || waiting !== event || ackIntent || cancelled) return Promise.resolve(false);
+    // A layout-effect may synchronously reenter publish before its IPC finally.
+    // Keep exactly one original event until that IPC releases; never overlap it.
+    if (busy) { ackIntent = event; return Promise.resolve(true); }
     waiting = null;
     return command({ type: 'ack', request: event.request, revision: event.revision });
   }
   function cancel() {
     if (!alive || !state.activeRequest || cancelled) return Promise.resolve(false);
     const request = state.activeRequest;
-    cancelled = true; waiting = null; update({ event: null });
+    cancelled = true; waiting = null; ackIntent = null; update({ event: null });
     if (busy) { cancelIntent = request; return Promise.resolve(true); }
     return command({ type: 'cancel', request });
   }
-  function dispose() { alive = false; waiting = null; cancelIntent = null; unschedule(timer); }
+  function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
   return { open, text, configure, history, commit, cancel, dispose };
 }

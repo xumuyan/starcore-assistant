@@ -404,3 +404,7 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 ### 当前会话历史（SC-20261203-005，实际验收受阻）
 
 隔离会话侧卡可显式读取当前加密历史并分页，每页4条/每条1000码点预览，截断不修改原记录。失败不当作空历史，不读取旧产品历史或恢复之前会话。最终WebView第二轮ping后超时，未整体验收；证据见 [会话历史](../docs/verification/2026-12-03-tauri-session-history.md)。
+
+### 同步提交ACK（SC-20261203-006）
+
+原事件在publish同步提交时，ACK最多保留一项，等待当前IPC释放后发送；取消/销毁/失败使其失效。实际WebView仍有间歇FAIL/TIMEOUT，未整体验收，见 [重入修复与限制](../docs/verification/2026-12-03-tauri-ack-reentry.md)。

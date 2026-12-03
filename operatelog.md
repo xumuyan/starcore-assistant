@@ -1808,3 +1808,14 @@
 - 验证结果：最终相关含文档110/110、完整npm test1036/1036、Rust48/48、Tauri debug非安装构建、Mac非安装构建RUST_HOST_READY/APP_BUILT、git diff --check通过。最终实际WebView超时失败，本批仅保存未整体验收接线检查点，不作为完整功能交付；诊断两轮PASS与最终失败分别保留。证据docs/verification/2026-12-03-tauri-session-history.md。
 - 遗留问题：必须定位隐藏WebView请求轮询/回执/DOM调度等待，当前实际验收未通过。会话保留恢复/旧配置与加密历史迁移回滚/生产单消费者/真实在线/唤醒连续语音右Ctrl听写插入复制回退/项目Codex微信提醒/Beam完成弹框浏览器语音/视觉性能焦点穿透DPI睡眠生命周期矩阵/可信运行时macOS正式分发Windows真机均未完成；T1已启动、未整体验收，完整目标不缩减。未安装、不改真实配置权限或运行数据，原.local/不动。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-005] wire bounded encrypted session history pending live acceptance`。
+
+## SC-20261203-006 原始事件ACK同步重入修复
+
+- 北京时间：2026-12-03 12:11:29 +08:00。
+- 修改或新增：控制器至多一个ackIntent，在当前IPC释放后发送原始已提交事件ACK；副本/重复拒绝、取消/销毁/发布失败失效、取消优先。增加三项确定性回归，更新PLAN/README及docs/verification/2026-12-03-tauri-ack-reentry.md。
+- 遇到的难题：旧实现同步publish提交ACK因busy返回false，waiting又阻止轮询；新增测试旧实现7/8。修复后实际WebView仍第一轮ping后FAIL；临时诊断PASS，恢复后第二轮ping后FAIL；临时有界序号诊断又PASS，但并行检查第二轮ping后TIMEOUT且无序号。
+- 处理方式：仅修复可重复重入缺陷，保留原身份、单IPC与3/4/20/30秒期限，不重试制造验收通过。失败序号仅在前端catch后输出，空序号不能证明业务检查未开始，已明确更正该解读。临时诊断代码/测试全部恢复，未作为最终实现；仍需定位实际WebView回执/轮询/提交调度。成功ps检查未见探针/编译器/推送残留。
+- 验证结果：最终相关含文档92/92、完整npm test1040/1040、恢复诊断后的Tauri debug构建及git diff --check通过；临时诊断版本Rust49/49、Mac非安装构建RUST_HOST_READY/APP_BUILT通过，最终没有原生差异，不把诊断额外Rust测试当作最终测试数。实际WebView的PASS/FAIL/TIMEOUT全部保留，本批不是实际整体验收通过。
+- 遗留问题：完整新版未交付、T1未整体验收；继续WebView稳定性、会话保留恢复/旧配置加密数据兼容迁移回滚/生产单消费者/真实在线/唤醒连续语音右Ctrl听写插入复制回退/项目Codex微信提醒/Beam完成弹框浏览器语音/视觉性能焦点穿透DPI睡眠生命周期矩阵/可信运行时macOS正式分发Windows真机，完整目标不缩减。未安装、未触及真实权限配置数据，原.local/不动。
+- 远端恢复：查询确认旧远端为7cd3318后普通push成功，ls-remote精确核对历史批5108c8c1688783355b3d1a76adeeab11551fa084，不重复已成功操作。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-006] retain original ACK across synchronous presentation reentry`。
