@@ -359,11 +359,69 @@
       ]
     },
     {
+      "name": "r-efi",
+      "version": "5.3.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "repository": "https://github.com/r-efi/r-efi",
+      "revision": "97b55bed1c2c91dcbf787674849f05337ff80b33",
+      "pathInVcs": "",
+      "files": [
+        {
+          "file": "r-efi-5.3.0-authors.txt",
+          "upstreamPath": "AUTHORS",
+          "blob": "7397b2bd6a8580d51fe7b23783f8f1a05fa70291",
+          "sha256": "ff92bed461f50338dd703a9ba9aee496a425957873df1d91192776e4bdf5dda7",
+          "bytes": 3693,
+          "kind": "license-text"
+        }
+      ]
+    },
+    {
+      "name": "r-efi",
+      "version": "6.0.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "repository": "https://github.com/r-efi/r-efi",
+      "revision": "7e1b0322d31d625f81a5656096330934f9cd835d",
+      "pathInVcs": "",
+      "files": [
+        {
+          "file": "r-efi-6.0.0-authors.txt",
+          "upstreamPath": "AUTHORS",
+          "blob": "79c8b7c4a1dabcfbc718b7fe6d43b1892f9850cd",
+          "sha256": "d027e91dbc9cdbb2f1190068e498bd6b61cff022b6a032b191021ba658d96111",
+          "bytes": 3733,
+          "kind": "license-text"
+        }
+      ]
+    },
+    {
       "name": "selectors",
       "version": "0.38.0",
       "license": "MPL-2.0",
       "repository": "https://github.com/servo/stylo",
       "revision": "572ecba2d1600e7c3d490586692a209faf703baa",
+      "pathInVcs": "selectors",
+      "files": [
+        {
+          "file": "mozilla-MPL-2.0.txt",
+          "kind": "license-text",
+          "authority": "https://www.mozilla.org/media/MPL/2.0/index.txt",
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+          "bytes": 16726,
+          "declaration": {
+            "path": "lib.rs",
+            "sha256": "d54c6e13e9e952dac17d209171df8657e3cae93beaddace4906150cdec8d02e9",
+            "prefix": "/* This Source Code Form is subject to the terms of the Mozilla Public\n * License, v. 2.0. If a copy of the MPL was not distributed with this\n * file, You can obtain one at https://mozilla.org/MPL/2.0/. */"
+          }
+        }
+      ]
+    },
+    {
+      "name": "selectors",
+      "version": "0.41.0",
+      "license": "MPL-2.0",
+      "repository": "https://github.com/servo/stylo",
+      "revision": "34d25f741765a0bdb894f8271852e633299352d8",
       "pathInVcs": "selectors",
       "files": [
         {

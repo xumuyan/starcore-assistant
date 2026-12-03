@@ -2453,3 +2453,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-023] pin expanded native license texts`。
 
 - 最终验证：专项含文档137/137、719.485ms（/tmp/moss-r55-docs.log）；完整默认并发1282/1282、94022.176541ms、exit0、无失败/取消/跳过（/tmp/moss-r55-full.log/exit）。最大行用例9578.114125ms、worker receipt6714/exit6739ms；历史deadline失败保留。/tmp/moss-r55-provenance.json额外逐九包核对归档SHA256、归档内VCS和新增材料Git blob/SHA256/长度全部匹配。未重建未改动的原生/GUI/生产应用，git diff --check通过。
+
+## SC-20261204-024 精确声明与原字节许可材料
+
+- 北京时间：2026-12-04 07:53:32 +08:00。
+- 修改或新增：selectors0.41.0独立版本/VCS/声明绑定；r-efi5.3.0/6.0.0 AUTHORS两份原文与固定root blob补充；JNI Apache精确Git属性保留EOF及禁止换行转换，实际Git负例测试。
+- 遇到的难题：上轮committed diff exit2但原文字节正确；r-efi全文位于扫描未覆盖的AUTHORS；新测试误认selectors两版lib.rs必须不同，首次20通过/1失败。
+- 处理方式：原许可字节保持、仅精确路径豁免blank-at-eof，其他空白仍查且hash测试保持；不泛化所有AUTHORS，逐锁版本核对tree/blob；selectors实际同字节独立revision，修正测试并保留失败。
+- 验证结果：专项22/22、879.664042ms；442包新库存732本地条目/31上游引用/240文本/21缺全文，763引用独立hash/长度/0600、根0700通过。只读镜像正常disk5 ejected；工作及旧已提交批次diff check在新精确规则下通过，不抹去原exit2。完整回归另记。
+- 遗留问题：21全文及全部版权NDK/Apple SDK/NOTICE/MPL源码分发、完整npm/Node/Rust/system及最终输入/产物对应；签名公证release迁移回滚稳定性真实语音听写B1–B8桌面付款手机/macOSWindows完整交付仍缺。T1未整体验收、完整新版未交付、未安装。
+- 线上状态：本轮实查本地远端均52ff9ba132e16e28190baa0b1b57f7a5348c9197，019–023已发布，不重复推送；新批完成后普通push核对。
+- 证据：docs/verification/2026-12-04-tauri-license-declarations.md；/tmp/moss-r56-{selectors,efi,licenses,license-check,remote-initial}.json、related.log/related2.log/related3.log、attach.log/detach.log。原r55独立1282/1282与PATH失败/whitespace失败均保留。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-024] bind embedded license declarations and preserve upstream bytes`。
+
+- 最终验证：专项含文档142/142、1297.878708ms（/tmp/moss-r56-docs.log）；完整默认并发1287/1287、126620.009667ms、exit0、无失败/取消/跳过（/tmp/moss-r56-full.log/exit）。最大行14319.43475ms，worker receipt9590/exit9599ms，接近原10秒supervisor/15秒用例期限，历史失败及稳定性风险不撤销。所有已提交补充文本hash逐项匹配。未改原生应用代码，未重复构建/GUI/生产安装；git diff --check及上一批committed diff在新精确属性下通过，原exit2记录保留。

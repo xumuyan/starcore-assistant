@@ -6,10 +6,10 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {collectNativeLicenses} from '../desktop/audit-native-licenses.mjs';
 const committed=fileURLToPath(new URL('../licenses/native-supplements',import.meta.url));
-function fixture(t,name='alloc-stdlib'){
+function fixture(t,name='alloc-stdlib',version){
  const root=mkdtempSync(join(tmpdir(),'moss-supplement-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const cache=join(root,'cache'),base=join(cache,'crate'),sup=join(root,'supplements');mkdirSync(base,{recursive:true});cpSync(committed,sup,{recursive:true});
- const entry=JSON.parse(readFileSync(join(sup,'manifest.json'))).dependencies.find(d=>d.name===name);
+ const entry=JSON.parse(readFileSync(join(sup,'manifest.json'))).dependencies.find(d=>d.name===name&&(!version||d.version===version));
  writeFileSync(join(base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:entry.revision},path_in_vcs:entry.pathInVcs}));
  const dep={id:'dep',name:entry.name,version:entry.version,license:entry.license,repository:entry.repository,source:'registry+https://github.com/rust-lang/crates.io-index',manifest_path:join(base,'Cargo.toml')};
  const metadata={version:1,packages:[{id:'root',name:'moss-desktop-probe',source:null},dep],resolve:{root:'root',nodes:[{id:'root',dependencies:['dep']},{id:'dep',dependencies:[]}]}};
@@ -71,4 +71,19 @@ test('upstream copyright bytes remain intact and NDK missing notice is not fabri
  assert.match(readFileSync(join(committed,'webview-license.txt'),'utf8'),/Copyright \(c\) 2021 Bill Avery/);
  const ndk=readFileSync(join(committed,'ndk-license-mit.txt'),'utf8');
  assert.match(ndk,/The above copyright notice/);assert.doesNotMatch(ndk,/Copyright \(c\)/);
+});
+
+test('r-efi AUTHORS contains MIT terms and copyright for each exact version without choosing an alternative',t=>{
+ const hashes=[];
+ for(const version of ['5.3.0','6.0.0']){
+  const f=fixture(t,'r-efi',version),r=f.collect(),row=r.inventory.dependencies[0],material=row.upstreamMaterials[0];
+  assert.equal(row.license,'MIT OR Apache-2.0 OR LGPL-2.1-or-later');
+  assert.equal(row.review,'text-collected-review-required');assert.equal(r.inventory.complete,false);
+  assert.equal(material.path,'AUTHORS');assert.equal(material.kind,'license-text');
+  const text=r.texts.get(material.sha256).toString();hashes.push(material.sha256);
+  for(const literal of ['AUTHORS-MIT:','Permission is hereby granted, free of charge','AUTHORS-ASL:','AUTHORS-LGPL:','COPYRIGHT:','Copyright (C) 2017-2023 Red Hat, Inc.'])assert.ok(text.includes(literal));
+  const other=JSON.parse(readFileSync(join(committed,'manifest.json'))).dependencies.find(d=>d.name==='r-efi'&&d.version!==version);
+  writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:other.revision},path_in_vcs:''}));assert.throws(f.collect,/provenance mismatch/);
+ }
+ assert.notEqual(hashes[0],hashes[1]);
 });

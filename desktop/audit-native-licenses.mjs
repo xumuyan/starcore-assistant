@@ -78,7 +78,7 @@ export function collectNativeLicenses(metadata,cacheRoot,supplementRoot=null){
     if(Object.hasOwn(file,'authority')){
      // Only the canonical MPL text explicitly referenced by selectors is supported.
      // No template substitution, network fetching or implicit license choice.
-     if(p.name!=='selectors'||p.version!=='0.38.0'||p.license!=='MPL-2.0'||file.kind!=='license-text'||file.authority!=='https://www.mozilla.org/media/MPL/2.0/index.txt'||file.sha256!=='3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04'||Object.hasOwn(file,'blob')||Object.hasOwn(file,'upstreamPath'))throw new Error('unsupported license authority');
+     if(p.name!=='selectors'||!['0.38.0','0.41.0'].includes(p.version)||p.license!=='MPL-2.0'||file.kind!=='license-text'||file.authority!=='https://www.mozilla.org/media/MPL/2.0/index.txt'||file.sha256!=='3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04'||Object.hasOwn(file,'blob')||Object.hasOwn(file,'upstreamPath'))throw new Error('unsupported license authority');
      const declaration=file.declaration;
      if(!declaration||declaration.path!=='lib.rs'||!/^[a-f0-9]{64}$/.test(declaration.sha256)||typeof declaration.prefix!=='string'||declaration.prefix.length>4096||!declaration.prefix.includes('https://mozilla.org/MPL/2.0/'))throw new Error('invalid license declaration');
      const source=bounded(member(base,declaration.path),1024*1024);

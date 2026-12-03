@@ -1,0 +1,3 @@
+# Preserve the pinned upstream bytes, including its final blank line.
+# Other whitespace errors remain checked, including trailing spaces in this file.
+/licenses/native-supplements/jni-license-apache.txt -text whitespace=-blank-at-eof
