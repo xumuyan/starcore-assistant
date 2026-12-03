@@ -2029,3 +2029,14 @@
 - 遗留问题：历史authority及返回后无ACK/disable/恢复失败/13失败和15秒超时仍未定位，当前无失败细分边界，不能宣称稳定修复；长期隐藏功耗/系统I/O退出延迟/异常负载取消/崩溃残留保留清理/旧配置加密历史迁移回滚生产单消费者继续。完整真实聊天唤醒连续语音ASR播报恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
 - 证据：docs/verification/2026-12-03-tauri-wait-boundaries.md，PLAN/README同步。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-025] distinguish request waits and restore test phases`。
+
+## SC-20261203-026 恢复认证单次有界扫描
+
+- 北京时间：2026-12-03 18:30:00 +08:00。
+- 修改或新增：只读精确schema恢复认证用SQLite惰性CASE返回尺寸类型合法blob，单次有序扫描替代每行额外主键SELECT；无WHERE，所有行仍验证ID/类型/尺寸/预算/逐条JRV1-AAD-GCM-JSON/角色内容。合法密文至多提前分配当前≤256KiB一行，非法data=NULL；不全表物化、不截断/跳过/修复。原取消/64行8ms/10秒验证/15秒测试/default并发保持。新增真实SQLite投影边界与单SCAN/源码守卫、130条尾行类型/尺寸/AAD/角色失败及源DB/key不变测试；文档守卫同步。
+- 遇到的难题：上轮历史超时未解释，当前只能确定原实现有每行一次额外查询开销。编辑脚本const p重新赋值TypeError，测试已写入但排版未完成；专项首轮39/40，Number42实际绑定SQLite real，不是预期integer。初始只读远端查询35秒外层超时。
+- 处理方式：先检查部分文件和进程副作用，仅补排版；投影夹具用42n明确integer，尾行Number保留real测试，不弱化断言。远端查询超时后成功ps未见本次Git通信残留，不推断远端不同。未重复旧构建WebView，变化构建只运行一次。
+- 验证结果：/tmp/moss-r24-related.log保留39/40失败；related2.log 40/40、5005.051375ms。rust.log 58/58、5.12s；build.log Tauri49.70s；webview.log当前两轮WAL+热journal程序驱动恢复/历史ACK/排空停止/七源字节不变PASS。full.log1144/1144、65112.245666ms，最大行完成10762ms（准备3133ms/认证6889ms）。mac.log非安装RUST_HOST_READY/APP_BUILT。文档后final-related.log105/105、2964.746ms；final-full.log1145/1145、69592.68025ms，最大行完成12324ms（准备3496ms/认证7999ms），不同负载不作性能比例或历史修复推论。日志前缀均/tmp/moss-r24-。git diff --check通过，成功ps无本任务探针编译Git残留。
+- 遗留问题：实现减少查询调用并通过当前恢复路径，不代表历史15秒取消/authority/返回1110无ACK/disable/真实恢复失败/13失败根因已解决；仍需自然失败阶段证据、长期后台功耗稳定、异常I/O取消全负载、系统I/O退出延迟、崩溃残留保留清理、旧配置加密历史迁移回滚生产单消费者。完整真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl录音插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam完成弹框默认关闭HTTP/HTTPS浏览器语音、付款真实触发手机实收焦点保持、参考动效托盘穿透多屏DPI睡眠性能、可信运行时macOS正式分发授权安装回滚Windows构建打包真机范围不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
+- 证据：docs/verification/2026-12-03-tauri-restore-scan.md；PLAN/README同步。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261203-026] authenticate retained rows in one bounded scan`；提交后普通push并只读精确核对，失败则保留本地提交如实报告。

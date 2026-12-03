@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { createServiceAdapter } from '../desktop/sidecar/service-adapter.mjs';
-import { validateRetainedSession } from '../desktop/sidecar/retained-session.mjs';
+import { validateRetainedSession, RESTORE_ROW_QUERY } from '../desktop/sidecar/retained-session.mjs';
 import { LocalVault } from '../src/assistant-vault.mjs';
 async function fixture(t) {
  const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-restore-bounds-')));
@@ -84,4 +84,40 @@ test('wire restore rejects executable schema and preserves current authority and
  send('restore',{id});const failed=await drain();assert.equal(failed.reply.completion.outcome,'failed');assert.deepEqual(failed.events,[]);
  send('storage');assert.equal((await drain()).events[0].id,original);assert.deepEqual(readFileSync(path),before);
  await session.close();
+});
+
+
+test('guarded SQLite projection preserves every ID and never returns invalid-sized or nonblob data to JS',()=>{
+ const db=new DatabaseSync(':memory:');
+ try {
+  db.exec('CREATE TABLE sealed_messages (id INTEGER PRIMARY KEY, data BLOB NOT NULL)');
+  const values=[Buffer.alloc(31),Buffer.alloc(32),Buffer.alloc(262144),Buffer.alloc(262145),Buffer.alloc(1048576),'x'.repeat(1048576),42n];
+  const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)');
+  values.forEach((value,i)=>insert.run(i+1,value));
+  const rows=db.prepare(RESTORE_ROW_QUERY).all(32,262144);
+  assert.deepEqual(rows.map(row=>row.id),[1,2,3,4,5,6,7]);
+  for(const [i,row] of rows.entries()) {
+   if(i===1||i===2)assert.deepEqual(Buffer.from(row.data),values[i]);
+   else assert.equal(row.data,null);
+  }
+  assert.deepEqual(rows.map(row=>row.kind),['blob','blob','blob','blob','blob','text','integer']);
+  const plan=db.prepare('EXPLAIN QUERY PLAN '+RESTORE_ROW_QUERY).all(32,262144);
+  assert.equal(plan.length,1);assert.match(plan[0].detail,/SCAN sealed_messages/);
+  const source=readFileSync(new URL('../desktop/sidecar/retained-session.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(source,/getData|SELECT data FROM sealed_messages WHERE id/);
+  assert.ok(source.includes('iterate(32, RESTORE_LIMITS.rowBytes)'));
+ } finally {db.close();}
+});
+
+test('single scan rejects type and authentication failures at the last row without changing source',async t=>{
+ const {root,id,dir,path}=await fixture(t),vault=new LocalVault(dir);
+ const db=new DatabaseSync(path),insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)');db.exec('BEGIN');
+ for(let row=2;row<=130;row++)insert.run(row,vault.seal({role:'assistant',content:'synthetic tail'},'message/'+row));
+ db.exec('COMMIT');db.close();
+ for(const value of ['not-a-blob',42,Buffer.alloc(31),Buffer.alloc(262145),vault.seal({role:'assistant',content:'wrong identity'},'message/129'),vault.seal({role:'invalid',content:'synthetic'},'message/130')]) {
+  const writer=new DatabaseSync(path);writer.prepare('UPDATE sealed_messages SET data=? WHERE id=130').run(value);writer.close();
+  const before=readFileSync(path),key=readFileSync(join(dir,'master.key'));
+  await assert.rejects(validateRetainedSession(root,id));
+  assert.deepEqual(readFileSync(path),before);assert.deepEqual(readFileSync(join(dir,'master.key')),key);
+ }
 });

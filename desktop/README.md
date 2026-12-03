@@ -472,3 +472,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 
 ### 等待边界及恢复证据（SC-20261203-025）
 仅自检新增原生pacing/锁/写入/接收/校验/退休边界，最大行测试固定阶段耗时；未改期限或业务。当前构建一次WebView两轮WAL+热journal及七源文件不变PASS，取得程序驱动恢复按钮分项证据；历史authority失败与15秒测试超时仍未解释，非长期稳定/物理验收。见[验证记录](../docs/verification/2026-12-03-tauri-wait-boundaries.md)，完整新版未交付、未安装。
+
+### 恢复认证单次扫描（SC-20261203-026）
+SQLite CASE只返回合规尺寸blob，所有行仍逐条认证、受原预算/取消约束；移除每行额外主键查询，非全表物化。当前两轮恢复及源不变PASS，但不是历史超时/停滞修复或性能比例证据。见[有界扫描](../docs/verification/2026-12-03-tauri-restore-scan.md)，完整新版未交付、未安装。

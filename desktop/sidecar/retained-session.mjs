@@ -8,6 +8,12 @@ import { setImmediate as yieldTurn } from 'node:timers/promises';
 import { createRestoreBudget, RESTORE_LIMITS } from './restore-budget.mjs';
 import { DatabaseSync } from 'node:sqlite';
 
+// CASE is lazy in SQLite: invalid type/size never crosses the JS boundary as
+// a blob. One ordered scan replaces one extra primary-key lookup per record.
+// No WHERE filter: every row must still reach the validator, including bad rows.
+export const RESTORE_ROW_QUERY =
+  `SELECT id,length(data) AS size,typeof(data) AS kind,CASE WHEN typeof(data)='blob' AND length(data) BETWEEN ? AND ? THEN data ELSE NULL END AS data FROM sealed_messages ORDER BY id`;
+
 export const validRetainedSession = value => typeof value === 'string' && /^service-[A-Za-z0-9]{6}$/.test(value);
 export function privateNode(path, directory) {
   const stat = lstatSync(path);
@@ -52,14 +58,15 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
     // The per-row count remains authoritative if files change outside our lease.
     if (db.prepare('SELECT count(*) AS count FROM sealed_messages').get().count > RESTORE_LIMITS.rows) throw new Error('restore limits exceeded');
     budget.check();
-    // Read only lengths first. SQLite must not materialize an oversized blob in JS.
-    const getData = db.prepare('SELECT data FROM sealed_messages WHERE id=?');
-    for (const row of db.prepare('SELECT id,length(data) AS size,typeof(data) AS kind FROM sealed_messages ORDER BY id').iterate()) {
+    // The guarded projection returns NULL, not a truncated/allocated bad blob.
+    // budget.row still checks count, total bytes and time before authentication.
+    for (const row of db.prepare(RESTORE_ROW_QUERY).iterate(32, RESTORE_LIMITS.rowBytes)) {
       signal?.throwIfAborted();
       if (!Number.isSafeInteger(row.id) || row.id < 1) throw new Error('invalid retained session');
       if (row.kind !== 'blob') throw new Error('invalid retained session');
       const shouldYield = budget.row(row.size);
-      const data = Buffer.from(getData.get(row.id).data);
+      if (!(row.data instanceof Uint8Array) || row.data.byteLength !== row.size) throw new Error('invalid retained session');
+      const data = Buffer.from(row.data);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', key, data.subarray(4, 16));
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
