@@ -2063,3 +2063,16 @@
 - 证据：docs/verification/2026-12-03-tauri-worker-observation.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-028] observe restore worker lifetime and resource waits`；提交后普通push并精确核对远端，受阻如实报告。
 - 最终验证补记：新增文档守卫后/tmp/moss-r26-docs.log93/93；final-full.log1153/1153、69229.6075ms。最大行complete13056ms、worker online248/receipt7884/exit7907ms，退出早于一次8秒采样所以无该次CPU/ELU数据；不猜测未采样数值。此前1152与8秒样本保留。本轮没有产品改动或新WebView验收。
+
+## SC-20261203-029 页面诊断单在途（未验收检查点）
+
+- 北京时间：2026-12-03 19:24:36 +08:00。
+- 修改或新增：显式自检renderer trace由最多512个直接invoke收敛为一条在途/最近16待发/512有效输入；队列只存固定词汇，旧事实可丢弃，拒绝或同步错误停止并清空不重试。业务ACK/身份/layout/取消/期限/并发及普通默认关闭不变。新增停滞边界、顺序/预算、异常不重试和实际controller在诊断永不返回时ACK/Poll/排空测试，PLAN/README/证据/文档守卫同步。
+- 遇到的难题：旧总数上限不等于在途资源上限；诊断可与业务共享资源，但不是已经确定的停滞根因。变化构建仍WebView超时，不能作已修复结论。
+- 处理方式：先读规则/计划/日志及上轮独立成功1153日志，确认本地和只读远端a21e7009c5a5bef535f638379d05890295a11650一致/跟踪干净原.local/；仅进程级Node24.15/Rust1.100.0，不重推旧提交。只一次当前变化构建WebView，失败后成功ps未见本任务探针/编译/Git残留。保持历史工具链52失败、10秒预算、15秒取消及resend/authority/无ACK等失败。
+- 验证结果：/tmp/moss-r27-related.log30/30、290.521916ms；build.log非安装Tauri1m04s；rust.log58/58、5.45s。webview.log唯一FAIL，status1/signal和error null/timeout true（原生TIMEOUT），第一轮start/service/ping后，末尾text returned0001、Poll完整边界returned1110，未记录随后ACK，无恢复源不变结束标记。renderer最后none发布，有限且可能延迟/丢弃的独立环形不能证明JS未执行或精确跨请求关联。未重试同构建；完整回归另记实际结果。
+- 遗留问题：本批诊断资源边界测试不是停滞修复；WebView仍失败未验收。继续native→JS交付/最大行负载调度I/O定位、异常I/O取消崩溃残留长期功耗、旧配置加密历史迁移回滚生产单消费者，完整真实聊天唤醒连续语音ASR播报恢复监听、右Ctrl实录插入复制Esc焦点权限互斥、历史设置项目Codex微信默认Beam完成弹框默认关闭受限浏览器语音、付款真实触发手机实收焦点、参考动效托盘穿透多DPI/Spaces睡眠性能、可信运行时macOS正式分发授权安装回滚Windows真机不缩减。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不动真实数据配置权限/.local/。
+- 证据：docs/verification/2026-12-03-tauri-diagnostic-flight.md。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-029] bound self-check diagnostic IPC flight`；未验收检查点，普通push后精确核对，失败如实报告。
+- 最终验证补记：/tmp/moss-r27-docs.log96/96、403.445958ms；full.log1156/1156、68913.9185ms，0失败取消跳过。最大行complete11211ms、worker online204/receipt7692/exit7729ms，早于8秒样本不猜测CPU。未改worker，不认定原预算失败修复。git diff --check通过；无原生源码改动不重复Swift/macOS非安装构建。当前WebView失败仍保留，本批仍为未验收检查点。
+- 提交前环境检查补记：最终文档90/90、845.2605ms。随后包含ps的复合命令20秒超时，另一复合命令15秒超时，单独ps30秒超时；没有成功的最终进程快照，不推断有无残留、不杀未知进程。之后独立git log和diff --check成功，HEAD仍a21e700，尚未提交或推送，没有重复有副作用操作。此前WebView后ps曾成功且未见本任务探针。
