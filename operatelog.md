@@ -2425,3 +2425,17 @@
 - 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-021] avoid redundant authenticated plaintext copies`。
 
 - 最终验证：/tmp/moss-r53-full.log完整1276/1276通过、0失败/取消/跳过、90966.165542ms，exit0；最大行用例9637.800875ms、worker receipt6664ms/exit6732ms。/tmp/moss-r53-rust.log真实Rust68/68、5.12s；build.log Tauri debug构建49.21s通过；webview.log两轮start/service/ping/stop及T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS。/tmp/moss-r53-docs.log文档117/117、852.755916ms。构建使用现有共享依赖缓存，不是442包隔离目录源构建证明；无原生源码修改，未重复Swift/Mac生产构建或安装。修改后一次完整通过不足以证明历史deadline根因已解决。
+
+## SC-20261204-022 完整锁集合流式目录源
+
+- 北京时间：2026-12-04 07:10:00 +08:00。
+- 修改或新增：新增显式完整锁流式目录源工具及真实tar/gzip安全边界测试；新独立大小写敏感2GiB镜像，归档/成员/写后字节hash/执行位/完整集合核对，Cargo checksum和offline配置单独写入。
+- 遇到的难题：原tarfile成员预检隐藏166个GNU长名头，首次实际还原失败且清理新输出；旧整包内存读取上限不能处理完整集合。
+- 处理方式：独立64KiB流式读取、固定头/有界GNU长名、拒绝PAX与其他不支持成员，完整解压流192MiB/包和1GiB总，检查可用容量；不改变旧工具限额。保留失败，不重复下载或旧成功构建/WebView，不改共享缓存/锁文件/生产。
+- 验证结果：初始专项8/8，GNU后2/2，锁字段硬化后2/2；实际442包23964文件631274235字节、解压流650669568字节、31执行成员独立核对；完整离线metadata返回0，全部442注册表路径位于新目录源。许可盘点扩展442包732文件/15上游/236文本，33缺全文，新198已盘点但未清除义务；旧244材料保留。完整回归及干净构建另记。
+- 遗留问题：完整构建产物对应/许可源码分发/信任签名release/迁移回滚稳定性真实语音听写B1–B8桌面付款手机/macOS正式交付Windows验收未完成；T1未整体验收、完整新版未交付、未安装。初查远端20秒ETIMEDOUT，SC019–021发布待核实。
+- 证据：docs/verification/2026-12-04-tauri-locked-vendor.md，/tmp/moss-r54-artifact.json、metadata.json/exit、licenses.json及materialize两次日志。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-022] stream complete locked Cargo directory sources`。
+
+- 最终验证：专项含文档130/130（8074.399875ms）；完整1279/1279（98208.067667ms）、exit0，无失败/取消/跳过；最大行worker exit8026ms不证明历史deadline根治。新target离线cargo debug构建3m16s成功，binary SHA256 695c9e72daec2ca7e52daef92eb895a672fe2a9a984a7a36c9408eddae6e4545。
+- 后续难题与处理：deps目录不存在导致依赖来源断言/读取失败，原因未定、完整构建输入对应未通过；源复核工具30秒中断，先查副作用确认23964源hash结果已写出、无残留进程但镜像仍附加。image路径detach失败保留，改用已核对实际设备正常disk5 ejected，未重复成功复核/构建。许可747引用hash/长度/私有权限通过；无原生应用源码修改/生产安装。
