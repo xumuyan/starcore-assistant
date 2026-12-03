@@ -2300,3 +2300,17 @@
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-012] verify native debug bundle seal and identity`；普通push后核对远端，失败如实保留本地提交。
 
 - 最终回归：完整/tmp/moss-r44-full.log1232/1232、0失败/取消/跳过、86857.256333ms；相关含文档123/123、503.412667ms。最大行authenticate2597/complete9694ms，worker online94/receipt6641/exit6646ms，sqlite50012/957ms、crypto250000/1439ms、yield889/2611ms，不推断历史间歇根因已修复。
+
+## SC-20261204-013 离线原生依赖许可盘点
+
+- 北京时间：2026-12-04 04:14:38 +08:00。
+- 修改或新增：固定macOS ARM64 cargo metadata --locked --offline解析，受限枚举缓存许可文件/目录及显式license_file，元数据/图/路径/文件/UTF8/数量边界、原字节内容hash去重输出私有新目录，记录缺失与锁文件摘要。
+- 遇到的难题：首次HOME为空得到/.cargo ENOENT；显式CARGO_HOME后缓存无.cargo-checksum.json再次失败，均未创建输出。测试夹具大小写licenses/LICENSES冲突EEXIST（4通过/1失败）。
+- 处理方式：缺少绝对缓存位置明确拒绝；不补造缓存认证，改为如实本地许可文本盘点，complete:false不声称注册表真实性或发行许可通过。修正大小写冲突夹具并覆盖复数许可目录，旧失败日志保留。
+- 验证结果：相关5/5/117.550667ms；实际新产物/private/tmp/moss-native-licenses-YZIFAE涵盖244依赖/419成员/168文本，14缺项明确列出；所有hash/长度/权限/锁文件摘要核对通过，完整回归另记。没有修改原生运行路径，不重复旧构建GUI/安装。
+- 状态核对：起点987c537a8a991437c8da1ddca8c2f0d37eae54e5本地远端一致，跟踪干净仅.local/，无本任务probe/编译器/Git残留；上轮audit1232/1232/97403.498042ms核实。
+- 遗留问题：14缺文本及MPL/Unicode/版权NOTICE/选许可等审查，npm/Node/Rust host/系统库及最终包分发完整许可未完成；release关闭，全部迁移回滚单消费者稳定异常I/O历史恢复/WAL/播放/ENOENT真实语音听写业务桌面付款手机macOS安装回滚Windows仍待验收。T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-native-licenses.md及/tmp/moss-r45-{inventory,inventory2,inventory3,inventory4,inventory-diagnostic,inventory-diagnostic2,related,related2,artifact}.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-013] inventory offline native license texts and gaps`；验证后普通push并核对远端。
+
+- 最终回归：完整/tmp/moss-r45-full.log1238/1238通过、0失败/取消/跳过、84917.406709ms；相关含文档114/114、453.882084ms。最大行authenticate2248/complete9956ms，worker online229/receipt7195/exit7234ms，sqlite50012/975ms、crypto250000/1447ms、yield894/2876ms；不推断历史间歇根因修复。

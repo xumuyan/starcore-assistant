@@ -515,3 +515,7 @@ macOS ARM64 debug隔离包可显式设置`MOSS_T1_BUNDLED=1`，同时必须不�
 ### 启动时本地封印检查（SC-20261204-012）
 
 包内debug启动在固定Node/LICENSE和manifest校验后，直接使用macOS Security框架进行all-architectures/nested-code/strict静态有效性校验，并要求代码标识、Info.plist的CFBundleIdentifier及CFBundleExecutable为固定探针身份。每次启动重验，无外部shell、无成功缓存；不跳过资源或主程序。系统验证调用没有硬超时，仍在阻塞worker内；原IPC/DOM期限不变。本地ad-hoc封印不构成Developer ID发布者信任/Gatekeeper公证，也不防同账户重新签名或验证后替换，release依旧关闭。
+
+### 离线原生许可盘点（SC-20261204-013）
+
+使用已有Rust工具链运行 `node desktop/audit-native-licenses.mjs --offline`，需要有效HOME或绝对CARGO_HOME。固定macOS ARM64 Cargo解析图包含build依赖，新建临时私有目录保存许可原始文本及内容hash、缺失项和锁文件摘要。不执行包脚本、不下载、不安装；本地文本未经注册表认证，完整产品许可审查与包内分发尚未完成，complete始终false。详见docs/verification/2026-12-04-tauri-native-licenses.md。
