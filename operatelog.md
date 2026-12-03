@@ -1993,3 +1993,15 @@
 - 遗留问题：诊断尚无实际失败时页面事实，等待链路/后台功耗长期稳定未验收；成功WAL恢复按钮/崩溃残留保留清理/旧设置加密历史迁移回滚生产单消费者/异常I/O全负载、真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc跨应用焦点权限资源互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠生命周期性能、付款页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装；不恢复已移除面板，不改真实配置数据权限与.local/。
 - 证据：docs/verification/2026-12-03-tauri-renderer-boundary.md。
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-022] observe bounded renderer request checkpoints`。
+
+## SC-20261203-023 成功WAL恢复按钮
+
+- 北京时间：2026-12-03 17:34:33 +08:00。
+- 修改或新增：显式非exit debug macOS自检在native专属临时base下根lease内固定eval创建合成加密WAL，提交一条合成历史后未提交大块尾部真实SIGKILL并waitpid回收；3秒预算不重试，无renderer路径/新业务权限/真实数据。当前页面在文本取消重发后点击恢复按钮，要求新一致request/新storage revision及副本ID/完整ACK和transport drain，再历史按钮要求唯一已提交合成记录及联网关闭。停止回收后重取lease逐字节比对原DB/WAL/SHM/key，runner必须见T1_RECOVERY_SOURCE_UNCHANGED才PASS。补入上一批构建已生成但未纳入提交的sidecar_check_renderer自动ACL文件，权限仍以原settings/native check授权为准。
+- 遇到的难题：首版接线在恢复成功后cancel-text unavailable，实际恢复按钮会清空原输入；日志/tmp/moss-r21-wal-webview.log保留status1/signal/error=null/timeout=false。测试正则括号转义错误导致权限源码检查失败（wal-related.log）。
+- 处理方式：不修改产品清空输入行为或放宽断言，把恢复验收移到文本取消重发之后；修正测试正则。不延长超时、不重试相同实现求PASS。fixture创建失败可能保留本任务临时目录，未加全盘扫描清理。
+- 验证结果：Rust56/56、5.10s（wal-rust.log），初次Tauri53.33s及接线修改后5.17s（wal-build.log/wal-build2.log），当前修改构建唯一WebView两轮start/service/ping/stop、源不变及PASS（wal-webview2.log）；JS18/18（wal-related2.log），最终相关文档106/106、448.64175ms（wal-final-related.log）；完整npm test1139/1139、62566.608709ms（wal-full.log）；Mac非安装RUST_HOST_READY/APP_BUILT（wal-mac.log）。所有上述路径前缀/tmp/moss-r21-。git diff --check通过，成功ps未见本任务探针编译Git残留。不以本次PASS否定历史间歇TIMEOUT，诊断仍可能扰动时序。
+- 远端核对：上一批0ef73fdc0c73cfe72e4aeab321160385e078db24已普通推送及精确确认。本条完成后普通推送再核对。
+- 遗留问题：本批仅成功WAL按钮程序驱动DOM链路和合成源不变，不是物理输入/热journal成功按钮/任意损坏修复/全崩溃I/O取消性能矩阵；history停滞及后台长期稳定功耗未解决。残留保留清理、旧设置加密历史迁移回滚生产单消费者、真实聊天唤醒连续语音ASR播报退出恢复监听、右Ctrl听写插入复制Esc焦点权限互斥、项目Codex原聊天交接微信默认Beam弹框默认关闭HTTP/HTTPS浏览器语音、参考动效托盘穿透多屏DPI睡眠性能、付款真实页面手机实收焦点保持、可信运行时macOS正式分发授权安装回滚Windows构建打包真机均未完成。T1未整体验收、完整新版未交付、未安装，不恢复已删除面板，不改真实配置数据权限或.local/。
+- 证据：docs/verification/2026-12-03-tauri-wal-button.md，PLAN及README同步。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261203-023] exercise WAL recovery button on owned crash fixture`。

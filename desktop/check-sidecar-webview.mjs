@@ -6,7 +6,7 @@ export const steps = ['start', 'service', 'ping', 'stop', 'start', 'service', 'p
 export function verifySidecarWebview(result, exitCheck = false) {
   if (result.error || result.signal || result.status !== 0) throw new Error('sidecar WebView failed or timed out');
   const lines = String(result.stdout).split(/\r?\n/).filter(line => line.startsWith('T1_'));
-  const expected = exitCheck ? [...steps.slice(0, 3).map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_ACTIVE_EXIT ARMED', 'T1_ACTIVE_EXIT PASS'] : [...steps.map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_WEBVIEW_CHECK PASS'];
+  const expected = exitCheck ? [...steps.slice(0, 3).map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_ACTIVE_EXIT ARMED', 'T1_ACTIVE_EXIT PASS'] : [...steps.map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_RECOVERY_SOURCE_UNCHANGED', 'T1_WEBVIEW_CHECK PASS'];
   if (JSON.stringify(lines) !== JSON.stringify(expected)) throw new Error('sidecar WebView incomplete evidence');
   return lines;
 }
@@ -18,7 +18,7 @@ export function checkSidecarWebview(exitCheck = false) {
   try { for (const line of verifySidecarWebview(result, exitCheck)) console.log(line); }
   catch (error) {
     // Fixed lifecycle markers only: never forward arbitrary stderr or payloads.
-    const markers = String(result.stdout ?? '').split(/\r?\n/).filter(line => /^(T1_RENDERER_BOUNDARY (received|publishing|published|layout|commit|fault) (none|message|state|history|storage|error)|T1_REQUEST_BOUNDARY (open|text|poll|history|storage|restore|recover|enable|disable|ack|cancel) (enter|worker|returned|failed) [01]{4}|T1_WEBVIEW_STEP (start|service|ping|stop)|T1_WEBVIEW_CHECK (PASS|FAIL)|T1_ACTIVE_EXIT (ARMED|PASS|FAIL)|T1_REQUEST_FAILURE (open|enable|disable|restore|history|storage|recover-missing|authority|text|cancel-text|resend) (deadline(?:-(?:unaccepted|transport|operation|events|network|controls))?|unavailable|outcome|identity|history|rejected))$/.test(line)).slice(0, 48);
+    const markers = String(result.stdout ?? '').split(/\r?\n/).filter(line => /^(T1_RECOVERY_SOURCE_UNCHANGED|T1_RENDERER_BOUNDARY (received|publishing|published|layout|commit|fault) (none|message|state|history|storage|error)|T1_REQUEST_BOUNDARY (open|text|poll|history|storage|restore|recover|enable|disable|ack|cancel) (enter|worker|returned|failed) [01]{4}|T1_WEBVIEW_STEP (start|service|ping|stop)|T1_WEBVIEW_CHECK (PASS|FAIL)|T1_ACTIVE_EXIT (ARMED|PASS|FAIL)|T1_REQUEST_FAILURE (open|enable|disable|restore|history|storage|recover-missing|authority|text|cancel-text|resend) (deadline(?:-(?:unaccepted|transport|operation|events|network|controls))?|unavailable|outcome|identity|history|rejected))$/.test(line)).slice(0, 48);
     console.error(JSON.stringify({ status: result.status, signal: result.signal ?? null, error: result.error?.code ?? null, timeout: String(result.stderr ?? '').includes('T1_WEBVIEW_CHECK TIMEOUT'), markers }));
     throw error;
   }

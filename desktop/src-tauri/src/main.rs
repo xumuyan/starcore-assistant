@@ -3,6 +3,7 @@ mod check;
 mod sidecar;
 mod request_protocol;
 mod sidecar_check;
+mod recovery_check;
 mod request_check_trace;
 mod isolation;
 #[cfg(target_os = "macos")]

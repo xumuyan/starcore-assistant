@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sidecar-check-renderer"
+description = "Enables the sidecar_check_renderer command without any pre-configured scope."
+commands.allow = ["sidecar_check_renderer"]
+
+[[permission]]
+identifier = "deny-sidecar-check-renderer"
+description = "Denies the sidecar_check_renderer command without any pre-configured scope."
+commands.deny = ["sidecar_check_renderer"]

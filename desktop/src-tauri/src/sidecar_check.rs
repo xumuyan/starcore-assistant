@@ -28,7 +28,7 @@ impl Progress {
         self.finished = true; valid
     }
 }
-pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress>, trace: Mutex<crate::request_check_trace::Trace>, renderer: Mutex<RendererTrace> }
+pub struct Check { pub base: Option<PathBuf>, pub exit_mode: bool, armed: AtomicBool, progress: Mutex<Progress>, trace: Mutex<crate::request_check_trace::Trace>, renderer: Mutex<RendererTrace>, #[cfg(target_os="macos")] fixture: Option<crate::recovery_check::Fixture> }
 impl Check {
     #[cfg(test)]
     pub fn new(enabled: bool) -> Result<Self, String> {
@@ -46,7 +46,12 @@ impl Check {
             builder.create(&base).map_err(|_| "temporary check directory failed")?;
             Some(base.canonicalize().map_err(|_| "temporary root unavailable")?)
         } else { None };
-        Ok(Self { base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()), renderer: Mutex::new(RendererTrace::default()) })
+        #[cfg(target_os="macos")]
+        let fixture = if let Some(base) = base.as_ref().filter(|_| !exit_mode && !cfg!(test)) {
+            let node=std::env::var_os("MOSS_T1_NODE").ok_or("fixture runtime required")?;
+            Some(crate::recovery_check::Fixture::create(base,std::path::Path::new(&node))?)
+        } else {None};
+        Ok(Self { #[cfg(target_os="macos")] fixture, base, exit_mode, armed: AtomicBool::new(false), progress: Mutex::new(Progress::default()), trace: Mutex::new(crate::request_check_trace::Trace::default()), renderer: Mutex::new(RendererTrace::default()) })
     }
     pub fn trace(&self, kind: crate::request_check_trace::Kind, boundary: crate::request_check_trace::Boundary, reply: Option<&crate::request_protocol::Reply>) {
         if self.base.is_some() { if let Ok(mut trace) = self.trace.lock() { trace.record(kind, boundary, reply); } }
@@ -109,9 +114,14 @@ pub fn sidecar_check_finish(caller: WebviewWindow, passed: bool, failure: Option
     let passed = check.progress.lock().map_err(|_| "check unavailable")?.finish(passed);
     let _ = caller.state::<crate::sidecar::Bridge>().shutdown();
     // A second open must acquire the lease after the actual child has been reaped.
+    #[cfg(target_os="macos")]
+    let source_unchanged = check.fixture.as_ref().is_some_and(|fixture|fixture.unchanged(base));
+    #[cfg(not(target_os="macos"))]
+    let source_unchanged = false;
+    if passed && source_unchanged { println!("T1_RECOVERY_SOURCE_UNCHANGED"); }
     let released = crate::isolation::Lease::acquire(base).is_ok();
     let cleaned = released && std::fs::remove_dir_all(base).is_ok();
-    let passed = passed && cleaned;
+    let passed = passed && cleaned && source_unchanged;
     println!("T1_WEBVIEW_CHECK {}", if passed { "PASS" } else { "FAIL" });
     caller.app_handle().exit(if passed { 0 } else { 1 });
     Ok(())

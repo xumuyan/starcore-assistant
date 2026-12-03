@@ -1,3 +1,4 @@
+import { checkRecoveryCommit } from './recovery-check.mjs';
 import { checkConfiguration } from './configuration-check.mjs';
 import { requestCheckStage } from './request-check-diagnostic.mjs';
 import { waitForRequestCommit } from './request-commit-wait.mjs';
@@ -82,4 +83,9 @@ export async function runRequestSelfCheck(document) {
   // Require the new request identity and drain, not a transient enabled button.
   await requestCheckStage('cancel-text', () => checkTextCompletion(document, wait, { cancel: true }));
   await requestCheckStage('resend', () => checkTextCompletion(document, wait));
+  await requestCheckStage('restore', async () => {
+    await checkRecoveryCommit(document, wait, 'service-Wal123');
+    await readHistory('synthetic committed WAL history');
+    if (document.querySelector('[data-history-rows]').children.length !== 1 || document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
+  });
 }

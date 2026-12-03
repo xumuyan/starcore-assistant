@@ -31,12 +31,13 @@ test('missing disabled stale or failed controls cannot acknowledge success', asy
   await assert.rejects(runSidecarSelfCheck({ querySelector: () => null }, async () => {}, wait));
 });
 test('native runner rejects partial repeated failed signalled and timed out reports', () => {
-  const stdout = [...steps.map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_WEBVIEW_CHECK PASS'].join('\n');
-  assert.equal(verifySidecarWebview({ status: 0, stdout }).length, 9);
+  const stdout = [...steps.map(step => `T1_WEBVIEW_STEP ${step}`), 'T1_RECOVERY_SOURCE_UNCHANGED', 'T1_WEBVIEW_CHECK PASS'].join('\n');
+  assert.equal(verifySidecarWebview({ status: 0, stdout }).length, 10);
   for (const result of [
     { status: 1, stdout }, { status: 0, stdout, signal: 'SIGKILL' }, { status: 0, stdout, error: new Error('timeout') },
     { status: 0, stdout: 'T1_WEBVIEW_CHECK PASS' }, { status: 0, stdout: stdout + '\nT1_WEBVIEW_CHECK PASS' },
     { status: 0, stdout: stdout.replace('T1_WEBVIEW_STEP service\n', '') },
+    { status: 0, stdout: stdout.replace('T1_RECOVERY_SOURCE_UNCHANGED\n', '') },
   ]) assert.throws(() => verifySidecarWebview(result));
 });
 test('self-check is explicit settings-only and uses native private temp data rather than a renderer path', () => {
@@ -44,7 +45,8 @@ test('self-check is explicit settings-only and uses native private temp data rat
   assert.match(main, /arg == "--sidecar-self-check"/);
   assert.match(main, /base\.is_some\(\) && label == "settings"/);
   for (const text of ['debug_assertions', 'std::env::temp_dir()', 'builder.create(&base)', 'builder.mode(0o700)', 'self.base.is_some()', 'caller.label() != "settings"', 'Lease::acquire(base)', 'StopOutcome::Graceful']) assert.ok(native.includes(text));
-  assert.doesNotMatch(native, /var_os|MOSS_T1.*DIR|CGEvent|AXUI|Command::new/);
+  assert.deepEqual([...native.matchAll(/var_os\("([^"]+)"\)/g)].map(m=>m[1]), ["MOSS_T1_NODE"]);
+  assert.doesNotMatch(native, /MOSS_T1.*DIR|CGEvent|AXUI|Command::new/);
   const controls = read('desktop/frontend/sidecar-controls.jsx');
   for (const text of ['pending.current', 'data-sidecar-command', 'data-revision', "state.stopOutcome === 'forced'", "state.stopOutcome === 'exited'"]) assert.ok(controls.includes(text));
   assert.match(read('desktop/frontend/probe.jsx'), /view === 'settings' && params.get\('sidecarCheck'\) === '1'/);

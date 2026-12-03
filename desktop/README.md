@@ -463,3 +463,6 @@ settings-only sidecar_session_open/sidecar_request已接入真实Node，严格�
 
 ### 页面等待边界（SC-20261203-022）
 独立第20轮仍history事件返回后TIMEOUT，不能认定后台策略已修复。仅显式debug macOS自检增加settings闭合页面检查点，最多512次/原生16条，无payload、默认关闭；新增诊断会改变时序，当前唯一WebView PASS不证明修复。[证据](../docs/verification/2026-12-03-tauri-renderer-boundary.md)。完整新版未交付、未安装。
+
+### 成功WAL恢复按钮（SC-20261203-023）
+显式自检在专属临时目录创建SIGKILL合成WAL源，当前两轮实际DOM按钮恢复新副本、唯一已提交历史、联网关闭、子进程回收后原DB/WAL/SHM/key逐字节不变通过；不是物理输入或完整恢复矩阵。[证据](../docs/verification/2026-12-03-tauri-wal-button.md)。历史间歇停滞未解决，完整新版未交付、未安装。
