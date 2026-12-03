@@ -2412,3 +2412,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-020] collect complete locked registry archives`。
 
 - 最终验证：/tmp/moss-r52-full.log完整1272/1272通过、0失败/取消/跳过、95406.739625ms，exit0；/tmp/moss-r52-docs.log专项含文档126/126通过、565.519375ms。本批只有归档集合及收集器验证，不代表目录源解析/实际构建或完整交付；未重复旧原生构建GUI安装。
+
+## SC-20261204-021 恢复校验明文复制优化
+
+- 北京时间：2026-12-04 06:39:40 +08:00。
+- 修改或新增：GCM update后必须final认证成功才解析；空tail直接解析原Buffer，非空tail按字节拼接避免拆分UTF8损坏。新增真实加密SQLite三项测试覆盖原Buffer、跨Unicode字节tail和坏tag从不解析临时明文。
+- 遇到的难题：上轮audit完整1271通过/1失败，worker deadline10050ms退出；日志无法证明具体根因，ELU不等于CPU。
+- 处理方式：保留失败与此前实现通过分别记录；先消除可证明的额外明文复制，不延长期限/更改并发/认证/清理/诊断；本轮不重复下载还原安装。远端初查20秒ETIMEDOUT。
+- 验证结果：专项26/26、2704.141584ms，最大行worker receipt1210ms/exit1213ms，完整用例2296ms；不同负载不能直接作性能结论。完整及嵌入构建检查另记。
+- 遗留问题：未证实deadline根治，442源码受限还原/完整目录源解析构建对应与分发、11全文和新增198包审查/完整许可信任签名release、迁移回滚生产稳定、真实语音听写B1–B8桌面付款手机及macOS正式交付Windows验收未完成；release关闭，T1未整体验收、完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-restore-plaintext.md；/tmp/moss-r53-related.log，上一轮audit-summary.json/audit-full.log。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-021] avoid redundant authenticated plaintext copies`。
+
+- 最终验证：/tmp/moss-r53-full.log完整1276/1276通过、0失败/取消/跳过、90966.165542ms，exit0；最大行用例9637.800875ms、worker receipt6664ms/exit6732ms。/tmp/moss-r53-rust.log真实Rust68/68、5.12s；build.log Tauri debug构建49.21s通过；webview.log两轮start/service/ping/stop及T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS。/tmp/moss-r53-docs.log文档117/117、852.755916ms。构建使用现有共享依赖缓存，不是442包隔离目录源构建证明；无原生源码修改，未重复Swift/Mac生产构建或安装。修改后一次完整通过不足以证明历史deadline根因已解决。

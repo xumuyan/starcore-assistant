@@ -78,7 +78,13 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
       cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
-      const value = JSON.parse(Buffer.concat([cipher.update(data.subarray(16, -16)), cipher.final()]));
+      const plaintext = cipher.update(data.subarray(16, -16));
+      // Authenticate before parsing or exposing update()'s provisional plaintext.
+      // GCM normally returns an empty tail: avoid copying the complete plaintext
+      // in that case. Preserve byte concatenation for a nonempty tail so a UTF-8
+      // sequence split across the two outputs is decoded only after joining.
+      const tail = cipher.final();
+      const value = JSON.parse(tail.length ? Buffer.concat([plaintext, tail]) : plaintext);
       if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');
       if (shouldYield) { await yieldTurn(undefined, { signal }); budget.yielded(); }
     }
