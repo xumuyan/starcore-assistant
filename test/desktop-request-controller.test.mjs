@@ -44,3 +44,23 @@ test('React ACK is layout-effect bound to committed revision; real self-check ve
   const ui=read('request-controls.jsx');assert.match(ui,/useLayoutEffect/);assert.match(ui,/shown.current\?\.dataset.revision === String\(event.revision\)/);assert.match(ui,/commit\(event\)/);assert.match(ui,/current.dispose\(\)/);assert.match(ui,/slice\(-32\)/);
   const check=read('request-self-check.mjs');for(const term of ['requestComplete', 'requestQueued', 'data-request-role="user"', 'data-request-role="assistant"']) assert.ok(check.includes(term));
 });
+
+test('one cancellation intent waits current poll, suppresses late event and preserves completed outcome', async () => {
+  const h=fixture();const opening=h.controller.open();h.pending.shift()('s');await opening;
+  const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+  h.tick(); assert.equal(h.calls.at(-1)[1].command.type,'poll');
+  assert.equal(await h.controller.cancel(),true);assert.equal(await h.controller.cancel(),false);
+  assert.equal(h.calls.length,3);
+  h.pending.shift()(frame({queued:1,completion:{request:1,outcome:'completed'},event:{session:'s',request:1,revision:1,type:'message',content:'late',role:'assistant'}}));await turn();
+  assert.equal(h.states.at(-1).event,null);assert.deepEqual(h.calls.at(-1)[1].command,{type:'cancel',request:1});
+  h.pending.shift()(frame({completion:{request:1,outcome:'completed'}}));await turn();
+  assert.equal(h.states.at(-1).completion.outcome,'completed');h.controller.dispose();
+});
+
+test('dispose while cancellation intent waits suppresses both late presentation and queued command', async () => {
+  const h=fixture();const opening=h.controller.open();h.pending.shift()('s');await opening;
+  const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+  h.tick();await h.controller.cancel();h.controller.dispose();const count=h.states.length;
+  h.pending.shift()(frame({activeRequest:1}));await turn();
+  assert.equal(h.calls.length,3);assert.equal(h.states.length,count);
+});

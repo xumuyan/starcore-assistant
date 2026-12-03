@@ -125,3 +125,13 @@ test('adapter close failure still waits pending operation and reports failure', 
   const closing = session.close(); const rejected = assert.rejects(closing, /close failed/).then(() => { settled = true; });
   await turn(); assert.equal(settled, false); release(); await rejected;
 });
+
+test('completion winning cancel race preserves actual outcome and retires only current presentation', async t => {
+  const { send } = await fixture(t);
+  send('text', { text: 'synthetic completion race' }); await turn();
+  const first = send('poll'); assert.equal(first.completion.outcome, 'completed'); assert.ok(first.event);
+  const cancelled = send('cancel', { request: 1 }); assert.equal(cancelled.completion.outcome, 'completed'); assert.equal(cancelled.queued, 0);
+  assert.equal(send('cancel', { request: 1 }).completion.outcome, 'completed');
+  send('text', { text: 'next request' });
+  assert.throws(() => send('cancel', { request: 1 }), /invalid cancellation/);
+});

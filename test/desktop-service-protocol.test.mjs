@@ -110,3 +110,12 @@ test('session IDs change across processes and legacy commands cannot bypass upgr
   first.child.stdin.write('PING 2\n'); const [code] = await first.exited; assert.equal(code, 2);
   second.child.stdin.end(); assert.equal((await second.exited)[0], 0);
 });
+
+test('real process late cancel preserves completion and permits next request without stale ACK', async t => {
+  const h = await harness(t), send = await openSession(h);
+  await send('text', { text: 'synthetic cancel race' });
+  const completed = await send('poll'); assert.equal(completed.completion.outcome, 'completed'); assert.ok(completed.event);
+  const cancelled = await send('cancel', { request: 1 }); assert.equal(cancelled.completion.outcome, 'completed'); assert.equal(cancelled.queued, 0);
+  assert.equal((await send('text', { text: 'synthetic after cancel' })).activeRequest, 2);
+  h.child.stdin.end(); assert.equal((await h.exited)[0], 0);
+});

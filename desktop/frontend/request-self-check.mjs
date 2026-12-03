@@ -24,4 +24,24 @@ export async function runRequestSelfCheck(document) {
       && document.querySelector('[data-request-role="user"]')?.textContent === value
       && !!document.querySelector('[data-request-role="assistant"]')?.textContent.trim();
   });
+  // Exercise the real control while the accepted request is still active in UI.
+  // Node may already have completed; cancellation must not kill the session or
+  // relabel a completed request as cancelled.
+  document.querySelector('[data-request-send]').click();
+  await wait(() => !document.querySelector('[data-request-cancel]').disabled);
+  document.querySelector('[data-request-cancel]').click();
+  await wait(() => {
+    const state = document.querySelector('[data-request-phase]');
+    return state.dataset.requestPhase === 'ready' && state.dataset.requestQueued === '0'
+      && ['completed', 'cancelled'].includes(state.dataset.requestComplete)
+      && document.querySelector('[data-request-cancel]').disabled;
+  });
+  document.querySelector('[data-request-send]').click();
+  await wait(() => !document.querySelector('[data-request-cancel]').disabled);
+  await wait(() => {
+    const state = document.querySelector('[data-request-phase]');
+    return state.dataset.requestComplete === 'completed' && state.dataset.requestQueued === '0'
+      && document.querySelector('[data-request-cancel]').disabled;
+  });
+
 }

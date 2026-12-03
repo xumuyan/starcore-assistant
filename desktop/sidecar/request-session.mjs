@@ -58,8 +58,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
         if (!current.cancelled && phase === 'ready') return adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
-      if (!active || input.request !== active.id || active.cancelled) throw new Error('invalid cancellation');
-      active.cancelled = true; clear(); adapter.cancel();
+      if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
+      if (active) {
+        if (!active.cancelled) { active.cancelled = true; clear(); adapter.cancel(); }
+      } else if (completion?.request === input.request) {
+        // Completion can win the transport race. Retire pending presentation,
+        // but never rewrite completed/failed as cancelled or roll back history.
+        clear();
+      } else throw new Error('invalid cancellation');
     } else if (input.type === 'ack') {
       const head = events[0];
       if (!head || delivered !== head.frame.revision || input.request !== head.frame.request || input.revision !== head.frame.revision) throw new Error('invalid acknowledgement');

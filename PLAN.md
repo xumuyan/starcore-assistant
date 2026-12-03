@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261203-002）：设置页显式隔离文本入口接通真实Node，React实际DOM提交后精确ACK；实际WebView两轮合成文本、用户/助手展示、队列清空及回收通过，非物理/在线聊天验收。下一步业务取消完成竞争/会话生命周期，再真实配置网络聊天、唤醒语音、右Ctrl听写、旧数据设置迁移回滚、项目/Codex/提醒/浏览器及macOS正式分发/Windows，完整目标不缩减。T1已启动、未验收，未安装。见 [页面请求证据](docs/verification/2026-12-03-tauri-request-ui.md)。
+当前下一步（SC-20261203-003）：隔离页面取消完成竞争已修复，真实Node及两轮WebView取消后再提交通过；完整1022/1022、Rust45/45。仍复现start后间歇TIMEOUT，确认无探针残留后同期限通过，不认定根治。先定位等待/生命周期并推进会话保留恢复、真实配置网络聊天，再唤醒语音/右Ctrl听写/旧数据设置迁移回滚/项目Codex提醒浏览器/完整矩阵/macOS正式分发/Windows，完整目标不缩减。T1已启动、未验收，未安装。见 [取消竞争证据](docs/verification/2026-12-03-tauri-cancel-race.md)。
+
+文本页面检查点（SC-20261203-002）：设置页显式隔离文本入口接通真实Node，React实际DOM提交后精确ACK；实际WebView两轮合成文本、用户/助手展示、队列清空及回收通过，非物理/在线聊天验收。下一步业务取消完成竞争/会话生命周期，再真实配置网络聊天、唤醒语音、右Ctrl听写、旧数据设置迁移回滚、项目/Codex/提醒/浏览器及macOS正式分发/Windows，完整目标不缩减。T1已启动、未验收，未安装。见 [页面请求证据](docs/verification/2026-12-03-tauri-request-ui.md)。
 
 WebView等待检查点（SC-20261203-001）：本轮复现隐藏WebView第二轮超时，提交等待从25ms轮询改为DOM观察，原4/20/30秒期限不变，五次两轮与ACTIVE_EXIT通过；不唯一归责全部历史失败。下一步页面文本提交/实际commit后ACK，再继续真实配置聊天、唤醒语音、右Ctrl听写、旧数据设置/迁移、提醒、macOS正式分发/Windows。T1已启动、未验收，完整目标不缩减，未安装。见 [提交等待证据](docs/verification/2026-12-03-tauri-webview-commit.md)。
 

@@ -1778,3 +1778,13 @@
 - 验证结果：相关29/29、完整npm test 1018/1018，Tauri debug构建通过；实际两轮业务WebView PASS、原ACTIVE_EXIT PASS，git diff --check通过。原生无最终改动，本批未重复Mac安装/构建。
 - 遗留问题：真实WebView取消竞争/实际网络drain未验收，取消在其他IPC在途时拒绝；当前仅隔离文字，不是生产聊天。T1已启动、未验收；配置网络/语音/听写/旧数据迁移/项目/Codex/提醒/浏览器/完整矩阵/macOS正式分发/Windows仍待完成。下一步取消完成竞争和会话生命周期再接真实配置业务，完整目标不缩减。
 - 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261203-002] connect isolated text UI with committed event acknowledgements`。
+
+## SC-20261203-003 取消完成竞争与有界意图
+
+- 北京时间：2026-12-03 11:06:48 +08:00。
+- 修改或新增：单IPC在途期间保留一个取消意图，立即抑制迟到事件，dispose丢弃意图；Node接受当前已完成请求取消但保留completed/failed，不回滚历史，不允许旧请求取消新任务。增加真实Node/受控controller/实际WebView取消后再提交检查，更新计划与证据。
+- 遇到的难题：参数command遮蔽函数导致新增测试失败；验证链中断，完整测试无总结；新增业务场景构建后的首个WebView在start后TIMEOUT。
+- 处理方式：参数改payload保留断言；核对中断日志仅补未完成测试，不重复成功构建/Rust检查；有界ps确认无残留探针后同期限复查通过，保留间歇失败不宣称根治。
+- 验证结果：相关33/33、Rust45/45、Tauri debug构建、实际两轮取消再提交WebView PASS；完整npm test 1022/1022、git diff --check通过。未改原生最终代码，未安装或重复Mac构建，未动旧配置权限数据。
+- 遗留问题：start后间歇TIMEOUT未根治；真实网络/语音drain、会话保留恢复、旧配置兼容/真实聊天/唤醒听写/数据迁移/项目Codex提醒浏览器/矩阵/正式macOS与Windows仍待验收，T1已启动、未验收，完整目标未完成。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261203-003] preserve completion across bounded cancellation races`。
