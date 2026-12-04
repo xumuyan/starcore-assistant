@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import { Button } from './beui.jsx';
 import { createRendererTrace } from './request-renderer-trace.mjs';
+import { createHistoryNavigation } from './history-navigation.mjs';
 import { createRequestController } from './request-controller.mjs';
 
 export function RequestControls({ onOpen }) {
@@ -16,6 +17,8 @@ export function RequestControls({ onOpen }) {
   const [resume, setResume] = useState('');
   const [text, setText] = useState('');
   const [history, setHistory] = useState(null);
+  const navigation = useRef(createHistoryNavigation());
+  const [historyNavigation, setHistoryNavigation] = useState(navigation.current.snapshot());
   const [historyError, setHistoryError] = useState(false);
   const [network, setNetwork] = useState('关闭');
   const [key, setKey] = useState('');
@@ -37,7 +40,7 @@ export function RequestControls({ onOpen }) {
       if (next.phase === 'error') { setInventory(null); setInventoryStatus('通信未确认，不代表没有记录'); }
 
       if (next.event?.type === 'storage') { setRetained(next.event.id); setStorageRevision(String(next.event.revision)); }
-      if (next.event?.type === 'history') { setHistory(next.event); setHistoryError(false); }
+      if (next.event?.type === 'history') { const view = navigation.current.accept(next.event); setHistory(view.page); setHistoryNavigation(view); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
       if (next.event?.name === 'network-enabled') setNetwork('已启用');
       if (next.event?.name === 'network-disabled') setNetwork('关闭');
@@ -82,11 +85,11 @@ export function RequestControls({ onOpen }) {
       </section>
       <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
       <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.restore(resume);
       }}>关闭联网后恢复此编号</Button>
       <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.recover(resume);
       }}>保留原库，从回滚日志/WAL恢复副本</Button>
       <p>仅离线且非当前编号；原库和日志不改动。支持完整rollback journal或WAL；WAL校验失败或尾部不完整会拒绝，不静默丢弃记录；SHM仅在副本重建。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
@@ -107,10 +110,12 @@ export function RequestControls({ onOpen }) {
     </form>
     <p role="status">{state.phase === 'error' ? '会话未确认，请停止通信后重新启用。' : state.phase === 'ready' ? `隔离会话已打开；${state.activeRequest ? '处理中' : state.completion?.outcome ?? '等待输入'}` : '会话默认关闭'}</p>
     <div data-request-messages>{messages.map(item => <p key={item.revision} data-request-role={item.role}>{item.content}</p>)}</div>
-    <section ref={historyShown} aria-label="当前会话加密历史" data-request-history data-history-revision={history?.revision ?? ''}>
+    <section ref={historyShown} aria-label="当前会话加密历史" data-request-history data-history-revision={history?.revision ?? ''} data-history-before={history?.before ?? ''}>
       <h3>当前会话历史</h3><p>仅当前隔离会话，尚未接入旧产品历史；每页最多4条，单条预览最多1000个字符，原记录不修改。</p>
       <Button size="sm" data-history-load disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.history(); }}>读取最新记录</Button>
       <Button size="sm" data-history-older disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !history?.next} onClick={() => { void controller.current?.history(history.next); }}>更早记录</Button>
+      <Button size="sm" data-history-newer disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !historyNavigation.newer} onClick={() => { void controller.current?.history(historyNavigation.newer); }}>返回较新记录</Button>
+      {historyNavigation.truncated && <p role="status">仅保留最近64步返回路径；仍可继续查看更早记录或重新读取最新记录。</p>}
       <p role="status">{historyError ? '操作失败，历史可能未更新；不是空历史。' : !history ? '尚未读取' : history.messages.length ? '已读取当前页' : '当前页没有记录'}</p>
       <div data-history-rows>{history?.messages.map(row => <p key={row.id} data-history-role={row.role}>{row.role === 'user' ? '用户：' : '助理：'}{row.content}{row.truncated ? '（预览已截断，原记录保留）' : ''}</p>)}</div>
     </section>

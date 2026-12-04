@@ -35,7 +35,7 @@ export async function runRequestSelfCheck(document) {
     await wait(() => document.querySelector('[data-request-history]').dataset.historyRevision !== previous
       && !document.querySelector('[data-history-load]').disabled);
     const rows = document.querySelector('[data-history-rows]');
-    if (expected ? !rows.textContent.includes(expected) : rows.children.length !== 0) throw new Error('history commit mismatch');
+    if (expected !== undefined && (expected ? !rows.textContent.includes(expected) : rows.children.length !== 0)) throw new Error('history commit mismatch');
     });
   }
   if (retainedCheck) {
@@ -102,11 +102,32 @@ export async function runRequestSelfCheck(document) {
   // Require the new request identity and drain, not a transient enabled button.
   await requestCheckStage('cancel-text', () => checkTextCompletion(document, wait, { cancel: true }));
   await requestCheckStage('resend', () => checkTextCompletion(document, wait));
+  await requestCheckStage('history', async () => {
+    // Ensure more than one four-row page using only offline synthetic requests.
+    for (let i = 0; i < 3; i++) await checkTextCompletion(document, wait);
+    await readHistory();
+    const view = document.querySelector('[data-request-history]');
+    const rows = document.querySelector('[data-history-rows]');
+    const newest = rows.textContent;
+    if (!document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');
+    async function navigate(selector) {
+      const button = document.querySelector(selector), previous = view.dataset.historyRevision;
+      if (button.disabled) throw new Error('history commit mismatch');
+      button.click();
+      await wait(() => view.dataset.historyRevision !== previous && !document.querySelector('[data-history-load]').disabled);
+    }
+    await navigate('[data-history-older]');
+    if (Number(view.dataset.historyBefore) >= Number.MAX_SAFE_INTEGER) throw new Error('history commit mismatch');
+    await navigate('[data-history-newer]');
+    if (Number(view.dataset.historyBefore) !== Number.MAX_SAFE_INTEGER || rows.textContent !== newest
+      || !document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');
+  });
   for (const [candidate, expected] of [['service-Wal123','synthetic committed WAL history'], ['service-Jrn123','synthetic committed journal history']]) {
   await requestCheckStage('restore', async () => {
     await checkRecoveryCommit(document, wait, candidate);
     await readHistory(expected);
     assertRecoveryHistory(document.querySelector('[data-history-rows]'), expected);
+    if (!document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');
     if (document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
   });
   }

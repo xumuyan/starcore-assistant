@@ -11,7 +11,7 @@ test('page ACK requires matching committed history revision and UI retains no un
   const {readFileSync}=await import('node:fs');
   const ui=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
   assert.ok(ui.includes("historyShown.current?.dataset.historyRevision === String(event.revision)"));
-  assert.ok(ui.includes('setHistory(next.event)'));assert.ok(ui.includes('不是空历史'));
+  assert.ok(ui.includes('setHistory(view.page)'));assert.ok(ui.includes('不是空历史'));
   const check=readFileSync(new URL('../desktop/frontend/request-self-check.mjs',import.meta.url),'utf8');
   assert.ok(check.includes('await readHistory(null)'));assert.ok(check.includes('await readHistory(value)'));
 });

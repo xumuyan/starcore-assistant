@@ -3209,3 +3209,26 @@
 变更后的Tauri debug构建exit0，5.23s；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED及T1_WEBVIEW_CHECK PASS/exit0，r105-build/webview日志保留。它是受控WebView链路，不是物理点击、真实ASR/Codex/供应商业务验收。未改原生源码、未安装；旧构建不能代替本轮嵌入变更，故已重新构建验证。
 
 关闭错误与启动/操作真实settlement等待的专项通过，完整T1及T0–T4/B1–B8仍未验收；audio: false、codex: false、bundled runtime not available未改变。旧103/104提交已补推并独立确认，当前新批次提交/普通push/最终文档及远端核对另报，不提前声称线上更新。没有goal_verdict调用或登记。
+
+
+## SC-20261204-071 新壳历史返回导航
+
+- 北京时间：2026-12-04 21:46:23 +08:00已读取专项/构建/WebView及旧远端结果。
+- 修改或新增：React历史返回较新按钮和64游标有界导航；重复事件去重、恢复清空、失败保留页；真实加密服务/状态专项7项，WebView两轮增加分页返回验证；计划与证据同步。
+- 遇到的难题：原UI只能向更早浏览，事件在transportPending更新会重复发布，不能每次发布都压游标；历史页与恢复会话必须隔离。
+- 处理方式：仅新history revision推进，返回时出栈，最新/新session/两种恢复清空；使用既有单请求与ACK。未缓存多页文字，不增加权限、超时、重试或降低并发。
+- 验证结果：相关36/36、394.500167ms/0；追加最终专项7/7、243.322583ms/0；debug构建0/Rust6.03s，实际WebView两轮和恢复源未变PASS/0，完整回归/最终文档另记。105原完整1550与已成功操作复用；最终docs实际555.45375ms，不是较早417.365708ms。实时远端精确5e394d157c49cb821b0effb992f01873259e142d/0，无补推需求。
+- 遗留问题：返回是重查不是快照，合成数据/DOM点击非真实迁移/物理键盘及VoiceOver；导航保留上限不等于总资源。完整T0–T4/B1–B8范围保留：桌面视觉焦点多屏/Spaces睡眠、生产单消费者/真实迁移备份回滚、真实语音唤醒连续对话声音字幕右Ctrl安全听写、历史设置/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机、长期可靠性总资源永久阻塞断电、许可持久源码来源签名公证更新信任、macOS安装与Windows独立构建封装真机。audio: false、codex: false及bundled runtime not available仍在源码中；T1未整体验收，完整新版未交付、未安装。 未安装/未读.local/或真实数据。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-071] add bounded history return navigation`。
+
+
+第106轮首次完整回归：1558项/1555通过/3失败，无取消跳过，149910.439ms/exit1（r106-full）。两项旧结构断言要求setHistory(next.event)，已更新为setHistory(view.page)，仍保留同步snapshot和匹配DOM revision后ACK断言。另真实管道测试4102.589041ms触发原4s watchdog，实际SIGKILL而非预期exit0；未改管道实现或预算，原因未证实，不归因于负载，历史失败保持未闭环。修正64游标边界为滚动保留返回路径，不限制原有更早浏览；相关12/12、202.44175ms/0（r106-corrected）。首次36/7/构建/WebView对应修正前版，不冒充最终版本验收；最终重建/WebView/完整回归结果另记。
+
+
+## 第106轮修正后结果：未验收实现检查点
+
+北京时间2026-12-04 21:54:41 +08:00读取第二次完整结果。修正后npm test默认并发1558项/1557通过/1失败，174706.020167ms/exit1，无取消跳过（r106-full-final）。两项旧结构断言已通过；真实未读管道再次4164.051875ms由4s watchdog SIGKILL，原因未证实。第一次和第二次失败均保留，不追加循环重跑、不降低并发、不提高3s/4s/5s预算、不修改32MiB或精确字节/行数断言。历史104/105该项通过不能替代本轮失败。应先添加最小诊断以区分子进程输出/父读取/真实close各阶段耗时，再按证据解决，不先假定负载或产品故障。
+
+修正后的最终debug构建6.57s/exit0（r106-build-final），实际WebView两轮及恢复源未变检查PASS/exit0（r106-webview-final）；因UI保留旧浏览行为的修改而重建，不是重复未变化的成功操作。相关12/12（r106-corrected）已通过，初次docs168/168、668.963125ms/0；最终文档检查另报。未执行Swift/Rust源码修改，无应用安装。
+
+本批作为未验收实现检查点提交；完整回归不通过，不能勾选本批或全产品验收完成。完整T0–T4/B1–B8范围与audio/Codex/release/迁移/签名/Windows缺口全部保留。只提交源码、测试和脱敏说明，不提交运行数据。没有goal_verdict调用或成功登记。

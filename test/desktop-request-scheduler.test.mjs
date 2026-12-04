@@ -26,7 +26,7 @@ test('renderer publication is one synchronous snapshot and ACK stays in DOM layo
   const ui=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');
   assert.ok(ui.includes("import { flushSync } from 'react-dom'"));
   const begin=ui.indexOf('flushSync(() => {'),end=ui.indexOf('}); controller.current = current;');
-  for(const setter of ['setState(next)','setHistory(next.event)','setNetwork(', 'setMessages('])assert.ok(ui.slice(begin,end).includes(setter));
+  for(const setter of ['setState(next)','setHistory(view.page)','setNetwork(', 'setMessages('])assert.ok(ui.slice(begin,end).includes(setter));
   assert.ok(ui.indexOf('void controller.current?.commit(event)')>end);
   assert.ok(ui.includes('historyShown.current?.dataset.historyRevision === String(event.revision)'));
 });
