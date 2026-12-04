@@ -3003,3 +3003,17 @@
 ### 第92轮最终实际结果
 
 北京时间2026-12-04 18:49:31 +08:00读取最终结果。相关64/64（458.988833ms/0），新增实际host2/2（392.225ms/0），文档154/154（403.334291ms/0），完整默认并发npm test 1470/1470（56389.064875ms/exit0），无失败取消跳过。/private/tmp/moss-r92-repro.log/.exit的4失败保留，related/host/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView和既有native，不重复构建。diff check通过；最终文档、本批提交/普通push另报。SC056普通补推成功并独立远端精确确认a9e2bcf，本批发布不能预写成功。未安装，真实数据/.local/未读未改，T1未整体验收，完整新版未交付、未安装，release关闭。操作数量上限不关闭stuck/总内存/外部强杀/历史74与76根因或完整产品缺项。
+
+## SC-20261204-058 已发布ASR清理失败
+
+- 北京时间：2026-12-04 18:53:52 +08:00记录host结果（专项18:53:17读取）。起点1eb66938e402d881c8b511edb597c98b53aab647跟踪干净/原.local/；规则计划日志/嵌套规则及选定进程已查，92轮64/2/1470/154原始exit0复用，实时ls-remote精确1eb6693成功，无重复成功测试/构建/push。
+- 修改或新增：LocalASR私有同步dispose先撤销published字段，独立尝试session/model清理，保留首错包括undefined；新增五项dispose异常/模型切换测试和实际host错误退出测试及child-only binding替身、证据/计划/文档检查。
+- 遇到的难题：旧session清理抛错使model清理被跳过，旧缓存也可能保留部分释放对象；此前初始化失败测试不覆盖已发布pair。
+- 处理方式：本地引用持有到尝试完成，撤销缓存后各清理一次，显式failed boolean保留falsy错误。load旧清理失败本次不创建新模型，之后显式请求可恢复；不自动重试状态不明的native free。
+- 验证结果：原实现5/5失败86.220708ms/1；修复相关28/28、744.430125ms/0；实际host1/1、154.173917ms/0，合成session抛undefined仍model→真实memory close并预期child1/signalnull。原始r93-repro/related/host.log/.exit保留。完整回归/文档后记；无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。
+- 遗留问题：清空字段及调用cleanup不等于原生资源释放，异常仍可能残留；合成binding非实际原生故障，真实invalid-model检查不替代有效模型/麦克风。此同步错误child无IPC，不证明异步保活/flush。永不settle/外部强杀/总资源上限及历史74/76根因未解决。真实配置/.local/未读未改，无安装。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计与goal_verdict为历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-058] retire published ASR state when disposal fails`。
+
+### 第93轮最终实际结果
+
+北京时间2026-12-04 18:55:59 +08:00读取最终结果。相关28/28（744.430125ms/0），实际host1/1（154.173917ms/0，预期子进程1），文档155/155（486.600625ms/0），完整默认并发npm test 1477/1477（59643.373917ms/exit0），无失败取消跳过。原始/private/tmp/moss-r93-repro.log/.exit的5失败保留，related/host/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档及本批提交普通push另报。未安装，原配置/.local/未读未改。清理尝试不是原生free完成，T1未整体验收，完整新版未交付、未安装，release关闭；历史74与76根因及完整产品缺项仍待验收。

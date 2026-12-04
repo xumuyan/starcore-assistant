@@ -38,5 +38,14 @@ export class LocalASR {
   // Native run() borrows PCM and session state until its promise settles.
   // Queue external disposal; load already owns this queue and uses the helper.
   dispose() { return this.exclusive(() => this.#disposeNow()); }
-  #disposeNow() { this.session?.dispose(); this.model?.dispose(); this.session = this.model = this.path = null; }
+  #disposeNow() {
+    const session = this.session, model = this.model;
+    // Retire the published pair even if native cleanup throws. Never advertise
+    // a partially disposed cache or retry uncertain cleanup automatically.
+    this.session = this.model = this.path = null;
+    let failed = false, failure;
+    try { session?.dispose(); } catch (error) { failed = true; failure = error; }
+    try { model?.dispose(); } catch (error) { if (!failed) { failed = true; failure = error; } }
+    if (failed) throw failure;
+  }
 }
