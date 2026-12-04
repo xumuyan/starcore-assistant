@@ -299,7 +299,7 @@ pub mod tests {
     }
     #[test] fn native_poll_pacing_only_applies_to_poll_and_never_changes_protocol_deadline() {
         assert_eq!(poll_delay(&Request::Poll {}), Some(Duration::from_millis(50)));
-        for command in [Request::Text { text: "synthetic".into() }, Request::History { before: 1 }, Request::Ack { request: 1, revision: 1 }, Request::Cancel { request: 1 }, Request::Configure { enabled: false, key: "".into(), model: "synthetic".into() }] {
+        for command in [Request::Text { text: "synthetic".into() }, Request::History { before: 1, query: None }, Request::Ack { request: 1, revision: 1 }, Request::Cancel { request: 1 }, Request::Configure { enabled: false, key: "".into(), model: "synthetic".into() }] {
             assert_eq!(poll_delay(&command), None);
         }
         assert_eq!(DEADLINE, Duration::from_secs(3));
@@ -353,7 +353,7 @@ pub mod tests {
     #[test] fn history_request_reads_actual_service_and_requires_exact_ack() {
         let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
         bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();
-        for request in [Request::Text { text: "synthetic native history".into() }, Request::History { before: 9_007_199_254_740_991 }] {
+        for request in [Request::Text { text: "synthetic native history".into() }, Request::History { before: 9_007_199_254_740_991, query: None }] {
             let history = matches!(request, Request::History { .. });
             bridge.request(&id, request).unwrap(); let mut seen = false;
             for _ in 0..32 {

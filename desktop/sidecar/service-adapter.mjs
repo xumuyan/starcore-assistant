@@ -6,6 +6,8 @@ import { basename, isAbsolute, join } from 'node:path';
 import { validChatOptions, boundedChatFetch } from './chat-options.mjs';
 import { validateInWorker } from './restore-worker.mjs';
 import { validRetainedSession } from './retained-session.mjs';
+import { validHistoryQuery } from '../history-query.mjs';
+import { searchHistory } from './search-history.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
 export function createServiceAdapter({ root, emit, resume } = {}) {
@@ -112,18 +114,20 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     if (pending) throw new Error('operation still draining');
     service.historyPage();
   }
-  function readHistory(before) {
+  function readHistory(before, query = '') {
     ready();
     if (pending) throw new Error('operation still draining');
+    if (!validHistoryQuery(query)) throw new Error('invalid history query');
     if (!Number.isSafeInteger(before) || before < 1) throw new Error('invalid history cursor');
     // Never export vault metadata, paths or arbitrary service event fields.
-    const rows = service.memory.page(before, 4);
+    const found = query ? searchHistory(service.memory, before, query) : null;
+    const rows = found ? found.rows : service.memory.page(before, 4);
     const messages = rows.map(row => {
       if (!Number.isSafeInteger(row.id) || row.id < 1 || !['user', 'assistant'].includes(row.role) || typeof row.content !== 'string') throw new Error('invalid history row');
       const characters = Array.from(row.content);
       return { id: row.id, role: row.role, content: characters.slice(0, 1000).join(''), truncated: characters.length > 1000 };
     });
-    sink({ type: 'history', messages, before, next: rows.length === 4 ? rows[0].id : null });
+    sink({ type: 'history', messages, before, next: found ? found.next : rows.length === 4 ? rows[0].id : null, ...(query ? { query } : {}) });
   }
   function close() {
     if (closing) return closing;

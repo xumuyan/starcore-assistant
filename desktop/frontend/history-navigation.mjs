@@ -10,7 +10,7 @@ export function createHistoryNavigation() {
   function reset() { page = null; trail = []; truncated = false; return snapshot(); }
   function accept(event) {
     if (page && event.session === page.session && event.revision <= page.revision) return snapshot();
-    if (!page || event.session !== page.session || event.before === Number.MAX_SAFE_INTEGER) { trail = []; truncated = false; }
+    if (!page || (event.query ?? '') !== (page.query ?? '') || event.session !== page.session || event.before === Number.MAX_SAFE_INTEGER) { trail = []; truncated = false; }
     else if (event.before === trail.at(-1)) trail.pop();
     else if (event.before === page.next && event.before < page.before) {
       // Preserve unrestricted older browsing. Only the oldest return cursor is

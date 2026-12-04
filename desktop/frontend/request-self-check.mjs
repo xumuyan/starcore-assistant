@@ -133,9 +133,33 @@ export async function runRequestSelfCheck(document) {
     if (Number(view.dataset.historyBefore) !== Number.MAX_SAFE_INTEGER || rows.textContent !== newest
       || !document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');
   });
+  await requestCheckStage('history', async () => {
+    const field = document.querySelector('[data-history-query-input]');
+    const view = document.querySelector('[data-request-history]');
+    async function search(query, found) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, query);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(() => !document.querySelector('[data-history-search]').disabled);
+      const revision = view.dataset.historyRevision;
+      document.querySelector('[data-history-search]').click();
+      await wait(() => view.dataset.historyRevision !== revision && !document.querySelector('[data-history-search]').disabled);
+      const rows = document.querySelector('[data-history-rows]');
+      if (view.dataset.historyQuery !== query || (found ? !rows.textContent.includes(value) : rows.children.length !== 0)) throw new Error('history commit mismatch');
+      if (!document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');
+    }
+    await search('SYNTHETIC WebView request', true);
+    await search('synthetic-no-match-97531', false);
+    await readHistory(value);
+    if (view.dataset.historyQuery !== '') throw new Error('history commit mismatch');
+  });
   for (const [candidate, expected] of [['service-Wal123','synthetic committed WAL history'], ['service-Jrn123','synthetic committed journal history']]) {
   await requestCheckStage('restore', async () => {
+    const queryField = document.querySelector('[data-history-query-input]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(queryField, 'synthetic recovery draft');
+    queryField.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(() => !document.querySelector('[data-history-search]').disabled);
     await checkRecoveryCommit(document, wait, candidate);
+    if (queryField.value !== '') throw new Error('history commit mismatch');
     await readHistory(expected);
     assertRecoveryHistory(document.querySelector('[data-history-rows]'), expected);
     if (!document.querySelector('[data-history-newer]').disabled) throw new Error('history commit mismatch');

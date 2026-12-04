@@ -1,3 +1,4 @@
+import { validHistoryQuery } from '../history-query.mjs';
 import { validChatOptions } from '../chat-configuration.mjs';
 import { scheduleRequest, unscheduleRequest } from './request-scheduler.mjs';
 // One IPC in flight and one committed event awaiting ACK. No unbounded queue.
@@ -62,10 +63,10 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'text', text });
   }
-  function history(before = Number.MAX_SAFE_INTEGER) {
-    if (busy || waiting || state.activeRequest || state.queued || !Number.isSafeInteger(before) || before < 1) return Promise.resolve(false);
+  function history(before = Number.MAX_SAFE_INTEGER, query = '') {
+    if (!validHistoryQuery(query) || busy || waiting || state.activeRequest || state.queued || !Number.isSafeInteger(before) || before < 1) return Promise.resolve(false);
     cancelled = false;
-    return command({ type: 'history', before });
+    return command({ type: 'history', before, ...(query ? { query } : {}) });
   }
   function inventory() {
     if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);

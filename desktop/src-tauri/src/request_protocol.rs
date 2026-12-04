@@ -13,7 +13,7 @@ fn retained_id(id: &str) -> bool {
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
     Text { text: String }, Poll {},
-    History { before: u64 },
+    History { before: u64, #[serde(default, skip_serializing_if = "Option::is_none")] query: Option<String> },
     Inventory {}, Storage {}, Restore { id: String }, Recover { id: String },
     Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
@@ -29,7 +29,7 @@ impl Request {
             }
             Self::Storage {} | Self::Inventory {} => true,
             Self::Restore { id } | Self::Recover { id } => retained_id(id),
-            Self::History { before } => positive(*before),
+            Self::History { before, query } => positive(*before) && query.as_ref().is_none_or(|q| q.encode_utf16().count() <= 200 && !q.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')),
             Self::Poll {} => true,
             Self::Ack { request, revision } => positive(*request) && positive(*revision),
             Self::Cancel { request } => positive(*request),
@@ -57,6 +57,7 @@ pub struct Event {
     #[serde(skip_serializing_if = "Option::is_none")] pub id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub messages: Option<Vec<HistoryMessage>>,
     #[serde(skip_serializing_if = "Option::is_none")] pub before: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub query: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub next: Option<u64>,
     #[serde(rename = "type")] pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")] pub role: Option<String>,
@@ -79,6 +80,7 @@ impl Reply {
             || self.completion.as_ref().is_some_and(|v| !positive(v.request)) { return false; }
         if let Some(event) = &self.event {
             if self.queued == 0 || event.session != session || !positive(event.request) || !positive(event.revision) { return false; }
+            if event.kind != "history" && event.query.is_some() { return false; }
             if event.kind == "inventory" {
                 if event.authenticated != Some(false) || event.id.is_some() || event.messages.is_some() || event.before.is_some() || event.next.is_some() || event.role.is_some() || event.content.is_some() || event.name.is_some() || event.code.is_some() { return false; }
                 let Some(rows) = &event.candidates else { return false; };
@@ -105,6 +107,10 @@ impl Reply {
                     if !positive(row.id) || row.id <= previous || row.id >= before || !matches!(row.role.as_str(), "user" | "assistant") || row.content.chars().count() > 1000 { return false; }
                     previous = row.id;
                 }
+                if let Some(query) = &event.query {
+                    if query.is_empty() || query.encode_utf16().count() > 200 || query.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}') { return false; }
+                    return event.next.is_none_or(|next| positive(next) && next < before && rows.first().is_none_or(|row| next <= row.id));
+                }
                 return event.next.is_none() || (rows.len() == 4 && event.next == rows.first().map(|row| row.id));
             }
             if event.messages.is_some() || event.before.is_some() || event.next.is_some() { return false; }
@@ -122,8 +128,8 @@ impl Reply {
 mod tests {
     use super::*;
     #[test] fn history_payload_is_bounded_ordered_and_exclusive() {
-        assert!(Request::History { before: MAX_SAFE }.valid());
-        assert!(!Request::History { before: 0 }.valid());
+        assert!(Request::History { before: MAX_SAFE, query: None }.valid());
+        assert!(!Request::History { before: 0, query: None }.valid());
         let mut reply: Reply = serde_json::from_str(r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"history","before":10,"next":null,"messages":[{"id":1,"role":"user","content":"synthetic","truncated":false}]}}"#).unwrap();
         assert!(reply.valid("s",1));
         reply.event.as_mut().unwrap().next = Some(1); assert!(!reply.valid("s",1));
@@ -187,5 +193,23 @@ mod inventory_tests {
         r.event.as_mut().unwrap().candidates.as_mut().unwrap()[1].id="service-000000".into();assert!(!r.valid("s",1));
         let mut r:Reply=serde_json::from_str(raw).unwrap();r.event.as_mut().unwrap().content=Some("private".into());assert!(!r.valid("s",1));
         assert!(serde_json::from_str::<Reply>(&raw.replace("\"layout\":\"database\"","\"path\":\"private\",\"layout\":\"database\"")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+    #[test] fn search_query_and_sparse_cursor_are_bounded_and_exclusive() {
+        for (query, valid) in [("".to_string(), true), ("合成🙂".into(), true), ("x".repeat(201), false), ("bad\n".into(), false), ("🙂".repeat(101), false)] {
+            assert_eq!(Request::History { before: MAX_SAFE, query: Some(query) }.valid(), valid);
+        }
+        let raw = r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"history","query":"synthetic","before":100,"next":36,"messages":[]}}"#;
+        let mut reply: Reply = serde_json::from_str(raw).unwrap();
+        assert!(reply.valid("s",1));
+        reply.event.as_mut().unwrap().next = Some(100); assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().next = Some(36);
+        reply.event.as_mut().unwrap().query = None; assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().query = Some("synthetic".into());
+        reply.event.as_mut().unwrap().kind = "state".into(); assert!(!reply.valid("s",1));
     }
 }

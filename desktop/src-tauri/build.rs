@@ -1,5 +1,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=../sidecar");
+    println!("cargo:rerun-if-changed=../history-query.mjs");
+    println!("cargo:rerun-if-changed=../chat-configuration.mjs");
     println!("cargo:rerun-if-changed=../build-sidecar.mjs");
     println!("cargo:rerun-if-changed=../../src");
     println!("cargo:rerun-if-changed=../../package-lock.json");
