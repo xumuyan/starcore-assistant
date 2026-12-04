@@ -67,11 +67,15 @@ function shutdown() {
   // Pending Promises alone do not keep Node alive after stdin EOF.
   const draining = setInterval(() => {}, 1000);
   assistant.listening = false;
-  dictation.cancel(); taskStatus.close(); assistant.cancel();
+  let code = 0;
+  // A failed cancellation must not skip other owners or release active work.
+  // Attempt each independent step once and report failure after draining.
+  for (const cancel of [() => dictation.cancel(), () => taskStatus.close(), () => assistant.cancel()]) {
+    try { cancel(); } catch { code = 1; }
+  }
   // Cancellation invalidates effects; it does not settle native/HTTP work.
   // Keep memory and ASR alive until every accepted operation has returned.
   (async () => {
-    let code = 0;
     await Promise.allSettled([...pending]);
     await dictation.drain();
     try { await asr.dispose(); } catch { code = 1; }

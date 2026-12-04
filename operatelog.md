@@ -3045,3 +3045,17 @@
 ### 第95轮最终实际结果
 
 北京时间2026-12-04 19:18:21 +08:00读取最终结果。相关22/22（1127.142333ms/0），文档157/157（415.862916ms/0），完整默认并发npm test 1487/1487（61017.769166ms/exit0），无失败取消跳过。原始/private/tmp/moss-r95-repro.log/.exit的2失败保留，related/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。起点远端精确732fb529已确认，无重复既有成功push。未安装，原配置/.local/未读未改。真实EPIPE与合成ASR门控分层记录，不证明整壳退出/原生释放；T1未整体验收，完整新版未交付、未安装，release关闭。外部deadline与历史74/76根因及完整产品缺项仍待验收。
+
+## SC-20261204-061 shutdown取消异常继续等待
+
+- 北京时间：2026-12-04 19:22:43 +08:00读取专项结果。起点9e889cd186769f99a41070748abf12303fdb85ac跟踪干净/原.local/；规则计划日志/嵌套规则及选定进程核对，95轮22/1487/157原始exit0与push0复用，实时ls-remote精确9e889cd，无重复成功测试/构建/push。
+- 修改或新增：host shutdown三项同步取消/任务close各自try/catch，保留code1，继续其他取消和既有drain/资源清理。新增实际host三场景与child-only取消故障注入钩子、证据/计划/文档检查。
+- 遇到的难题：取消/任务close同步throw会在活动工作settle前未捕获退出；不能把catch等同取消成功或直接exit代替等待。
+- 处理方式：每项独立尝试一次，失败不重试，保持pending/听写drain/ASR/存储/stdout等待顺序。测试在EOF阶段分别于三方法调用前throw undefined，其他调用真实方法，用IPC释放exclusive内合成load验证生命周期。
+- 验证结果：旧实现3/3失败317.564292ms/1，实际child1提前退出；修复相关25/25、1392.310875ms/0，三取消尝试及settled→实际dispose→memory close后child1/signalnull。原始r96-repro/related.log/.exit保留。完整回归/文档后记；无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。
+- 遗留问题：取消错误/ASR load受控注入，IPC保活，非真实有效模型/麦克风/整壳验收；尝试不等于成功，失败取消可能继续工作/永不settle。构造及drain自身异常、异步cancel接口、迟到业务事件全面抑制、外部强杀/总量/stderr及历史74/76根因未闭环。未读.local/或真实配置，未安装。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计/goal_verdict属历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-061] continue host drain after cancellation errors`。
+
+### 第96轮最终实际结果
+
+北京时间2026-12-04 19:31:35 +08:00读取最终结果。相关25/25（1392.310875ms/0），文档158/158（427.192292ms/0），完整默认并发npm test 1491/1491（60354.373042ms/exit0），无失败取消跳过。原始/private/tmp/moss-r96-repro.log/.exit的3失败保留，related/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。起点远端精确9e889cd已确认，无重复既有成功push。未安装，原配置/.local/未读未改。取消及ASR故障注入不证明真实模型/整壳退出，取消尝试不等于取消成功；T1未整体验收，完整新版未交付、未安装，release关闭。外部deadline、stuck与历史74/76根因及完整产品缺项仍待验收。
