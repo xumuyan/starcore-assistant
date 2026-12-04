@@ -70,6 +70,11 @@ subprocess.run(['xcrun', 'actool', '--compile', str(contents / 'Resources'),
 info.update(plistlib.loads(icon_info.read_bytes()))
 (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
 subprocess.run(['swiftc', '-swift-version', '5', '-O', '-target', platform.machine() + '-apple-macosx13.0', '-framework', 'AppKit', '-framework', 'WebKit', '-framework', 'AVFoundation', '-framework', 'Security', *map(str, sorted((root / 'client').glob('*.swift'))), '-o', str(contents / 'MacOS/CodexWeixin')], check=True)
+resolver = contents / 'MacOS/MossBrowserResolver'
+subprocess.run(['swiftc', '-swift-version', '5', '-O', '-target', platform.machine() + '-apple-macosx13.0', '-framework', 'AppKit',
+                str(root / 'client/BrowserDefault.swift'), str(root / 'client/helpers/browser-default-main.swift'),
+                '-o', str(resolver)], check=True)
+subprocess.run(['codesign', '--force', '--sign', '-', str(resolver)], check=True)
 subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True)
 subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
 # Rust 宿主（阶段一，SC-20261109-014）：随构建编译但不接线，应用运行时仍用 node 引擎。

@@ -1,6 +1,7 @@
 // Only literal user instructions reach this parser. No LLM output or URL guessing.
 export function browserIntent(text) {
   if (typeof text !== 'string') return null;
+  if (/^(?:请)?打开浏览器$/u.test(text)) return { url: null };
   const named = /^(?:请)?打开(Safari|Chrome|Firefox|Edge)浏览器(?:(进入|访问|打开)\s*(.*))?$/isu.exec(text);
   if (named) {
     const browser = named[1].toLowerCase();

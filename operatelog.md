@@ -3781,3 +3781,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 最终完整回归：npm test一次/default并发/原截止，1993/1993、193282.01ms/0，零失败/取消/跳过/todo。原始/private/tmp/moss-r141-full.log/.exit。四个改动JS语法与git diff --check通过。完整回归后仅回填结果，不重复未变实现测试。
 
 文档201/201、612.901666ms/0；本条所在提交 feat: [SC-20261205-027] add allowlisted browser voice selection。最终文档、普通push及独立远端按实际结果核对，不预填线上成功。
+
+## SC-20261205-028 默认浏览器查询
+
+- 北京时间：2026-12-05 07:25:33 +08:00。
+- 修改或新增：无网址默认浏览器意图、只读原生helper、固定协议与实际close归属、打包签名和旧桥接/HUD说明，22项新测试。
+- 遇到的难题：本机默认HTTP/HTTPS处理器不在四浏览器白名单，首次实际查询预期成功检查退出1；JXA探测null不足采信；实时remote低速10秒超时128。
+- 处理方式：正式使用NSWorkspace只读API，保留失败证据；实际拒绝/零启动验证通过，不修改默认、不回退、不猜网址。继承helper路径由bundle路径覆盖，取消/error后仍等待实际close。
+- 验证结果：红64/47通过/17失败；最终相关119/119、2504.748208ms/0；mac0未安装、debug和两轮实际WebView/HUD通过；真实原生查询拒绝验证0，无真实浏览器启动。完整回归待实际结果。详见[验证记录](docs/verification/2026-12-05-browser-default-query.md)。
+- 遗留问题：本机默认浏览器仍不支持；不能视为B7完成。完整T0–T4/B1–B8不变，完整新版未交付/未安装，生产/.local/未动。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-028] resolve allowlisted default browser for voice。
+
+最终完整回归：npm test一次/default并发/原截止，2016/2016、192605.278334ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r142-full.log/.exit。最终debug4.82s/0、两轮WebView PASS/0；未再运行不受影响的mac/HUD。新增实现测试22项，另新增1项文档检查。
+
+文档202/202、682.010833ms/0；七个JS语法与git diff --check通过。本条所在提交 feat: [SC-20261205-028] resolve allowlisted default browser for voice；普通push和独立remote按实际结果核对，不预填成功。

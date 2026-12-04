@@ -120,6 +120,8 @@ final class AssistantBridge: NSObject, WKScriptMessageHandler, WKNavigationDeleg
             environment["HTTPS_PROXY"] = "http://\(server):\(port)"
         }
         environment["NODE_USE_ENV_PROXY"] = "1"
+        // Always replace inherited resolver paths with our bundled helper.
+        environment["MOSS_BROWSER_RESOLVER"] = Bundle.main.url(forAuxiliaryExecutable: "MossBrowserResolver")?.path
         process.environment = environment
         let stdin = Pipe(), stdout = Pipe(); input = stdin; process.standardInput = stdin; process.standardOutput = stdout
         // Native ASR diagnostics are not useful in the UI; no credentials enter logs.

@@ -18,7 +18,7 @@ for(const value of ['file:///tmp/a','javascript:alert(1)','https://user:pass@exa
 test('literal intent preserves explicit URL and does not infer from conversation',()=>{
  assert.deepEqual(browserIntent('请打开浏览器进入https://example.org/a?q=你好#x'),{url:'https://example.org/a?q=%E4%BD%A0%E5%A5%BD#x'});
  for(const text of ['你能打开浏览器吗','不要打开浏览器','他说打开浏览器进入https://example.org','访问https://example.org'])assert.equal(browserIntent(text),null);
- assert.ok(browserIntent('打开浏览器').error);assert.ok(browserIntent('打开浏览器进入example.org').error);
+ assert.deepEqual(browserIntent('打开浏览器'),{url:null});assert.ok(browserIntent('打开浏览器进入example.org').error);
 });
 for(const outcome of ['ok','error','nonzero','signal'])test(`launcher waits actual close ${outcome}`,async()=>{
  const child=new EventEmitter();let args,done=false;
@@ -141,4 +141,42 @@ test('wake-admitted named browser does not call provider or save raw command',{t
  service.asr.transcribe=async()=> '沐言，打开Safari浏览器';service.fetch=()=>assert.fail('unexpected provider');
  await service.audio('synthetic');assert.equal(calls.length,1);assert.equal(calls[0][1].browser,'safari');assert.equal(service.asrBusy,false);
  assert.deepEqual(service.memory.context(),[]);
+});
+
+test('bare default browser intent differs from missing explicit URL',()=>{
+ for(const text of ['打开浏览器','请打开浏览器'])assert.deepEqual(browserIntent(text),{url:null});
+ for(const text of ['打开浏览器进入','打开浏览器访问','打开浏览器打开'])assert.ok(browserIntent(text).error);
+});
+test('bare browser resolves default once and launches no guessed URL',async()=>{
+ let resolutions=0,args;const child=new EventEmitter();
+ const p=openBrowserURL(null,{platform:'darwin',resolveDefault:async()=>{resolutions++;return 'firefox';},launch:(...a)=>{args=a;return child;}});
+ await Promise.resolve();assert.equal(resolutions,1);assert.deepEqual(args,['/usr/bin/open',['-b','org.mozilla.firefox'],{shell:false,stdio:'ignore'}]);
+ child.emit('close',0,null);await p;
+});
+test('default browser resolution failure never falls back or launches',async()=>{
+ for(const result of [undefined,null,'default','constructor','com.apple.Safari','/Applications/Safari.app']){
+  await assert.rejects(Promise.resolve().then(()=>openBrowserURL(null,{platform:'darwin',resolveDefault:async()=>result,launch:()=>assert.fail('fallback launch')})));
+ }
+ await assert.rejects(Promise.resolve().then(()=>openBrowserURL(null,{platform:'darwin',launch:()=>assert.fail('missing resolver launch')})));
+});
+test('cancel during default resolution waits settlement and suppresses launch',async()=>{
+ const gate=Promise.withResolvers(),controller=new AbortController();let started=false,settled=false;
+ const p=openBrowserURL(null,{platform:'darwin',signal:controller.signal,resolveDefault:()=>{started=true;return gate.promise;},launch:()=>assert.fail('cancelled launch')});
+ p.catch(()=>{settled=true;});assert.equal(started,true);controller.abort();await Promise.resolve();assert.equal(settled,false);
+ gate.resolve('safari');await assert.rejects(p,/cancelled/);
+});
+test('named or URL requests never query default browser',async()=>{
+ for(const [url,browser] of [['https://example.org',undefined],[null,'chrome']]){
+  const child=new EventEmitter();const p=openBrowserURL(url,{platform:'darwin',browser,resolveDefault:()=>assert.fail('unexpected query'),launch:()=>child});child.emit('close',0,null);await p;
+ }
+});
+test('bare browser voice reserves ownership across default query',{timeout:3000},async t=>{
+ const {service,calls,events}=fixture(t);await service.text('打开浏览器','chat',{voice:true});
+ assert.equal(calls.length,1);assert.equal(calls[0][0],null);assert.equal(calls[0][1].browser,undefined);assert.deepEqual(service.memory.context(),[]);
+ assert.ok(events.some(e=>e.content?.includes('尚未确认窗口显示')));
+});
+test('unavailable default prompts explicit selection without fallback',{timeout:3000},async t=>{
+ const {service,events,calls}=fixture(t);service.openBrowser=async(...args)=>{calls.push(args);throw new Error('unavailable');};
+ await service.text('打开浏览器','chat',{voice:true});assert.equal(calls.length,1);
+ assert.ok(events.some(e=>e.message?.includes('请明确指定Safari')));assert.equal(service.browserPending,false);assert.equal(service.busy,false);
 });
