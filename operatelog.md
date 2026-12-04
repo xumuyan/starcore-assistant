@@ -2651,3 +2651,18 @@
 第71轮续作：北京时间2026-12-04 12:14:34 +08:00重新核实中断副作用，HEAD仍06fcbf5056c5e87bcc26a77d7eda48fe7cf950ce，本批6文件待提交，原.local/未动；无相关cargo/rustc/probe/git-remote残留。第70轮两次等待/读取工具20秒、10秒超时不等于测试失败或取消：实际完整默认并发npm test已完成1345/1345、96101.609125ms、exit0（/tmp/moss-r70-full.log/exit）。最大行12587.181458ms，populate29/authenticate3750/over-limit11344/corrupt-over-limit11873/complete12583ms、closed可见；worker receipt7420/exit7451ms，250000crypto。父线程准备wall3719/CPU510+33ms，只是该次观测，不能据此关闭历史15秒故障或宣称提速。逐项复核原专项/原生68/debug构建/WebView日志后复用成功结果，不重复执行，不伪称第71轮重新构建。仍无生产替换/真实业务验收，release关闭。
 
 第71轮最终更新文档检查133/133、638.632375ms（/tmp/moss-r71-final-docs.log），git diff --check通过；当前feat/global-dictation/origin为指定线上仓库，提交仅本批6文件，不包含.local/或运行数据。
+
+## SC-20261204-038 显式隔离恢复候选清单
+
+- 北京时间：2026-12-04 12:18:19 +08:00记录，第72轮起点d3ce9025a9d4cae9587b5b71cb49778e7569455c；跟踪干净/原.local/未读未动，无相关残留，规则计划日志已读，无嵌套规则。
+- 修改或新增：inventoryRetainedSessions显式只读有界候选清单，fs/promises opendir逐项，根256/候选64/子项8，取消不返回部分清单；合成真实文件系统与adapter测试，计划文档同步。
+- 遇到的难题：原恢复只有精确手工ID，不能以枚举发现冒充认证或自动选latest；文件系统调用无法硬抢占，目录快照与祖先race不受本函数保证。
+- 处理方式：仅ID/固定布局/authenticated:false，私有规范路径/uid/权限/普通文件/单硬链接检查；无payload读取/写入/恢复/删除，未接启动/IPC/UI；仍由caller租约与原恢复认证负责。不操作真实生产根。
+- 验证结果：复核第71轮独立154/154、2506.184791ms，复用完整1345/1345/native68/debug/WebView，不重复。初6/6、251.666583ms，新增真实adapter用例及完整回归另记。已有提交普通push低速25秒失败exit128，远端另核对。
+- 遗留问题：清单UI/IPC接线、保留/fsync/历史恢复WAL/playback configured/ENOENT/ACK稳定性、20全文422审查SDK版权NOTICE/MPL持久分发、最终来源签名公证更新信任release、迁移回滚生产单消费者、真实语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全目标未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-retained-inventory.md；/tmp/moss-r72-related.log、push-existing.log/exit。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-038] inventory explicit isolated recovery candidates`；普通push及远端核对不等同部署。
+
+候选模块含文档141/141、1233.680833ms（/tmp/moss-r72-related2.log），含真实隔离服务关闭后发现、文件集合及全部字节不变。完整默认并发npm test 1353/1353、88347.515583ms、exit0（full.log/exit）；最大行11983.334375ms、complete11968/closed可见、worker receipt7835/exit7877ms、250000crypto。未改变原15秒/10秒预算与认证断言，本次通过不关闭历史恢复稳定性。实时GitHub API确认远端仍06fcbf5056c5e87bcc26a77d7eda48fe7cf950ce，与本地d3ce902不同（remote-existing.json），已保留push128，不冒充线上更新。无新原生构建/探针启动/生产数据操作；完整目标仍未通过。
+
+最终更新文档134/134、781.878292ms（/tmp/moss-r72-final-docs.log），git diff --check通过；本批仅6文件，无.local/或运行数据提交。提交后普通push并核对远端实际结果，不预填哈希。
