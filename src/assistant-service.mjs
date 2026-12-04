@@ -264,6 +264,8 @@ export class AssistantService {
     }
   }
   async codex(text) {
+    const generation = this.generation;
+    const owned = () => generation === this.generation;
     if (!text) { this.error('请在「让 Codex」后面说出开发要求'); return; }
     // Resolve and freeze at receipt; a new reminder must not redirect this job.
     const threadId = this.config.target;
@@ -289,14 +291,18 @@ export class AssistantService {
       // The watcher may already have advanced the record to running/completed.
       const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
       if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, ...result }, this.dir);
+      if (!owned()) return;
       const message = result.status === 'submitted' ? `已交给 ${request.project} 的原聊天。Codex 会在该聊天继续，完成后仍通过微信提醒。` : result.detail || '投递结果未确认，不会自动重发。';
       this.record('assistant', message, 'codex');
+      if (!owned()) return;
       this.emit({ type: 'message', role: 'assistant', content: message });
+      if (!owned()) return;
       this.state(result.status === 'submitted' ? 'idle' : 'error', message);
     } catch {
-      saveRequest({ ...request, status: 'uncertain', detail: '投递异常，结果未知，不自动重试' }, this.dir);
-      this.error('投递结果未知，请先检查原聊天；未自动重发');
-    } finally { this.busy = false; }
+      const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
+      if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, status: 'uncertain', detail: '投递异常，结果未知，不自动重试' }, this.dir);
+      if (owned()) this.error('投递结果未知，请先检查原聊天；未自动重发');
+    } finally { if (owned()) this.busy = false; }
   }
   latest() {
     const event = events(this.dir).at(-1);
