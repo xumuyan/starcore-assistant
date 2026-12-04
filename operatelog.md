@@ -2897,3 +2897,19 @@
 北京时间2026-12-04 17:18:12 +08:00记录。文档147/147、481.67525ms/exit0；完整默认并发npm test 1430/1430、64547.528333ms/exit0，无失败取消跳过。原五项四失败复现保留；本次绿不闭环历史74/76轮失败。无原生修改，不重复旧debug/WebView/Rust/mac成功。
 
 原始证据/private/tmp/moss-r85-repro.log/exit、related.log/exit、docs.log/exit、full.log/exit。新提交普通push与精确远端另报。真实配置/生产应用/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭，完整范围未缩减。
+
+## SC-20261204-051 真实原生ASR错误路径
+
+- 北京时间：2026-12-04 17:30:27 +08:00记录。起点aab73bf跟踪干净/原.local/，规则计划日志/相关嵌套规则及选定进程已查。直接核对85轮原始86/1430/147及exit0不重跑；实时ls-remote精确aab73bf2724a19e901a48b95f2754719d961ea52，不重复成功推送。用户只读验收与登记拒绝为历史报告，无新goal_verdict调用。
+- 修改或新增：仅测试及证据；独立child加载真实安装transcribe-cpp 0.4.0，真实libraryPath/version，canonical库位于安装provider；LocalASR.load拒绝missing/invalid合成模型后状态空/可复用，等待自然close code0/signalnull，不使用mock或process.exit。
+- 遇到的难题：前两批是合成模块证据，不能证明实际绑定可加载；原生初始化有副作用且可能卡住，需要子进程所有权/独立HOME及输出上限。
+- 处理方式：child只传HOME/TMPDIR/固定PATH，不继承loader覆盖/凭据；父watchdog15000ms、测试20000ms、输出65536bytes，超限只kill自己的child并等close再删夹具。不放宽既有预算。不下载模型/访问麦克风，不修改生产代码。主库hash仅本机身份，非来源/签名或完整依赖证明。
+- 验证结果：真实原生+既有ASR专项11/11、9781.511667ms/exit0，无跳过；native9692.618875ms，自然退出未超时/溢出。实际主库SHA256 63daf91b5fb76f8658e53a6cf49c1aebffc63e259ecdc1356ec85787bd886468。完整回归/文档后记；无源/原生/Tauri修改，旧debug/WebView/Rust/mac成功复用。
+- 遗留问题：未创建有效session，不证明真实识别/SC050原生createSession失败/底层free完成或长期稳定；Windows其他架构skip非验收。T0–T4/B1–B8/历史74与76轮失败/长期保留断电/真实迁移备份回滚生产单消费者/完整许可持久源码最终来源签名公证更新信任/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。新壳audio/Codex仍关闭，T1未整体验收，完整新版未交付、未安装，release关闭。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-051] exercise installed native ASR failure lifecycle`。
+
+### 第86轮实际完整结果
+
+北京时间2026-12-04 17:32:50 +08:00记录。文档148/148、385.724292ms/exit0；完整默认并发npm test 1432/1432、55667.412583ms/exit0，无失败取消跳过。真实native用例在完整回归581.681916ms通过，报告版本/hash/cases相同，未触发timeout/kill；与首次专项9692.618875ms差异仅如实记录，没有性能/缓存因果结论，不放宽时间预算或将历史74/76失败记已解决。
+
+原始证据/private/tmp/moss-r86-related.log/exit、docs.log/exit、full.log/exit。新提交普通push/精确远端另报。无新构建或安装；旧产品/真实配置/.local/不动。T1未整体验收，完整新版未交付、未安装，release关闭。
