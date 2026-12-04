@@ -3570,3 +3570,19 @@ debug6.73s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug6.91s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1768/1768、193400.607834ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改动，复用115原生成功记录。再次直接读取service-adapter/runtime/isolation确认音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。普通push和独立远端精确查询在提交后执行，不预填线上成功。
 
 最终结果检查北京时间2026-12-05 03:34:55 +08:00；提交前文档187/187、566.234917ms/0（r125-docs）与git diff --check通过。追加本记录后最终文档重检，不提交任何临时SQLite或原.local/。
+
+## SC-20261205-014 取消回调重入
+
+- 北京时间：2026-12-05 03:42:35 +08:00（相关151结果检查时间，后续153单列）。
+- 修改或新增：cancel捕获controller/预约generation并清理旧服务归属后再abort；各当前步骤独立try并保存首个同步异常；回调重入后抑制旧stopAudio/state。新增12项临时加密SQLite/合成transport测试。
+- 遇到的难题：abort回调可启动新请求而旧cancel随后清其controller/busy；同步故障会跳过后续通知，stopAudio重入会收到旧idle状态。
+- 处理方式：先退休旧归属再回调，generation保护后续事件，各仍适用步骤独立尝试，首个异常包括undefined原样抛出。不把同步取消当作异步资源释放。
+- 验证结果：旧10项9失败/1通过175.02175ms/1；相关151/151、1616.952417ms/0，最终153/153、1630.551083ms/0。各3000ms不放宽。125原137/1768/187与build/WebView成功复用；本轮remote-before128低速10秒，无实时哈希，123–125未确认上线。构建/完整后记。
+- 遗留问题：cancel仍同步；configure/sleep/clear后续自身动作、ASR/Codex/异步监听器异常/永久阻塞资源drain仍待处理。完整T0–T4/B1–B8真实设备生产迁移许可签名Windows未验收，audio:false/codex:false/正式运行时拒绝保留，完整新版未交付未安装。原.local/未读未改。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-014] retire cancellation ownership before callbacks`。
+
+### SC-20261205-014 最终结果（北京时间2026-12-05 03:46:48 +08:00）
+
+debug7.16s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1781/1781、176113.290083ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改变，复用115原生成功记录。直接读取源码确认音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。提交后普通push和独立远端精确查询，不预填线上成功。
+
+提交前文档188/188、547.002959ms/0（r126-docs）及git diff --check通过。追加本记录后最终文档重检，不提交临时SQLite/合成transport数据与原.local/。

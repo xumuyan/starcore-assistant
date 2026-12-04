@@ -83,8 +83,15 @@ export class AssistantService {
     return true;
   }
   cancel() {
-    this.generation++; this.controller?.abort(); this.controller = null; this.busy = false; this.playing = false;
-    this.emit({ type: 'stopAudio' }); this.state(this.listening ? 'armed' : 'idle', this.listening ? '等待唤醒词' : '语音监听未开启');
+    const generation = ++this.generation, controller = this.controller;
+    // Retire old ownership before abort/output callbacks can start new work.
+    this.controller = null; this.busy = false; this.playing = false;
+    let failed = false, failure;
+    const attempt = callback => { try { callback(); } catch (error) { if (!failed) { failed = true; failure = error; } } };
+    attempt(() => controller?.abort());
+    if (generation === this.generation) attempt(() => this.emit({ type: 'stopAudio' }));
+    if (generation === this.generation) attempt(() => this.state(this.listening ? 'armed' : 'idle', this.listening ? '等待唤醒词' : '语音监听未开启'));
+    if (failed) throw failure;
   }
   sleep() { this.cancel(); this.wake.sleep(); this.state(this.listening ? 'armed' : 'idle', '已结束连续对话'); }
   clear() { this.cancel(); this.wake.sleep(); this.memory.clear(); this.history = []; this.emit({ type: 'history', messages: [] }); }
