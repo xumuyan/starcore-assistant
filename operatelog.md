@@ -2576,3 +2576,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-032] scope probe fingerprints to build inputs`。前两批4c716c292b4f66236bb33ca644dcc16850ba7059及0d091bcdaf36fb07c4dd2ba2cf5476658bc8ac18线上未确认，当前提交后普通push核对。
 
 最终相关含文档145/145、3645.302708ms（/tmp/moss-r65-related3.log）；完整默认并发npm test 1316/1316、85749.705542ms、exit0，零失败/取消/跳过（/tmp/moss-r65-full.log/exit），git diff --check通过。最大行12949.470416ms、worker receipt8176/exit8253ms、250000加密调用；不关闭历史稳定性问题。API实时核实远端仍e5bff7bc36f6801c3c3900f492a8d673f463391d（/tmp/moss-r65-remote-api-before.json），未上线结论保持至普通push核对。未重打包/原生构建/安装/真机验收。
+
+## SC-20261204-033 全锁许可离线入口
+
+- 北京时间：2026-12-04 10:39:51 +08:00记录，第66轮737da0a85bb36c3c7ad02fa9f70faa7b7fc717fe续作；跟踪干净/原.local/不动，无相关残留，规则计划日志已读。复核上轮独立135+10及完整1316原日志，旧成功构建回归不重跑。
+- 修改或新增：audit-locked-licenses显式四参数离线入口、完整lock成员/metadata graph身份及引用验证、输入界限/安全读取；复用原collector与导出的writeCollection，保持原CLI。新测试/README/PLAN/验证文档。
+- 遇到的难题：全锁442库存依赖临时脚本；winapi归档仅声明无全文/VCS。第63–65轮推送此前低速失败；首次CLI因/tmp链接拒绝，exit1。
+- 处理方式：本轮单次HTTP/1.1普通push成功，ls-remote精确737da0a，三提交已发布而非部署，旧失败保留；复用只读源码镜像与443元数据，使用真实/private/tmp路径，不放宽链接检查、不猜全文。
+- 验证结果：专项27/27、643.624209ms；新真实库存442/765/240/20缺全文，与旧dependencies深度相等，所有文本长度/hash/0600核对，complete:false。正常detach本次实际disk5，无下载/编译/安装/真机验收；最终相关/完整另记。
+- 遗留问题：20全文/SDK/NOTICE/MPL持久分发/422待审查/最终来源签名release、历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标未验收，T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-locked-license-entry.md；/tmp/moss-r66-{push-existing.log,remote-existing.txt,related.log,inventory.log,inventory2.log,artifact.json,attach.log,detach.log}。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-033] add explicit all-lock license inventory entry`。第63–65轮已普通push且核对，本批提交后普通push核对，不等同部署。
+
+最终相关含文档156/156、929.018833ms（/tmp/moss-r66-related2.log）；完整默认并发npm test 1321/1321、79423.954959ms、exit0，零失败/取消/跳过（/tmp/moss-r66-full.log/exit），git diff --check通过。最大行9945.783875ms、worker receipt6291/exit6384ms，全部250000加密调用；这是当次观察，不关闭历史稳定性故障。无native改动，不重复原生构建/应用安装或真机验收。

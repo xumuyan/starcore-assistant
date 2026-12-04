@@ -120,7 +120,7 @@ export function auditNativeLicenses(){
  const directory=mkdtempSync(join(tmpdir(),'moss-native-licenses-'));
  return writeCollection(directory,collected,sha(lock));
 }
-function writeCollection(directory,{inventory,texts},lockSha256){
+export function writeCollection(directory,{inventory,texts},lockSha256){
  try{
   mkdirSync(join(directory,'texts'),{mode:0o700});
   for(const [hash,bytes]of texts)writeFileSync(join(directory,'texts',hash+'.txt'),bytes,{flag:'wx',mode:0o600});

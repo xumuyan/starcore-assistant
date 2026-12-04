@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-032）：两条packager共用限定desktop/src/package manifests指纹，消除旧sourceStamp读取无关.local/风险，保留稳定断言及运行时摘要格式；真实三个入口结果相同，专项含文档145/145、完整1316/1316通过。未重新构建/安装或读取真实私人目录。block2精确树仅有许可声明，20缺全文不变。继续完整许可持久分发/最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[打包指纹范围](docs/verification/2026-12-04-tauri-scoped-packaging.md)。
+当前下一步（SC-20261204-033）：全锁许可离线入口验证metadata/lock完整成员后复用collector；实际442包765引用240文本与旧库存完全一致、20缺全文/complete:false，已正常卸载只读镜像。第63–65轮普通push成功且远端737da0a精确核对；不是部署。专项含文档156/156、完整1321/1321通过。继续完整许可持久分发/最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[全锁许可入口](docs/verification/2026-12-04-tauri-locked-license-entry.md)。
+
+历史打包指纹（SC-20261204-032）：两条packager共用限定desktop/src/package manifests指纹，消除旧sourceStamp读取无关.local/风险，保留稳定断言及运行时摘要格式；真实三个入口结果相同，专项含文档145/145、完整1316/1316通过。未重新构建/安装或读取真实私人目录。block2精确树仅有许可声明，20缺全文不变。继续完整许可持久分发/最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[打包指纹范围](docs/verification/2026-12-04-tauri-scoped-packaging.md)。
 
 历史应用许可资源（SC-20261204-031）：将前端许可映射到独立应用资源并在两条当前源码打包路径签名后逐字节核验。实际隔离runtime包25331字节附件与第63轮一致、严格签名通过；专项20/20、文档127/127、完整1312/1312、非安装mac构建APP_BUILT通过；未安装或启动，无真机验收。仍需20native全文/完整许可与持久源码分发/最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[应用许可资源](docs/verification/2026-12-04-tauri-bundle-notices.md)。
 
