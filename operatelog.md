@@ -2777,3 +2777,19 @@
 此前两提交6915d63/b419b2b补推普通push成功8213c70..b419b2b、exit0，git ls-remote精确b419b2b9e86017dc089245ec71a93d6c905c0350，旧同步阻碍已解除（moss-r78-push-existing.log/exit、remote-existing.txt）。本批提交之后的推送/精确核对另报，不预先写通过。
 
 证据/private/tmp/moss-r78-repro.log/exit（旧实现失败）、related.log/exit、build.log/exit、docs.log/exit、webview.log/exit、full.log/exit。仅本地原始日志，不提交载荷。受控检查通过不等于真实磁盘阻塞/断电/物理交互/业务验收，第74/76轮失败保留。T1未整体验收，完整新版未交付、未安装，release关闭；全部迁移/许可分发/签名/业务/macOSWindows交付门槛不缩减。
+
+## SC-20261204-044 七个锁定framework许可声明来源
+
+- 北京时间：2026-12-04 15:50:31 +08:00记录。起点4aa876f88c7a15c434ec91f744a6771b35dee4bd跟踪干净，原.local/未读未动；规则计划日志及嵌套规则/相关进程已查。上轮原始专项29/full1384/debug5.99s/两轮WebView退出0已核对不重跑，实时远端精确一致。
+- 修改或新增：七个framework 0.3.2独立版本/path关联现有objc2声明；归档与Cargo.lock校验和、VCS及原manifest与固定GitHub tree blob逐项实查，记录公开来源哈希表。仅声明不是全文，保留OR/SDK警告、missing-license-text与complete:false，collector代码未变。
+- 遇到的难题：上游仍只有声明，没有可凭空生成的完整条款或版权；raw读取curl35连接重置且后续缺文件读取失败；旧全量临时清单/源码包本轮不可用。
+- 处理方式：改API获取固定blob并验证size/GitSHA1/SHA256及现有文本逐字节一致；保留失败记录与历史20全文422审查，不伪造新全量统计或分发许可。
+- 验证结果：专项23/23、362.221375ms、exit0；七个真实源collector子图检查通过（七包仍缺全文/一份声明），非全量图。新完整回归另记，无native/sidecar/frontend改动不重复成功构建。
+- 遗留问题：第74轮11失败1取消、第76轮3超时、保留断电恢复、完整许可SDK版权NOTICE/MPL持久源码、最终来源签名公证更新信任release、真实配置加密历史迁移备份回滚生产单消费者、B1–B8唤醒听写默认Beam受限浏览器原Codex微信付款手机桌面/macOSWindows目标全部保留。T1未整体验收，完整新版未交付、未安装，release关闭。
+- 对应 Git 提交：本条所在提交，主题 `docs: [SC-20261204-044] bind locked framework license declarations`；推送和精确远端另报，不是部署。用户上轮独立审计及goal_verdict拒绝为提供历史，无新登记。
+
+### 第79轮实际结果
+
+北京时间2026-12-04 15:53:03 +08:00记录。文档141/141、465.838041ms、exit0；完整默认并发npm test 1386/1386、55577.106666ms、exit0，无失败取消跳过。未重跑刷PASS、未放宽预算/并发；不据此关闭第74/76轮历史失败。核对本批8文件仅许可补充/公开来源证据/测试/计划日志，不改运行实现、原生源码、生产配置或真实数据，既有debug/WebView/mac成功不重复。
+
+本地原始证据/private/tmp/moss-r79-related.log/exit、actual.log、docs.log/exit、full.log/exit；GitHub固定tree/blob与七归档比对成功，raw连接失败保留。不将raw API载荷提交；只提交公开身份哈希摘要。旧source-review全量产物本轮不重造不发布，七包缺全文仍缺全文，完整目标未完成。提交后普通push和精确远端核对另报。

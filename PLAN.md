@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-043）：恢复finally改异步rm并逐个await实际清理，取消不能提前返回/释放操作槽，清理失败不覆盖原始认证/取消错误或已发布编号。旧实现pending注入复现exit1，新专项29/29；新debug5.99s/两轮WKWebView源不变/exit0，完整默认并发1384/1384、56383.123208ms、exit0；6915d63/b419b2b补推并精确核对远端成功，不冒充历史超时根因闭环、硬取消或断电保证。保留第74轮11失败1取消、第76轮3超时及全目标：保留/完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows。T1未整体验收，完整新版未交付、未安装。见[异步恢复清理](docs/verification/2026-12-04-tauri-recovery-async-cleanup.md)。
+当前下一步（SC-20261204-044）：七个锁定framework 0.3.2归档与Cargo.lock/VCS/固定上游tree逐项核对，关联现有objc2许可声明，保留所有OR选项及SDK警告，仍缺全文不授予分发许可。专项23/23与七包实际源collector通过；旧全量临时材料不可用，20全文422审查为历史结果不冒充重生成。完整默认并发1386/1386、55577.106666ms、exit0，文档141/141。稳定性/保留断电、许可持久分发最终来源签名release、真实迁移回滚生产单消费者、B1–B8唤醒听写默认Beam受限浏览器原Codex微信付款手机桌面macOSWindows全目标保留，第74/76轮失败未闭环，T1未整体验收，完整新版未交付、未安装。见[framework声明](docs/verification/2026-12-04-tauri-framework-declarations.md)。
+
+历史异步清理（SC-20261204-043）：恢复finally改异步rm并逐个await实际清理，取消不能提前返回/释放操作槽，清理失败不覆盖原始认证/取消错误或已发布编号。旧实现pending注入复现exit1，新专项29/29；新debug5.99s/两轮WKWebView源不变/exit0，完整默认并发1384/1384、56383.123208ms、exit0；6915d63/b419b2b补推并精确核对远端成功，不冒充历史超时根因闭环、硬取消或断电保证。保留第74轮11失败1取消、第76轮3超时及全目标：保留/完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows。T1未整体验收，完整新版未交付、未安装。见[异步恢复清理](docs/verification/2026-12-04-tauri-recovery-async-cleanup.md)。
 
 历史异步同步（SC-20261204-042）：恢复fsync改为异步句柄open/sync/close且逐步await实际settlement，发布前取消不提前清理，发布后取消不回滚。专项初26/26、异步拒绝修订后含文档165/165，新嵌入4.24s/两轮WKWebView源不变/exit0，完整默认并发1380/1380、46966.686625ms、exit0；不是历史超时根因闭环或断电保证。保留第74轮11失败1取消、第76轮3超时与全目标：保留/完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows。T1未整体验收，完整新版未交付、未安装。见[异步同步与收尾](docs/verification/2026-12-04-tauri-recovery-async-sync.md)。
 

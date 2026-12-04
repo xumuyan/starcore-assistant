@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "acceptance": "archive-and-upstream-declaration-association-only",
+  "complete": false,
+  "repository": "https://github.com/madsmtm/objc2",
+  "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+  "licenseBlob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+  "licenseSha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+  "packages": [
+    {
+      "name": "objc2-cloud-kit",
+      "version": "0.3.2",
+      "archiveSha256": "73ad74d880bb43877038da939b7427bba67e9dd42004a18b809ba7d87cee241c",
+      "manifestBlob": "3050a2cce3d8a877ede29a6528457f7157285546",
+      "manifestSha256": "f69323687923479e1e6c37b2020ffc2c5e2be5535c60007746d54e5962090d43",
+      "manifestBytes": 9909,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-cloud-kit",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-core-data",
+      "version": "0.3.2",
+      "archiveSha256": "0b402a653efbb5e82ce4df10683b6b28027616a2715e90009947d50b8dd298fa",
+      "manifestBlob": "5339dcdb3fea8eb2d540ddae2bbc8a2690a87ee5",
+      "manifestSha256": "64ddcb77e8e099866d45311e0d6b9a40e7e93bd07f741039e6edef3d1bd86b2f",
+      "manifestBytes": 11766,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-core-data",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-core-image",
+      "version": "0.3.2",
+      "archiveSha256": "e5d563b38d2b97209f8e861173de434bd0214cf020e3423a52624cd1d989f006",
+      "manifestBlob": "f49f6045df2419758e1ff6bdddeaa4b13d0d3f63",
+      "manifestSha256": "9b80ba6d2f783dd4ae6cc1c3f6c18bcc5fe8d460dbd0f7d28c1ba802ed090241",
+      "manifestBytes": 6479,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-core-image",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-core-location",
+      "version": "0.3.2",
+      "archiveSha256": "ca347214e24bc973fc025fd0d36ebb179ff30536ed1f80252706db19ee452009",
+      "manifestBlob": "62ab78962816aeeeee8d8729846516c3330858f7",
+      "manifestSha256": "7d8b256ebbaf23b094a02dbb1287eabac78e29c334d434529723ceadf5814002",
+      "manifestBytes": 4542,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-core-location",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-core-text",
+      "version": "0.3.2",
+      "archiveSha256": "0cde0dfb48d25d2b4862161a4d5fcc0e3c24367869ad306b0c9ec0073bfed92d",
+      "manifestBlob": "47344d5232daeaa7eba1f1147126e9ca93443fc3",
+      "manifestSha256": "03598c2d46443f2cff2d4898c72d78b8be884768ef946f42515babe773faf021",
+      "manifestBytes": 4018,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-core-text",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-ui-kit",
+      "version": "0.3.2",
+      "archiveSha256": "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22",
+      "manifestBlob": "a6551788374a9e98cb23df1b9b9f7862d49ff4a3",
+      "manifestSha256": "e775983c6d4a0e049038a52f5f94850336ae3060a03e3a1245e4583e298ea6f1",
+      "manifestBytes": 63556,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-ui-kit",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    },
+    {
+      "name": "objc2-user-notifications",
+      "version": "0.3.2",
+      "archiveSha256": "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e",
+      "manifestBlob": "2b511a77a5a411ed2bb57ffbad60f27c893aad7f",
+      "manifestSha256": "f389b8f73362305f31fbc4583b6048818f5d7abfe18f884d1058532d5396e3a0",
+      "manifestBytes": 3591,
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "pathInVcs": "framework-crates/objc2-user-notifications",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/madsmtm/objc2"
+    }
+  ]
+}

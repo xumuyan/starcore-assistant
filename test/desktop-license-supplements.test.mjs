@@ -110,3 +110,28 @@ test('repository binding rejects another version, guessed metadata, path or sour
  writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:f.entry.revision},path_in_vcs:'sys'}));
  rmSync(join(f.base,'Cargo.toml.orig'));symlinkSync(join(committed,'indicator-license-mit.txt'),join(f.base,'Cargo.toml.orig'));assert.throws(f.collect,/unsafe crate entry/);
 });
+
+test('seven all-lock framework declarations retain individual archive identity and missing full terms',t=>{
+ const evidence=JSON.parse(readFileSync(new URL('../docs/verification/2026-12-04-tauri-framework-bindings.json',import.meta.url)));
+ const lock=readFileSync(new URL('../desktop/src-tauri/Cargo.lock',import.meta.url),'utf8');
+ assert.equal(evidence.complete,false);assert.equal(evidence.acceptance,'archive-and-upstream-declaration-association-only');
+ assert.deepEqual(evidence.packages.map(p=>p.name),['objc2-cloud-kit','objc2-core-data','objc2-core-image','objc2-core-location','objc2-core-text','objc2-ui-kit','objc2-user-notifications']);
+ for(const binding of evidence.packages){
+  const f=fixture(t,binding.name,binding.version),r=f.collect(),row=r.inventory.dependencies[0],material=row.upstreamMaterials[0];
+  const block=lock.split('[[package]]').find(b=>b.includes(`\nname = "${binding.name}"\n`)&&b.includes(`\nversion = "${binding.version}"\n`));
+  assert.ok(block.includes(`checksum = "${binding.archiveSha256}"`));
+  for(const k of ['name','version','license','repository','revision','pathInVcs'])assert.equal(f.entry[k],binding[k]);
+  assert.equal(binding.version,'0.3.2');assert.equal(binding.revision,evidence.revision);
+  assert.equal(binding.pathInVcs,'framework-crates/'+binding.name);
+  assert.match(binding.manifestBlob,/^[a-f0-9]{40}$/);assert.match(binding.manifestSha256,/^[a-f0-9]{64}$/);assert.ok(binding.manifestBytes>0);
+  assert.equal(row.review,'missing-license-text');assert.equal(r.inventory.complete,false);
+  assert.equal(row.license,'Zlib OR Apache-2.0 OR MIT');assert.equal(row.upstreamMaterials.length,1);
+  assert.equal(material.kind,'declaration-only');assert.equal(material.blob,evidence.licenseBlob);assert.equal(material.sha256,evidence.licenseSha256);
+  assert.match(r.texts.get(material.sha256).toString(),/unclear whether distributing derived works/);
+  assert.deepEqual(r.texts.get(material.sha256),readFileSync(join(committed,'objc2.txt')));
+  f.dep.version='0.3.3';assert.equal(f.collect().inventory.dependencies[0].upstreamMaterials.length,0);f.dep.version=binding.version;
+  for(const changed of [{git:{sha1:'0'.repeat(40)},path_in_vcs:binding.pathInVcs},{git:{sha1:binding.revision},path_in_vcs:'framework-crates/objc2-app-kit'}]){
+   writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify(changed));assert.throws(f.collect,/provenance mismatch/);
+  }
+ }
+});
