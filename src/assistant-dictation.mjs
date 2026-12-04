@@ -155,7 +155,9 @@ export class DictationService {
     if (!usable(text)) { this.fail(session, '未识别到有效文字，请重新听写'); return; }
     if (session.config.dictationPolish) {
       const notice = () => { if (this.current(session)) this.emit({ type: 'dictationNotice', id, message: '润色不可用，已保留本地识别原文' }); };
-      if (!session.keys.deepseek) notice();
+      // One unsettled polish per service, including cancelled/timed-out work.
+      // Fall back locally rather than queue more network work or block dictation.
+      if (!session.keys.deepseek || this.background.size !== 0) notice();
       else {
         this.state(session, 'polishing');
         try {

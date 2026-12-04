@@ -2989,3 +2989,17 @@
 ### 第91轮最终实际结果
 
 北京时间2026-12-04 18:41:14 +08:00读取最终结果。相关65/65（1300.501917ms/0）；文档153/153（440.900167ms/0）；完整默认并发npm test 1463/1463（59563.629166ms/exit0），无失败取消跳过。原始/private/tmp/moss-r91-related.log/.exit、docs.log/.exit、full.log/.exit保留；缺接口4失败及旧host接线变体2失败保留，不覆盖。无原生源及T1嵌入模块变化，复用89轮debug/WebView与既有native检查；没有重跑未变更成功构建。diff check通过，最终文档/本批提交普通推送另报。未安装，真实配置与.local/未动，T1未整体验收，完整新版未交付、未安装，release关闭。真实模型/供应商/桌面/Windows及历史74/76仍待验收。
+
+## SC-20261204-057 听写润色容量准入
+
+- 北京时间：2026-12-04 18:47:17 +08:00记录专项结果。起点a9e2bcfc1fe3c11bd43cdc6cb6ad8ecddfa7d8f2跟踪干净/原.local/；规则计划日志/嵌套规则及选定进程已查，91轮65/1463/153原始exit0复用不重跑。初始实时远端5023fd3，普通补推成功退出0，独立ls-remote精确a9e2bcfc1fe3c11bd43cdc6cb6ad8ecddfa7d8f2成功：SC056已发布，无重复既有成功push。
+- 修改或新增：仅DictationService润色准入增加background非空时fallback，本地录音交付继续，不排队或创建额外HTTP/超时；新增四项服务capacity与两项实际host协议测试、证据、计划和文档检查。
+- 遇到的难题：上一轮等待实际settlement后，取消/超时的旧工作可以长期存在，后续请求仍会无限积累，不能用提前删Set或阻塞本地UI冒充资源控制。
+- 处理方式：每服务最多一个未结束polish，旧work真实settle才恢复准入；满时复用已有notice+本地原文。保持默认关闭、10s预算/取消语义。实际host测试用旧HTTP钩子观察abort后包装层未返回期间的新录音交付和单次HTTP，EOF仍等待旧work后dispose/close。
+- 验证结果：旧实现4/4失败74.948208ms/1（第二HTTP已调用，calls2≠1）；修复相关64/64、458.988833ms/0；新增host2/2、392.225ms/0，实际child0/signalnull、历史为空/无迟到结果，原始r92-repro/related/host.log/.exit保留。完整回归/文档后记；无原生源或T1嵌入依赖变化，复用89轮debug/WebView及已有native，不重复构建。
+- 遗留问题：仅每服务未settle操作数量上限，不是字节/时间/总内存限制；永不settle仍阻塞EOF，外部强杀/stuck策略未解决。loopback/合成ASR/IPC门控不是供应商TLS/原生free/真实语音/noIPC/整壳验收，不关闭74/76根因。不读.local/、不动真实配置/应用。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计与goal_verdict属历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-057] bound unsettled dictation polish admission`。
+
+### 第92轮最终实际结果
+
+北京时间2026-12-04 18:49:31 +08:00读取最终结果。相关64/64（458.988833ms/0），新增实际host2/2（392.225ms/0），文档154/154（403.334291ms/0），完整默认并发npm test 1470/1470（56389.064875ms/exit0），无失败取消跳过。/private/tmp/moss-r92-repro.log/.exit的4失败保留，related/host/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView和既有native，不重复构建。diff check通过；最终文档、本批提交/普通push另报。SC056普通补推成功并独立远端精确确认a9e2bcf，本批发布不能预写成功。未安装，真实数据/.local/未读未改，T1未整体验收，完整新版未交付、未安装，release关闭。操作数量上限不关闭stuck/总内存/外部强杀/历史74与76根因或完整产品缺项。
