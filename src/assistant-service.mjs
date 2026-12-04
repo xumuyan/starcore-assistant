@@ -120,9 +120,9 @@ export class AssistantService {
     this.emit({ type: 'message', role: 'user', content: text });
     this.record('user', text, source.voice ? 'voice' : 'chat');
     if(isProjectQuestion(text)){
-      const content=projectAnswer(project,text);this.answer(content);
+      const content=projectAnswer(project,text);
       const generation=++this.generation;this.busy=true;this.controller=new AbortController();
-      try{await this.speak(content,generation);}finally{if(generation===this.generation){this.busy=false;this.controller=null;}}
+      try{this.answer(content);await this.speak(content,generation);}finally{if(generation===this.generation){this.busy=false;this.controller=null;}}
       return;
     }
     if (!this.keys.yunqiao) {
@@ -166,8 +166,13 @@ export class AssistantService {
     } finally { clearTimeout(timeout); if (generation === this.generation) { this.busy = false; this.controller = null; } }
   }
   answer(content, save = true) {
+    const generation = this.generation, controller = this.controller;
+    const current = () => generation === this.generation && !controller?.signal.aborted;
+    if (!current()) return;
     this.emit({ type: 'message', role: 'assistant', content });
+    if (!current()) return;
     if (save) this.record('assistant', content);
+    if (!current()) return;
     this.wake.activate(); this.state(this.listening ? 'listening' : 'idle', this.listening ? '可以继续说，45 秒后回到待唤醒' : '回复已就绪');
   }
   async speak(content, generation, options = {}) {

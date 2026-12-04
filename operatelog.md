@@ -3538,3 +3538,19 @@ debug7.79s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug7.48s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1734/1734、181351.031875ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新。原生源码未修改，115原生证据复用；本批嵌入JS重建/WebView，未安装。重新核实audio:false/codex:false/正式运行时拒绝/非macOS隔离未实现仍是完整交付阻塞。提交后普通push及独立精确哈希查询按实际输出报告，不预填成功。
 
 提交前文档185/185、650.727167ms/0（r123-docs）与git diff --check通过；追加本记录后最终文档重检。仅提交本批源码/测试/计划日志证据，不提交合成HTTP/SQLite数据及原.local/。
+
+## SC-20261205-012 回复回调后的历史与唤醒归属
+
+- 北京时间：2026-12-05 03:15:20 +08:00。
+- 修改或新增：answer捕获generation/controller，在消息回调后和record后检查归属；项目答复先预约busy/controller/generation，answer纳入try/finally。新增13项真实临时加密SQLite及受控聊天回调测试。
+- 遇到的难题：sleep/clear回调后旧回复仍写历史并重启连续对话；项目分支在回调后新建generation造成取消失效或覆盖新请求。
+- 处理方式：检查回调边界并提前预约项目归属，保留正常一次朗读与save=false；不回滚已发事件或已写历史。
+- 验证结果：旧10项8失败/2通过205.492791ms/1；修复后相关113/113、1170.788791ms/0，最终118/118、1579.9405ms/0。新增各3000ms不放宽；123原105/1734/185与build/WebView成功复用。当前remote-before45秒ETIMEDOUT，无新远端哈希，123未确认上线。构建/完整后记。
+- 遗留问题：cancel仍同步，未覆盖全部text/configure/Codex回调、永久阻塞或总资源；完整T0–T4/B1–B8及真实设备生产迁移许可签名Windows未验收，audio:false/codex:false/正式运行时拒绝保护保留，完整新版未交付未安装。原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-012] guard answer history and wake after reentry`。
+
+### SC-20261205-012 最终结果（北京时间 2026-12-05 03:19:36 +08:00）
+
+debug6.73s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1748/1748、192355.553041ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新。原生源码未修改，复用115原生证据；本批嵌入JS已重建/WebView，未安装。123本地be0c95b保留，普通push与独立远端精确查询在本批提交后执行，不预填发布成功。
+
+提交前文档186/186、538.389916ms/0（r124-docs）及git diff --check通过；追加本记录后最终重检。不提交合成SQLite/HTTP运行数据和原.local/。
