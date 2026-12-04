@@ -1,3 +1,4 @@
+import { InitializationCleanupError } from '../../src/initialization-cleanup.mjs';
 // Explicit isolated service integration; network remains opt-in per session.
 // Construction/import performs no disk/network/audio work. The native owner must
 // retain its isolation lease until close() resolves; cancellation is not drain.
@@ -62,7 +63,10 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         // close() may have retired the adapter during configure's promise turn.
         if (phase === 'starting') { phase = 'ready'; retained = basename(sessionDir); }
         return status();
-      } catch {
+      } catch (error) {
+        if (error instanceof InitializationCleanupError && !cleanupFailed) {
+          cleanupFailed = true; cleanupFailure = error;
+        }
         acceptingEvents = false;
         // A close owner must drain its cancellation before releasing this service.
         if (!closing) releaseService();

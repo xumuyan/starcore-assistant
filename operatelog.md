@@ -3408,3 +3408,19 @@
 2026-12-05 01:04:29 +08:00 最终全量确认：默认并发npm test 1612/1612、155260.664417ms/exit0，0fail/cancelled/skipped/todo（/private/tmp/moss-r115-full-confirm.log/.exit）。没有产品代码/测试修改，仅追加真实日志；首次全量两个失败仍保留、根因未证明，二次通过不构成长稳验收。本批代码/相关/Rust/mac/debug/实际合成WebView和完整回归已取得成功结果，完整新版仍未交付，T1未整体验收。提交前最终文档检查与普通push/独立remote另据实际输出，不预填成功。
 
 - 提交前文档结果：177/177、618.986083ms/exit0（r115-final-docs）；git diff --check通过。最终追加本结果后再检查文档，未修改产品代码。
+
+## SC-20261205-004 构造失败数据库清理
+
+- 北京时间：2026-12-05 01:21:46 +08:00（本轮检查时间；不是构建或真机验收时间）。
+- 修改或新增：ConversationMemory与AssistantService构造失败的数据库清理；InitializationCleanupError保留原错/清理错，适配器保留此类清理失败到close拒绝；11项构造/adapter测试及证据文档。
+- 遇到的难题：构造器throw使外层拿不到对象，既有releaseService无法关闭已打开DB；只在构造器close仍会令adapter后续close误报成功。
+- 处理方式：构造成功前各自承担资源责任，退休引用后一次清理；明确聚合错误类型传递清理不确定性，不重试、不把closed当作成功释放。
+- 验证结果：red8项7失败/1通过146.801917ms；相关56/56后58/58，最终59/59、311.96925ms/0。初debug4.53s/0及实际合成WebView两轮PASS/0；接线补充后的最终构建/全量另记。live remote查询0且精确ef7d01b，与开始HEAD相同；tracked原本干净仅原.local/，未读。没有重复115成功操作。
+- 遗留问题：测试close故障实际先关闭再throw，不证明原生不确定释放；构造初始化可能已提交部分修改，非原子回滚/物理清零/硬时限。audio:false、codex:false、bundled runtime not available仍在。完整T0–T4/B1–B8、生产迁移/真实语音供应商Codex微信付款/视觉键盘VoiceOver多屏睡眠/许可签名发行Windows仍未整体验收；完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-004] close owned database on construction failure`。
+
+### SC-20261205-004 最终结果（北京时间 2026-12-05 01:24:58 +08:00 后检查）
+
+最终debug4.74s/0；实际合成WebView两轮start/service/ping/stop、恢复源未变、PASS/0。默认并发npm test1624/1624、140358.950792ms/0，0失败/取消/跳过/todo；本轮一次全量。原生代码未改，115的Rust73及mac成功结果复用，不重复。此处修复不解释115首次全量或其他历史失败，不是长稳/原生不确定句柄释放/真实业务整体验收。未安装、未读取真实数据；无goal_verdict登记。证据与当前计划同步；最终文档检查、提交/普通推送与独立远端确认另按实际输出报告。
+
+提交前文档检查178/178、632.680834ms/0（r116-docs），git diff --check通过。全量后仅文档/当前Change-ID断言更新，未改产品代码；追加本记录后重检文档。

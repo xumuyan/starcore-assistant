@@ -1,3 +1,4 @@
+import { InitializationCleanupError } from './initialization-cleanup.mjs';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { homedir } from 'node:os';
@@ -39,8 +40,17 @@ export class AssistantService {
     this.asrBusy = false; this.asrReady = false; this.history = []; this.listening = false; this.playing = false;
     this.root = join(dir, 'assistant'); mkdirSync(this.root, { recursive: true, mode: 0o700 });
     this.memory = new ConversationMemory(this.root);
-    this.history = this.memory.context(40, 100000);
-    if (migrateRequests) for (const request of requests(this.dir).filter(r => r.source === 'mac-assistant' && typeof r.text === 'string')) saveRequest(request, this.dir);
+    try {
+      this.history = this.memory.context(40, 100000);
+      if (migrateRequests) for (const request of requests(this.dir).filter(r => r.source === 'mac-assistant' && typeof r.text === 'string')) saveRequest(request, this.dir);
+    } catch (error) {
+      // ConversationMemory owns failures before assignment; after assignment
+      // this constructor owns cleanup until the service is returned.
+      const memory = this.memory; this.memory = undefined;
+      try { memory.close(); }
+      catch (cleanup) { throw new InitializationCleanupError(error, cleanup); }
+      throw error;
+    }
   }
   state(name, detail) { this.emit({ type: 'state', name, detail }); }
   error(message) { this.emit({ type: 'error', message }); }

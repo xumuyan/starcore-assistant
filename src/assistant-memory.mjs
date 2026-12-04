@@ -1,3 +1,4 @@
+import { InitializationCleanupError } from './initialization-cleanup.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { chmodSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,31 +9,41 @@ export class ConversationMemory {
   constructor(root) {
     const path = join(root, 'conversations.sqlite');
     this.vault = new LocalVault(root);
-    this.db = new DatabaseSync(path); chmodSync(path, 0o600);
-    this.db.exec(`PRAGMA secure_delete=ON;
-      CREATE TABLE IF NOT EXISTS sealed_messages (id INTEGER PRIMARY KEY, data BLOB NOT NULL);
-      CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT);`);
-    const legacyTable = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='messages'").get();
-    if (legacyTable) {
-      this.db.exec('BEGIN');
-      try {
-        for (const row of this.db.prepare('SELECT * FROM messages ORDER BY id').all()) {
-          this.db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(row.id, this.vault.seal(row, `message/${row.id}`));
-        }
-        this.db.exec('DROP TABLE messages; COMMIT; VACUUM;');
-      } catch (error) { try { this.db.exec('ROLLBACK'); } catch {} throw error; }
+    this.db = new DatabaseSync(path);
+    try {
+      chmodSync(path, 0o600);
+      this.db.exec(`PRAGMA secure_delete=ON;
+        CREATE TABLE IF NOT EXISTS sealed_messages (id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT);`);
+      const legacyTable = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='messages'").get();
+      if (legacyTable) {
+        this.db.exec('BEGIN');
+        try {
+          for (const row of this.db.prepare('SELECT * FROM messages ORDER BY id').all()) {
+            this.db.prepare('INSERT INTO sealed_messages(id,data) VALUES (?,?)').run(row.id, this.vault.seal(row, `message/${row.id}`));
+          }
+          this.db.exec('DROP TABLE messages; COMMIT; VACUUM;');
+        } catch (error) { try { this.db.exec('ROLLBACK'); } catch {} throw error; }
+      }
+      if (!this.db.prepare('SELECT value FROM metadata WHERE key=?').get('legacy-imported')) {
+        let legacy = [];
+        try { legacy = JSON.parse(readFileSync(join(root, 'history.json'), 'utf8')); } catch {}
+        this.db.exec('BEGIN');
+        try {
+          for (const m of legacy) if (['user', 'assistant'].includes(m.role) && typeof m.content === 'string') this.append(m.role, m.content, 'legacy');
+          this.db.prepare('INSERT INTO metadata VALUES (?,?)').run('legacy-imported', new Date().toISOString());
+          this.db.exec('COMMIT');
+        } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+      }
+      this.vault.protectLegacy();
+    } catch (error) {
+      // The caller cannot own a constructor that never returns. Retire before
+      // cleanup; do not retry an uncertain close or hide either falsy failure.
+      const database = this.db; this.db = undefined;
+      try { database.close(); }
+      catch (cleanup) { throw new InitializationCleanupError(error, cleanup); }
+      throw error;
     }
-    if (!this.db.prepare('SELECT value FROM metadata WHERE key=?').get('legacy-imported')) {
-      let legacy = [];
-      try { legacy = JSON.parse(readFileSync(join(root, 'history.json'), 'utf8')); } catch {}
-      this.db.exec('BEGIN');
-      try {
-        for (const m of legacy) if (['user', 'assistant'].includes(m.role) && typeof m.content === 'string') this.append(m.role, m.content, 'legacy');
-        this.db.prepare('INSERT INTO metadata VALUES (?,?)').run('legacy-imported', new Date().toISOString());
-        this.db.exec('COMMIT');
-      } catch (error) { this.db.exec('ROLLBACK'); throw error; }
-    }
-    this.vault.protectLegacy();
   }
   append(role, content, source = 'chat') {
     const row = { role, content, time: new Date().toISOString(), source };
