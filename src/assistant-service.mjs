@@ -170,23 +170,29 @@ export class AssistantService {
     this.wake.activate(); this.state(this.listening ? 'listening' : 'idle', this.listening ? '可以继续说，45 秒后回到待唤醒' : '回复已就绪');
   }
   async speak(content, generation, options = {}) {
+    const controller = this.controller;
+    let signal;
+    const current = () => generation === this.generation && !controller?.signal.aborted && !signal?.aborted;
+    if (!current()) return;
     if (options.ignoreSpeakSwitch !== true && !this.config.speak) return;
     const text = speechText(content);
     if (this.config.voice === 'system') { this.playing = true; this.emit({ type: 'speak', text }); return; }
-    if (!this.keys.fish) { this.error('Fish API Key 未配置，本次使用系统声音'); this.playing = true; this.emit({ type: 'speak', text }); return; }
+    if (!this.keys.fish) { this.error('Fish API Key 未配置，本次使用系统声音'); if (!current()) return; this.playing = true; this.emit({ type: 'speak', text }); return; }
     this.state('synthesizing', '正在生成 Fish Audio 语音');
     try {
+      if (!current()) return;
+      signal = AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]);
       const response = await this.fetch('https://api.fish.audio/v1/tts', {
-        method: 'POST', signal: AbortSignal.any([this.controller.signal, AbortSignal.timeout(45000)]),
+        method: 'POST', signal,
         headers: { Authorization: `Bearer ${this.keys.fish}`, 'Content-Type': 'application/json', model: this.config.fishModel },
         body: JSON.stringify({ text, format: 'mp3', ...(this.config.voiceId ? { reference_id: this.config.voiceId } : {}) })
       });
       if (!response.ok) throw new Error(`Fish Audio 请求失败（HTTP ${response.status}）`);
       const data = Buffer.from(await response.arrayBuffer());
       if (data.length > 20 * 1024 * 1024 || !data.length) throw new Error('语音响应大小异常');
-      if (generation === this.generation) { this.playing = true; this.emit({ type: 'play', audio: data.toString('base64') }); }
+      if (current()) { this.playing = true; this.emit({ type: 'play', audio: data.toString('base64') }); }
     } catch (error) {
-      if (generation === this.generation && error.name !== 'AbortError') { this.error(error.message + '，本次使用系统声音'); this.playing = true; this.emit({ type: 'speak', text }); }
+      if (current() && error.name !== 'AbortError') { this.error(error.message + '，本次使用系统声音'); if (!current()) return; this.playing = true; this.emit({ type: 'speak', text }); }
     }
   }
   async previewVoice() {

@@ -3490,3 +3490,19 @@ debug7.80s/0；两轮实际合成WebView start/service/ping/stop、恢复源未�
 相关80/80之后debug8.34s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1690/1690、185477.369625ms/0，0失败/取消/跳过/todo，本轮一次全量不放宽预算。无Swift/Rust修改，复用115原生成功记录，嵌入JS本轮构建/实际WebView；未安装。全量后仅文档结果与计划文字更新。live remote-before成功status0/exact09facdb，确认117—119已上线。提交与线上结果另据实际输出。
 
 提交前文档182/182、583.835416ms/0（r120-docs）及git diff --check通过；追加记录后最终重检。临时HTTP与SQLite数据不提交，无原.local/或生产附件。
+
+## SC-20261205-009 声音输出取消归属
+
+- 北京时间：2026-12-05 02:29:52 +08:00（相关测试后记录）。
+- 修改或新增：speak冻结本次controller，入口/同步错误与合成回调后/成功播放及fallback前检查generation和本次取消/超时signal；14项generation与2项HTTP测试，计划及证据。
+- 遇到的难题：系统朗读入口不查generation，错误回调cancel后仍fallback；合成回调换新controller会发旧付费请求；忽略abort的body也会播放。初猜测试文件不存在，改rg定位真实文件，无写入副作用。
+- 处理方式：本次controller与组合signal归属检查，不改变正常system/Fish/提醒/单次fallback，不增加重试；HTTP真实abort后延迟wrapper结算，交错新preview验证归属。
+- 验证结果：red12项7失败/5通过247.325542ms/1；初相关70/70、595.035583ms/0；最终80/80、1401.36475ms/0。新增3s/HTTP5s，产品45s/20MiB未变。120原1690/build/WebView/push/exactremote已核实复用。构建完整后记。
+- 遗留问题：cancel同步，非物理资源释放；answer回调后历史/唤醒写入、全资源drain/永久阻塞与RSS（Fish仍arrayBuffer整包后检查）未解决；真实模型麦克风播放/供应商/生产迁移/桌面视觉/许可签名Windows等T0–T4/B1–B8未验收。audio:false/codex:false/正式运行时拒绝仍在，完整新版未交付未安装；.local/与生产数据未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-009] suppress retired speech and fallback playback`。
+
+### SC-20261205-009 最终执行（北京时间 2026-12-05 02:38:27 +08:00）
+
+debug8.69s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1707/1707、215276.433375ms/0，0失败/取消/跳过/todo，本轮一次全量未放宽预算。无Swift/Rust源码修改，复用115原生成功记录，受影响嵌入JS本轮重建/实际WebView；未安装。全量后仅文档/当前计划结果文字更新。live remote-before低速10s失败status128无当前哈希，不把120历史成功冒充本次查询成功；提交后普通push/独立查询另据实际结果。
+
+提交前文档183/183、559.225166ms/0（r121-docs）与git diff --check通过；追加记录后最终重检。未提交临时HTTP/SQLite运行数据或原.local/。
