@@ -3093,3 +3093,19 @@
 北京时间2026-12-04 19:57:19 +08:00读取结果。实际Rust相关28/28（51258.790792ms/0）、追加所有权4/4（121.905666ms/0）、文档160/160（663.463917ms/0）；完整默认并发npm test 1504/1504、148698.671791ms/exit0，无失败取消跳过。原始/private/tmp/moss-r98-full.log/.exit保留。未调整并发/业务预算或重跑未改成功测试，本轮包含独占target冷构建，耗时增加。97轮1499项1失败和首次UTF8失败继续保留，不能以本轮绿色确证历史relink根因；74/76亦未闭环。
 
 本批仅测试构建目录所有权变化，生产Rust/Swift/T1嵌入源未改，未安装，未读.local/或真实配置。完整目标仍未验收：audio/codex未接通，release关闭，T1未整体验收，完整新版未交付、未安装。diff check通过，最终文档及普通push/独立远端核对另报；起点实时远端查询失败已记录，不伪造成功。
+
+## SC-20261204-064 测试子进程close后清理
+
+- 北京时间：2026-12-04 20:05:18 +08:00专项结果核对，起点65e915843e6e879008a4126525e93f79d593a560/远端精确一致/跟踪干净。98轮原始成功复用，无重复成功操作。
+- 修改或新增：owned-test-child helper与五项测试，生命周期suite先登记清理、观察spawn/error/close，等待实际close再关闭server/删fixture；计划证据/文档检查。
+- 遇到的难题：失败spawn不发exit使旧清理挂住，exit不等于stdio关闭；nested NODE_TEST_CONTEXT影响独立runner；首次工具null byte参数拒绝未产生副作用。
+- 处理方式：不kill无PID失败spawn；同一close只kill一次且等待close；nested删除测试上下文变量；旧harness负向实验finally恢复，不增加预算/重试/降低并发。
+- 验证结果：相关29/29、81128.999042ms/0；nested首轮5项1失败保留，修正5/5、345.647459ms/0。旧harness相同缺失路径实验内层3s ETIMEDOUT/外层exit1保留。完整回归/文档后记，原始r99-related/failure/failure-final/repro.log/.exit。无生产原生/T1嵌入变化，复用89轮构建，不重复安装。
+- 遗留问题：受控负向实验不证明97轮ENOENT发生原因，历史74/76仍未闭环；kill失败/stdio永不close/其他suite与stderr总量未解决。未读.local/或真实配置。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-064] await child closure before lifecycle fixture cleanup`。
+
+### 第99轮最终实际结果
+
+北京时间2026-12-04 20:09:21 +08:00读取完整回归结果。相关29/29（81128.999042ms/0），失败路径5/5（345.647459ms/0），文档161/161（723.508667ms/0）。完整默认并发npm test 1510/1510、141644.904667ms/exit0，无失败取消跳过；/private/tmp/moss-r99-full.log/.exit保留。未增加业务/构建预算或降低并发。旧harness3s ETIMEDOUT负向结果及nested上下文首轮失败均保留；不能用本轮绿色确证97轮ENOENT来源或74/76根因。
+
+无生产Rust/Swift/T1嵌入变化，实际Rust冷构建包含在相关/完整检查，未重复macOS应用构建/安装。未读.local/或真实配置，完整目标未验收、release关闭。diff check通过，最终文档检查及本批普通push/独立远端另报；用户历史goal_verdict非本轮工具调用，不编造验收登记。

@@ -8,6 +8,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import {ownTestChild} from '../test-helpers/owned-test-child.mjs';
 import {isolatedRustBuild} from '../test-helpers/isolated-rust-build.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { LocalVault } from '../src/assistant-vault.mjs';
@@ -46,9 +47,21 @@ async function harness(t) {
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => requests.push({ res, body: JSON.parse(body) }));
   });
+  let owned;
+  // Register cleanup before either asynchronous server startup or child spawn.
+  t.after(async () => {
+    if (owned) await owned.close();
+    server.closeAllConnections();
+    await new Promise((resolve, reject) => server.close(error => {
+      if (error && error.code !== 'ERR_SERVER_NOT_RUNNING') reject(error); else resolve();
+    }));
+    rmSync(home, {recursive: true, force: true});
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const proc = spawn(host, ['serve'], { env: { HOME: home, CODEX_WEIXIN_STATE_DIR: state, MOSS_CHAT_TIMEOUT_MS: '3000' } });
+  owned = ownTestChild(proc);
+  await owned.ready;
   let buffer = '';
   proc.stdout.setEncoding('utf8');
   proc.stdout.on('data', chunk => {
@@ -58,16 +71,9 @@ async function harness(t) {
       events.push(JSON.parse(buffer.slice(0, end))); buffer = buffer.slice(end + 1);
     }
   });
-  t.after(async () => {
-    if (proc.exitCode === null && proc.signalCode === null) {
-      const exit = once(proc, 'exit'); proc.kill(); await exit;
-    }
-    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-    rmSync(home, { recursive: true, force: true });
-  });
-  const send = (...commands) => proc.stdin.write(commands.map(c => JSON.stringify(c)).join('\n') + '\n');
-  const event = (predicate, start = 0) => waitFor(() => events.slice(start).find(predicate), '协议事件');
-  const request = index => waitFor(() => requests[index], `HTTP 请求 ${index}`);
+  const send = (...commands) => { owned.check(); return proc.stdin.write(commands.map(c => JSON.stringify(c)).join('\n') + '\n'); };
+  const event = (predicate, start = 0) => waitFor(() => { owned.check(); return events.slice(start).find(predicate); }, '协议事件');
+  const request = index => waitFor(() => { owned.check(); return requests[index]; }, 'HTTP 请求 ' + index);
   const configure = (settings = {}) => ({ type: 'configure', settings: { chatBaseUrl: `http://127.0.0.1:${server.address().port}/v1`, speak: true, ...settings }, keys: { yunqiao: 'synthetic-test-key' } });
   send(configure()); await event(e => e.type === 'configured');
   const memory = () => {
