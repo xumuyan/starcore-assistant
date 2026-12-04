@@ -2929,3 +2929,19 @@
 北京时间2026-12-04 17:50:04 +08:00记录。文档149/149、623.3975ms/exit0；完整默认并发npm test 1442/1442、76384.671708ms/exit0，无失败取消跳过。原3项失败记录保留；没有关闭历史74/76稳定性问题。本批真实debug构建与两次WebView循环通过；这不是新壳语音/物理设备/安装验收。
 
 原始日志/private/tmp/moss-r87-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。当前SC051普通补推失败/远端API仍aab73bf，新提交普通push与独立精确远端另报。真实配置/旧应用/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-053 实际host监听协议检查
+
+- 北京时间：2026-12-04 17:57:47 +08:00为专项结果记录时间，文档落盘晚于此。起点7369a5e跟踪干净/原.local/，规则计划日志/相关目录规则及选定进程已查；直接核对87轮96/1442/149及debug4.86s/两次WebView/exit0不重跑。只读head不存在src/assistant-settings.mjs报错保留。
+- 修改或新增：实际assistant-host独立进程stdin/stdout监听四场景，child-only hook只替换ASR；restart/configure × old success/failure在确定post-completion边界验证旧结果不干扰新请求；实际服务/存储/dispatcher不替换。无生产改动。
+- 遇到的难题：上批host只有源码接线断言；负断言需要完成边界。两次Python文档脚本均报Non-UTF-8 SyntaxError未编辑文件；shell继续执行旧149项文档与两次完整回归，第二次为不必要的重复，执行流程失误如实保留。
+- 处理方式：IPC控制夹具Promise，setImmediate同stdout marker；完整行观察。白名单环境/独立HOME与state根，64KiB输出/3s响应/4schild/5stest，失败仅kill自己child并等close后删除夹具。EOF前所有加载settled。确认两次脚本无编辑副作用后改用Node脚本；不删原日志、不把旧文档通过算新检查。
+- 验证结果：相关20/20、715.149834ms/exit0；初始API远端aab73bf，普通补推aab73bf..7369a5e成功exit0，独立ls-remote精确7369a5e80d3b47bdd735ea335f3d1bc3b3aee1e4/exit0，SC051/052已上线。首次旧文档149/149、557.769042ms/0，第二次旧文档149/149、427.319583ms/0；首次完整1446/1446、75163.699792ms/0，仅覆盖新增进程测试不覆盖新文档。第二次及更新后的结果后记。无生产/原生变化，debug/WebView/Rust/mac复用。
+- 遗留问题：ASR替身不验证真实队列/推理/麦克风；host EOF仍process.exit(0)，无活动排空/native free证明。T0–T4/B1–B8/历史74与76轮失败/保留断电/真实迁移备份回滚生产单消费者/许可持久源码最终来源签名release/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留，新壳audio/Codex仍关闭。T1未整体验收，完整新版未交付、未安装。release关闭。用户验收/登记拒绝为历史，本轮无goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-053] verify listening ownership through real host protocol`。
+
+### 第88轮最终实际结果
+
+北京时间2026-12-04 18:04:54 +08:00记录。第二次不必要重复full1446/1446、61084.598541ms/exit0，如实保留执行失误。文档成功更新后150/150、533.768083ms/exit0，包含新文档检查的完整默认并发npm test 1447/1447、84385.65175ms/exit0，无失败取消跳过。没有关闭历史74/76失败或把合成ASR写成真实语音验收。
+
+原始证据/private/tmp/moss-r88-related.log/exit、docs.log/exit、docs2.log/exit、docs3.log/exit、full.log/exit、full2.log/exit、full3.log/exit。仅测试/文档变化，既有debug/WebView/Rust/mac成功复用。SC051/052普通补推和独立远端已确认；本条新提交推送另报。旧产品/真实配置/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。
