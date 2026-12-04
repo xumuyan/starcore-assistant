@@ -8,10 +8,19 @@ export function createPhaseMetrics(now = () => performance.now()) {
     let ended = false;
     return () => { if (!ended) { ended = true; item.ms += Math.max(0, now() - start); } };
   }
+  // Synchronous calls cannot finish twice. Account directly in finally instead
+  // of allocating one end closure for every SQLite/crypto operation.
+  function measure(kind, method, receiver, args) {
+    const item = totals[kind];
+    if (!item) throw new Error('invalid phase');
+    const start = now(); item.count++;
+    try { return Reflect.apply(method, receiver, args); }
+    finally { item.ms += Math.max(0, now() - start); }
+  }
   function line() {
     return 'RESTORE_PHASE_TOTAL ' + Object.entries(totals).map(([k,v]) => `${k}=${v.count}/${Math.round(v.ms)}`).join(' ');
   }
-  return Object.freeze({ begin, line });
+  return Object.freeze({ begin, measure, line });
 }
 // Reject arbitrary worker output; never log a raw diagnostic stream.
 export function phaseLine(value) {

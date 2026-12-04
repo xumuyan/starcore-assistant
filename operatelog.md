@@ -2467,3 +2467,17 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-024] bind embedded license declarations and preserve upstream bytes`。
 
 - 最终验证：专项含文档142/142、1297.878708ms（/tmp/moss-r56-docs.log）；完整默认并发1287/1287、126620.009667ms、exit0、无失败/取消/跳过（/tmp/moss-r56-full.log/exit）。最大行14319.43475ms，worker receipt9590/exit9599ms，接近原10秒supervisor/15秒用例期限，历史失败及稳定性风险不撤销。所有已提交补充文本hash逐项匹配。未改原生应用代码，未重复构建/GUI/生产安装；git diff --check及上一批committed diff在新精确属性下通过，原exit2记录保留。
+
+## SC-20261204-025 测试诊断分配与恢复失败核对
+
+- 北京时间：2026-12-04 08:13:59 +08:00。
+- 修改或新增：测试同步measure直接finally累计，显式测试worker共享crypto方法包装；真实GCM/对象身份/失败还原/描述符保持测试。生产实现不改。
+- 遇到的难题：r56独立完整1286/1287，10秒supervisor deadline、worker10018ms退出；诊断每行新建四个方法包装，单次通过不能证明历史问题已修复。
+- 处理方式：保留失败和原预算默认并发/断言，配对检查生产与诊断，再消除逐行包装及同步end闭包；保持全部SQLite/250000次crypto计数、异步yield单独计时。前后配对绝对耗时有波动，未声称根因或绝对性能提升。
+- 验证结果：27/27、3900.904542ms；前生产1239.767083/诊断1445.170958ms，后1404.337375/1476.623834ms，实际exit后逐字检查数据库/密钥未变，临时根清理；完整回归另记。
+- 遗留问题：诊断仍改变时序，生产恢复并发稳定性与历史WAL/播放/ENOENT/ACK问题保留；21全文及版权来源分发、最终输入产物/签名公证release/迁移回滚/真实语音B1–B8/原工作流/桌面付款手机/macOSWindows完整交付仍缺。release关闭、T1未整体验收、完整新版未交付、未安装。
+- 线上状态：上轮独立GitHub API确认d5249a63fbc676415cf2232e2a3954836dbd4732，旧批不重推，本批提交后普通push核对。
+- 证据：docs/verification/2026-12-04-tauri-phase-overhead.md；/tmp/moss-r56-audit-summary.json、audit-full.log；/tmp/moss-r57-{before,after}.json及对应log、related.log。未重建或安装未改动原生应用，未触真实数据与.local/。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-025] reduce restore diagnostic wrapper allocation`。
+
+- 最终验证：完整默认并发回归1290/1290、123262.089875ms、exit0、无失败/取消/跳过（/tmp/moss-r57-full.log/exit）。该次启动时新增文档用例尚未写入，因此另外执行最终文档121/121、2413.118958ms（/tmp/moss-r57-docs.log），不把两者冒充同一次1291项完整执行。最大行14804.705959ms，worker receipt9744/exit9778ms，sqlite50012/1280、crypto250000/1843、yield927/4242；接近原期限，诊断优化未消除稳定性风险，r56失败不撤销。git diff --check通过。

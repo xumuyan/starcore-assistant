@@ -52,3 +52,41 @@ test('yield count admits time-slice scheduling beyond nine while preserving row-
  for(const n of [0,1,2,131,10000000])assert.throws(()=>assertYieldCount(line(n),129));
  assert.throws(()=>assertYieldCount(line(10)+'\n',129));
 });
+
+test('synchronous measurement preserves receiver, argument identity, return and thrown object',()=>{
+ let time=10;const m=createPhaseMetrics(()=>time),receiver={},argument={},result={},error={};
+ assert.equal(m.measure('sqlite',function(value){assert.equal(this,receiver);assert.equal(value,argument);time=12;return result;},receiver,[argument]),result);
+ assert.throws(()=>m.measure('crypto',()=>{time=15;throw error;},null,[]),e=>e===error);
+ assert.equal(m.line(),'RESTORE_PHASE_TOTAL sqlite=1/2 crypto=1/3 yield=0/0');
+ assert.throws(()=>m.measure('private',()=>{},null,[]),/invalid phase/);
+});
+
+test('shared crypto instrumentation counts all real calls including failed authentication without decorating cipher instances',async()=>{
+ const crypto=(await import('node:crypto')).default;
+ const {instrumentRestoreCrypto}=await import('../test-helpers/restore-phase-crypto.mjs');
+ const before=Object.getOwnPropertyDescriptors(crypto.Decipheriv.prototype),create=crypto.createDecipheriv;
+ const key=Buffer.alloc(32,7),iv=Buffer.alloc(12,9),aad=Buffer.from('synthetic'),plain=Buffer.from('界🌌');
+ const encoder=crypto.createCipheriv('aes-256-gcm',key,iv);encoder.setAAD(aad);const data=Buffer.concat([encoder.update(plain),encoder.final()]),tag=encoder.getAuthTag();
+ const metrics=createPhaseMetrics(),restore=instrumentRestoreCrypto(crypto,metrics);
+ try {
+  const ciphers=[];
+  for(const bad of [false,true]){
+   const cipher=crypto.createDecipheriv('aes-256-gcm',key,iv);ciphers.push(cipher);
+   for(const name of ['setAAD','setAuthTag','update','final'])assert.equal(Object.hasOwn(cipher,name),false);
+   assert.equal(cipher.setAAD(aad),cipher);const actualTag=Buffer.from(tag);if(bad)actualTag[0]^=1;
+   assert.equal(cipher.setAuthTag(actualTag),cipher);const provisional=cipher.update(data);
+   if(bad)assert.throws(()=>cipher.final(),/authenticate/);else assert.deepEqual(Buffer.concat([provisional,cipher.final()]),plain);
+  }
+  assert.equal(ciphers[0].update,ciphers[1].update);
+  assert.match(metrics.line(),/crypto=10\//);
+ } finally {restore();restore();}
+ assert.equal(crypto.createDecipheriv,create);assert.deepEqual(Object.getOwnPropertyDescriptors(crypto.Decipheriv.prototype),before);
+});
+
+test('unsupported instrumentation rolls back earlier method replacement',async()=>{
+ const {instrumentRestoreCrypto}=await import('../test-helpers/restore-phase-crypto.mjs');
+ const create=()=>{},fake={createDecipheriv:create,Decipheriv:{prototype:{setAAD(){}}}};
+ const before=Object.getOwnPropertyDescriptors(fake.Decipheriv.prototype);
+ assert.throws(()=>instrumentRestoreCrypto(fake,createPhaseMetrics()),/unsupported crypto instrumentation/);
+ assert.equal(fake.createDecipheriv,create);assert.deepEqual(Object.getOwnPropertyDescriptors(fake.Decipheriv.prototype),before);
+});

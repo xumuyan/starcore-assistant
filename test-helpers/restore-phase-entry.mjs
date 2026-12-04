@@ -4,12 +4,12 @@ import timers from 'node:timers/promises';
 import { DatabaseSync, StatementSync } from 'node:sqlite';
 import { syncBuiltinESMExports } from 'node:module';
 import { createPhaseMetrics } from './restore-phase-metrics.mjs';
+import { instrumentRestoreCrypto } from './restore-phase-crypto.mjs';
 const metrics = createPhaseMetrics();
 function wrap(object, name, kind) {
   const original = object[name];
   object[name] = function(...args) {
-    const end = metrics.begin(kind);
-    try { return Reflect.apply(original, this, args); } finally { end(); }
+    return metrics.measure(kind, original, this, args);
   };
 }
 for (const name of ['prepare', 'exec', 'close']) wrap(DatabaseSync.prototype, name, 'sqlite');
@@ -20,13 +20,9 @@ StatementSync.prototype.iterate = function(...args) {
   wrap(iterator, 'next', 'sqlite'); wrap(iterator, 'return', 'sqlite');
   return iterator;
 };
-const decipher = crypto.createDecipheriv;
-crypto.createDecipheriv = function(...args) {
-  const end = metrics.begin('crypto'); let result;
-  try { result = Reflect.apply(decipher, this, args); } finally { end(); }
-  for (const name of ['setAAD', 'setAuthTag', 'update', 'final']) wrap(result, name, 'crypto');
-  return result;
-};
+// These prototypes are local to this explicit test worker. A shared wrapper
+// preserves receiver/arguments/return/throw and does not decorate each cipher.
+instrumentRestoreCrypto(crypto, metrics);
 const immediate = timers.setImmediate;
 timers.setImmediate = function(...args) {
   const end = metrics.begin('yield');
