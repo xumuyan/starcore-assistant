@@ -215,11 +215,11 @@ export class AssistantService {
     const current = () => generation === this.generation && !controller.signal.aborted;
     this.busy = true; this.browserPending = true;
     try {
-      this.state('executing', '正在请求系统默认浏览器打开网页');
+      this.state('executing', intent.browser ? '正在请求指定浏览器打开' : '正在请求系统默认浏览器打开网页');
       if (!current()) return;
-      await this.openBrowser(intent.url, { signal: controller.signal });
+      await this.openBrowser(intent.url, { signal: controller.signal, ...(intent.browser ? { browser: intent.browser } : {}) });
       if (!current()) return;
-      this.answer('打开网页的请求已交给系统默认浏览器；尚未确认页面加载。', false);
+      this.answer(intent.url === null ? '打开指定浏览器的请求已交给系统；尚未确认窗口显示。' : '打开网页的请求已交给系统；尚未确认页面加载。', false);
     } catch {
       if (current()) this.error('浏览器请求结果未确认，请检查浏览器；未自动重试');
     } finally {

@@ -1,15 +1,19 @@
 import { spawn } from 'node:child_process';
 import { browserURL } from './assistant-browser.mjs';
 
-export function openBrowserURL(value, { signal, platform = process.platform, launch = spawn } = {}) {
-  const url = browserURL(value);
+const browsers = Object.freeze({ safari: 'com.apple.Safari', chrome: 'com.google.Chrome', firefox: 'org.mozilla.firefox', edge: 'com.microsoft.edgemac' });
+export function openBrowserURL(value, { signal, browser, platform = process.platform, launch = spawn } = {}) {
+  if (browser !== undefined && (typeof browser !== 'string' || !Object.hasOwn(browsers, browser))) throw new Error('browser target unavailable');
+  const url = value === null && browser !== undefined ? null : browserURL(value);
+  const args = browser === undefined ? [url] : ['-b', browsers[browser], ...(url === null ? [] : [url])];
   if (platform !== 'darwin') return Promise.reject(new Error('browser platform unavailable'));
   if (signal?.aborted) return Promise.reject(new Error('browser request cancelled'));
-  // LaunchServices chooses the system default handler. Never shell, -a, or user flags.
+  // Fixed browser bundle IDs only; default URL handling remains unchanged.
+  // No user-supplied bundle ID, executable, -a, shell, flags or fallback.
   // Do not kill/retry open on cancellation: a dispatched external effect is not reversible.
   return new Promise((resolve, reject) => {
     let child, failure;
-    try { child = launch('/usr/bin/open', [url], { shell: false, stdio: 'ignore' }); }
+    try { child = launch('/usr/bin/open', args, { shell: false, stdio: 'ignore' }); }
     catch { reject(new Error('browser dispatch unavailable')); return; }
     child.once('error', () => { failure = true; });
     child.once('close', (code, signal) => {

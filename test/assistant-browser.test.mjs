@@ -87,3 +87,58 @@ test('launcher owns real child until close even after cancellation',{timeout:300
  try{await new Promise((resolve,reject)=>{child.once('message',resolve);child.once('error',reject);});controller.abort();await Promise.resolve();assert.equal(done,false);child.send('finish');await p;await closed;assert.equal(child.exitCode,0);}
  finally{clearTimeout(timer);if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await closed;}
 });
+
+for(const [name,browser,bundle] of [['Safari','safari','com.apple.Safari'],['Chrome','chrome','com.google.Chrome'],['Firefox','firefox','org.mozilla.firefox'],['Edge','edge','com.microsoft.edgemac']]){
+ test(`explicit ${name} intent uses fixed identity and optional URL`,async()=>{
+  assert.deepEqual(browserIntent(`打开${name}浏览器`),{browser,url:null});
+  assert.deepEqual(browserIntent(`请打开${name}浏览器进入https://example.org`),{browser,url:'https://example.org/'});
+  for(const url of [null,'https://example.org']){
+   const child=new EventEmitter();let args;
+   const p=openBrowserURL(url,{platform:'darwin',browser,launch:(...a)=>{args=a;return child;}});
+   assert.deepEqual(args,['/usr/bin/open',['-b',bundle,...(url===null?[]:['https://example.org/'])],{shell:false,stdio:'ignore'}]);
+   child.emit('close',0,null);await p;
+  }
+ });
+ test(`voice ${name} dispatch passes browser identity without saving command`,{timeout:3000},async t=>{
+  const {service,calls,events}=fixture(t);
+  await service.text(`打开${name}浏览器`,'chat',{voice:true});
+  assert.equal(calls.length,1);assert.equal(calls[0][0],null);assert.equal(calls[0][1].browser,browser);
+  assert.deepEqual(service.memory.context(),[]);assert.ok(events.some(e=>e.content?.includes('尚未确认窗口显示')));
+ });
+}
+test('named browser whitelist rejects supplied paths, bundles and unsupported names',()=>{
+ for(const name of ['/Applications/Safari.app','com.apple.Safari','Terminal','Safari -a Terminal','Safari\n','Safari\u200b'])assert.equal(browserIntent(`打开${name}浏览器`),null);
+ for(const browser of ['__proto__','constructor','toString','com.apple.Safari','/Applications/Safari.app',null,1,{},'default'])assert.throws(()=>openBrowserURL(null,{platform:'darwin',browser,launch:()=>assert.fail('invalid target launched')}));
+ for(const url of ['file:///tmp/a','javascript:alert(1)','https://user:pass@example.org'])assert.ok(browserIntent('打开Safari浏览器进入'+url).error);
+ assert.ok(browserIntent('打开Safari浏览器进入').error,'explicit URL verb requires URL');
+});
+test('named browser keeps voice opt-in, cancellation and no-fallback semantics',{timeout:3000},async t=>{
+ const {service,calls,events}=fixture(t);
+ service.config.browserVoiceEnabled=false;await service.text('打开Safari浏览器','chat',{voice:true});assert.equal(calls.length,0);
+ service.config.browserVoiceEnabled=true;await service.text('打开Safari浏览器','chat',{voice:false});assert.equal(calls.length,0);
+ const gate=Promise.withResolvers();let count=0;service.openBrowser=()=>{count++;return gate.promise;};
+ const first=service.text('打开Safari浏览器','chat',{voice:true});assert.equal(service.browserPending,true);service.cancel();
+ await service.text('打开Chrome浏览器','chat',{voice:true});assert.equal(count,1);
+ gate.reject(new Error('missing synthetic browser'));await first;assert.equal(service.browserPending,false);
+ const boundary=events.length;service.openBrowser=async()=>{count++;throw undefined;};
+ await service.text('打开Firefox浏览器','chat',{voice:true});assert.equal(count,2);assert.ok(events.slice(boundary).some(e=>e.message?.includes('未自动重试')));
+});
+for(const outcome of ['error','nonzero','signal'])test(`named browser ${outcome} does not fall back and waits close`,async()=>{
+ const child=new EventEmitter();let calls=0,settled=false;
+ const p=openBrowserURL(null,{platform:'darwin',browser:'safari',launch:()=>{calls++;return child;}});p.catch(()=>{settled=true;});
+ if(outcome==='error')child.emit('error',new Error('synthetic missing application'));
+ await Promise.resolve();assert.equal(settled,false);assert.equal(calls,1);
+ child.emit('close',outcome==='nonzero'?1:0,outcome==='signal'?'SIGTERM':null);
+ await assert.rejects(p,/unconfirmed/);assert.equal(calls,1);
+});
+test('named browser pre-cancel and unsupported platform never launch',async()=>{
+ const launch=()=>assert.fail('must not launch');
+ await assert.rejects(openBrowserURL(null,{browser:'safari',platform:'darwin',signal:AbortSignal.abort(),launch}));
+ await assert.rejects(openBrowserURL(null,{browser:'safari',platform:'win32',launch}));
+});
+test('wake-admitted named browser does not call provider or save raw command',{timeout:3000},async t=>{
+ const {service,calls}=fixture(t);service.listening=true;service.prepareASR=async()=>true;
+ service.asr.transcribe=async()=> '沐言，打开Safari浏览器';service.fetch=()=>assert.fail('unexpected provider');
+ await service.audio('synthetic');assert.equal(calls.length,1);assert.equal(calls[0][1].browser,'safari');assert.equal(service.asrBusy,false);
+ assert.deepEqual(service.memory.context(),[]);
+});

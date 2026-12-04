@@ -3767,3 +3767,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 最终完整回归：npm test一次/default并发/原截止，1977/1977、211167.092167ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r140-full.log/.exit。全量后仅回填结果，未重复未变实现测试。
 
 文档200/200、689.897875ms/0；本条所在提交 feat: [SC-20261205-026] expose opt-in browser voice settings。最终文档检查、普通push及独立remote按实际输出报告，不预填线上成功。
+
+## SC-20261205-027 指定浏览器语音操作
+
+- 北京时间：2026-12-05 07:05:38 +08:00。
+- 修改或新增：固定Safari/Chrome/Firefox/Edge字面语音指令，支持无网址或明确HTTP/HTTPS；启动器限定固定-b ID，旧HUD说明同步；15项新测试。
+- 遇到的难题：原实现不能识别指定浏览器；红40项30通过/10失败。LaunchServices返回不是窗口/页面确认，固定ID不代表签名身份验证；mac.exit第一次读取时尚未生成。
+- 处理方式：白名单与Object.hasOwn双重约束，沿用voice与默认关闭开关、取消/close归属；不回退/重试/安装，不修改默认处理器；等待实际构建结果后核实0。
+- 验证结果：相关96/96、974.12225ms/0；debug7.34s/0、两轮实际合成WebView PASS/源未变；旧HUD离线WKWebView PASS/0，mac构建0未安装。完整回归待实际结果。远端精确8d54cd8及上轮原始81/1977/200/mac/WebView成功复用。
+- 遗留问题：不能视为B7完成，真实浏览器/人声与仅说打开浏览器、新壳接线未验收；完整T0–T4/B1–B8不变，完整新版未交付/未安装，真实配置与.local/未动。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-027] add allowlisted browser voice selection。
+
+最终完整回归：npm test一次/default并发/原截止，1993/1993、193282.01ms/0，零失败/取消/跳过/todo。原始/private/tmp/moss-r141-full.log/.exit。四个改动JS语法与git diff --check通过。完整回归后仅回填结果，不重复未变实现测试。
+
+文档201/201、612.901666ms/0；本条所在提交 feat: [SC-20261205-027] add allowlisted browser voice selection。最终文档、普通push及独立远端按实际结果核对，不预填线上成功。
