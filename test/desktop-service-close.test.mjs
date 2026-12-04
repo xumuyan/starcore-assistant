@@ -204,3 +204,77 @@ for (const abortFailure of [undefined, new Error('synthetic abort failure')]) {
     assert.deepEqual(service.keys, {}); assert.equal(adapter.close(), closing);
   });
 }
+
+for (const outcome of ['resolve', 'undefined', 'error']) {
+  for (const cancelFirst of [false, true]) test(`close owns asynchronous cancellation: ${outcome}, cancelFirst=${cancelFirst}`, { timeout: 3000 }, async t => {
+    const adapter = await fixture(t), work = Promise.withResolvers(), cancellation = Promise.withResolvers();
+    const failure = outcome === 'undefined' ? undefined : new Error('synthetic asynchronous cancel failure');
+    // Red runs must not produce an unhandled rejection when the old adapter ignores cancel.
+    cancellation.promise.catch(() => {});
+    let service, cancels = 0, closes = 0, settled = false;
+    t.mock.method(AssistantService.prototype, 'text', function () { service = this; return work.promise; });
+    const operation = adapter.text('synthetic asynchronous cancellation'); await turn();
+    const original = service.memory.close.bind(service.memory);
+    t.mock.method(service.memory, 'close', () => { closes++; original(); });
+    t.mock.method(service, 'cancel', () => { cancels++; return cancellation.promise; });
+    const closing = adapter.close();
+    const result = closing.then(value => { settled = true; return { ok: true, value }; }, error => { settled = true; return { ok: false, error }; });
+    const settleCancel = () => outcome === 'resolve' ? cancellation.resolve() : cancellation.reject(failure);
+    try {
+      assert.equal(adapter.close(), closing); assert.equal(cancels, 1);
+      if (cancelFirst) settleCancel(); else work.resolve();
+      await turn();
+      assert.equal(settled, false); assert.equal(closes, 0);
+      assert.equal(adapter.status().phase, 'draining');
+      assert.throws(() => adapter.text('late'), /not ready/);
+      if (cancelFirst) work.resolve(); else settleCancel();
+      await operation;
+      const actual = await result;
+      assert.equal(actual.ok, outcome === 'resolve');
+      if (!actual.ok) assert.equal(actual.error, failure);
+      assert.equal(closes, 1); assert.deepEqual(service.keys, {});
+      assert.equal(adapter.close(), closing); assert.equal(adapter.status().phase, 'closed');
+    } finally { work.resolve(); cancellation.resolve(); await operation; await result; }
+  });
+}
+
+test('cancel thenable assimilation preserves reentrant close and falsy failure', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, nested, calls = 0, closes = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic cancel thenable');
+  const original = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; original(); });
+  t.mock.method(service, 'cancel', () => ({ then(resolve, reject) { calls++; nested = adapter.close(); reject(undefined); resolve(); } }));
+  const closing = adapter.close(); await assert.rejects(closing, error => error === undefined);
+  assert.equal(nested, closing); assert.equal(calls, 1); assert.equal(closes, 1);
+});
+
+test('throwing cancel then getter is observed without skipping database cleanup', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic then getter');
+  const original = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; original(); throw new Error('synthetic later cleanup'); });
+  t.mock.method(service, 'cancel', () => ({ get then() { throw undefined; } }));
+  const closing = adapter.close(); await assert.rejects(closing, error => error === undefined);
+  assert.equal(adapter.close(), closing); assert.equal(closes, 1);
+});
+
+test('startup rejection during close defers database cleanup until async cancel settles', { timeout: 3000 }, async t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-start-async-cancel-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const entered = Promise.withResolvers(), startup = Promise.withResolvers(), cancellation = Promise.withResolvers();
+  let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'configure', function () { service = this; entered.resolve(); return startup.promise; });
+  const adapter = createServiceAdapter({ root, emit() {} });
+  const starting = assert.rejects(adapter.start(), /isolated service start failed/); await entered.promise;
+  const original = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; original(); });
+  t.mock.method(service, 'cancel', () => cancellation.promise);
+  const closing = adapter.close();
+  try {
+    startup.reject(new Error('synthetic startup failure during drain')); await starting;
+    await turn(); assert.equal(closes, 0); assert.equal(adapter.status().phase, 'draining');
+  } finally { cancellation.resolve(); await closing; }
+  assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+});

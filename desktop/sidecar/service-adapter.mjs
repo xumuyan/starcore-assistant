@@ -63,7 +63,8 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         return status();
       } catch {
         acceptingEvents = false;
-        releaseService();
+        // A close owner must drain its cancellation before releasing this service.
+        if (!closing) releaseService();
         if (phase !== 'draining' && phase !== 'closed') phase = 'failed';
         throw new Error('isolated service start failed');
       }
@@ -148,10 +149,14 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     let failed = false, failure;
     const recordFailure = error => { if (!failed) { failed = true; failure = error; } };
     try { startupAbort.abort(); } catch (error) { recordFailure(error); }
-    try { service?.cancel(); } catch (error) { recordFailure(error); }
+    let cancellation;
+    // Observe rejection immediately, even while startup or work is still draining.
+    try { cancellation = Promise.resolve(service?.cancel()).catch(recordFailure); }
+    catch (error) { recordFailure(error); }
     (async () => {
       try { await starting; } catch { /* start caller receives failure; drain still waits */ }
       try { await pending; } catch { /* original caller receives operation failure */ }
+      await cancellation;
       releaseService();
       if (cleanupFailed) recordFailure(cleanupFailure);
       phase = 'closed';

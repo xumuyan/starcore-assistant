@@ -3339,3 +3339,27 @@
 ### SC077 完整回归结果
 
 北京时间：2026-12-05 00:00:41 +08:00读取默认并发npm test：1585/1585、184611.063084ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r112-full.log/.exit）。初始文档174/174、698.307542ms/0；最终文档更新后检查，提交前git diff --check。旧实现3项失败保留，相关49/49、debug6.83s/0、实际两轮WebView PASS/源未变不重复。不是原生监听器异步异常或真实设备验收；完整新版未交付/未安装，范围不缩小。对应本条所在提交fix: [SC-20261204-077] reserve close before startup abort；本批推送和远端核对在提交后执行，不预先记成功。
+
+
+## SC-20261205-001 关闭等待异步取消
+
+- 北京时间：2026-12-05 00:06:18 +08:00读取结果。
+- 修改或新增：close立即观察cancel返回Promise/thenable并等待其settle才单次releaseService，保留同步与异步falsy失败，稳定completion及原启动/工作drain不变。
+- 遇到的难题：旧实现忽略异步返回，6项/1通过/5失败、174.976958ms/1；可能提前清DB或丢拒绝。
+- 处理方式：Promise.resolve与即时catch，已有错误记录保持首个观察值，thenable重入/then getter失败覆盖；不放宽3000ms或伪造真实供应商故障。
+- 验证结果：相关57/57、752.514542ms/0；debug5.96s/0、实际两轮WebView PASS/源未变/0；完整另记。112原49/1585/174及构建发布成功直接复用，live远端查询待结果。
+- 遗留问题：当前服务cancel同步，mock异步不是设备验收；只close调用点、startup失败自主cleanup与异步取消重叠、永久不settle/真实资源释放/强制停止仍待评估。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实加密配置历史迁移备份回滚、真实唤醒连续对话声音字幕右Ctrl听写跨应用写入、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装与Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261205-001] await cancellation settlement before close`。
+
+
+### 同批重叠路径修正
+
+完整回归启动后续检发现startup catch会自主releaseService，与异步cancel重叠时提前关闭DB；新增测试1失败（单项132.172125ms，1 !== 0，r113-overlap-red），不是可留待以后而宣称本批完整通过。修复startup catch在closing已存在时把清理交给close owner，避免循环等待starting/closing；无close时仍立即清理。最终相关58/58、1684.283375ms/0（r113-related-final）、debug15.88s/0、两轮实际WebView PASS/源未变/0（r113-build-final/webview-final）。第一次完整回归运行期间发生源码变化，只作中间观察，不可证明最终输入；等其自然结束后再执行最终完整回归。原57项/第一次build成功不代表重叠修正后的证据。
+
+
+首次完整已自然结束1595项/1594通过/1失败、157607.713917ms/exit1，无取消/跳过（r113-full）。唯一失败为重叠用例1 !== 0；运行期间文件变化，不能作固定输入验收。修正后最终完整另起r113-full-final，保留该失败不覆盖。本轮live远端最终SSL connection timeout/128（r113-remote-initial），不是对既有112成功发布的否定，也不能证明113最新远端状态。
+
+
+### 最终组合结果
+
+北京时间：2026-12-05 00:13:27 +08:00读取修正后默认并发完整npm test：1595/1595、176711.578458ms/exit0，无失败/取消/跳过/todo（r113-full-final）。保留中间1594/1595失败及红测试。最终相关58/58、1684.283375ms/0，新debug15.88s/0及两轮实际WebView PASS/源未变/0；初始docs175/175、566.348042ms/0；文档最终更新后检查，提交前git diff --check。未安装、未读取真实数据，完整T0–T4/B1–B8未整体验收，完整新版未交付。提交为本条所在提交fix: [SC-20261205-001] await cancellation settlement before close，随后普通push和独立remote查询，不预先写成功。
