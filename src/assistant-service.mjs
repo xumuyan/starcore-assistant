@@ -63,10 +63,16 @@ export class AssistantService {
   }
   async configure(config, keys) {
     const next = validateSettings(config); const changedModel = next.modelPath !== this.config.modelPath;
-    this.cancel(); this.wake.sleep(); this.config = next; this.keys = keys ?? {};
+    const generation = this.generation + 1;
+    this.cancel();
+    if (generation !== this.generation) return;
+    this.wake.sleep(); this.config = next; this.keys = keys ?? {};
     if (changedModel) this.asrReady = false;
     this.emit({ type: 'configured', settings: this.config, hasGateway: !!this.keys.yunqiao, hasDeepSeek: !!this.keys.deepseek, hasFish: !!this.keys.fish });
-    this.emit({ type: 'history', messages: this.history }); this.targets();
+    if (generation !== this.generation) return;
+    this.emit({ type: 'history', messages: this.history });
+    if (generation !== this.generation) return;
+    this.targets();
   }
   targets() {
     try { this.emit({ type: 'targets', targets: this.getTargets(this.codexDatabase), latestId: this.getLatest(this.dir)?.threadId ?? '' }); }
@@ -93,8 +99,18 @@ export class AssistantService {
     if (generation === this.generation) attempt(() => this.state(this.listening ? 'armed' : 'idle', this.listening ? '等待唤醒词' : '语音监听未开启'));
     if (failed) throw failure;
   }
-  sleep() { this.cancel(); this.wake.sleep(); this.state(this.listening ? 'armed' : 'idle', '已结束连续对话'); }
-  clear() { this.cancel(); this.wake.sleep(); this.memory.clear(); this.history = []; this.emit({ type: 'history', messages: [] }); }
+  sleep() {
+    const generation = this.generation + 1;
+    this.cancel();
+    if (generation !== this.generation) return;
+    this.wake.sleep(); this.state(this.listening ? 'armed' : 'idle', '已结束连续对话');
+  }
+  clear() {
+    const generation = this.generation + 1;
+    this.cancel();
+    if (generation !== this.generation) return;
+    this.wake.sleep(); this.memory.clear(); this.history = []; this.emit({ type: 'history', messages: [] });
+  }
   async audio(base64) {
     if (!this.listening || this.asrBusy || this.busy || this.playing) return;
     const generation = this.generation; this.asrBusy = true;

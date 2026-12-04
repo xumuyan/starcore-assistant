@@ -3586,3 +3586,19 @@ debug6.91s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug7.16s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1781/1781、176113.290083ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改变，复用115原生成功记录。直接读取源码确认音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。提交后普通push和独立远端精确查询，不预填线上成功。
 
 提交前文档188/188、547.002959ms/0（r126-docs）及git diff --check通过。追加本记录后最终文档重检，不提交临时SQLite/合成transport数据与原.local/。
+
+## SC-20261205-015 配置休眠清空的取消后归属
+
+- 北京时间：2026-12-05 03:53:36 +08:00（相关158结果检查，后续161单列）。
+- 修改或新增：configure/sleep/clear在cancel前记住预期下一代身份，回调后校验；configure在configured/history回调后检查，避免旧后续发布。新增17项临时加密SQLite/合成transport测试。
+- 遇到的难题：取消回调可启动新请求/配置，而旧控制方法随后覆写配置密钥、关闭新唤醒或清空新历史；configured/history回调后仍发布旧后续事件。
+- 处理方式：依据同步cancel一次自增契约校验generation，各回调边界退役旧控制流程；正常控制行为/取消异常传播保留，不把取消当作回滚或异步资源释放。
+- 验证结果：旧14项10失败/4通过216.003333ms/1；相关158/158、1079.424625ms/0，最终161/161、1041.168083ms/0。各3000ms不放宽。126原153/1781/188/build/WebView成功复用。本轮remote-before status0确认远端31979afd5e7cef268d9484e0dd426cef3e8ea22f，123–126四个提交未发布。构建/完整后记。
+- 遗留问题：cancel仍同步；未覆盖任意getter/全部ASR回调/Codex已开始投递/异步监听器异常和永久阻塞资源drain；完整T0–T4/B1–B8真实设备生产迁移许可签名Windows未验收，audio:false/codex:false/正式运行时拒绝保留，完整新版未交付未安装。原.local/未读未改。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-015] guard controls after cancellation reentry`。
+
+### SC-20261205-015 最终结果（北京时间2026-12-05 03:57:51 +08:00）
+
+debug6.35s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1799/1799、178057.09325ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改变，复用115原生成功记录。实际源码音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。提交后普通push和独立远端精确查询，不预填线上成功。
+
+提交前文档189/189、609.995833ms/0（r127-docs）及git diff --check通过。追加本记录后最终文档重检，不提交临时SQLite/合成transport数据与原.local/。
