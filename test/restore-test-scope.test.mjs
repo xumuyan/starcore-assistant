@@ -44,12 +44,13 @@ test('real stalled worker exits before temporary fixture removal on external tes
 });
 test('maximum-row test owns every validation and preserves original timeout and concurrency',()=>{
  const source=readFileSync(new URL('./desktop-restore-worker.test.mjs',import.meta.url),'utf8');
- for(const text of ['timeout:15000','createRestoreTestScope(t.signal','t.after(()=>scope.close())','scope.run(signal=>superviseRestore','scope.run(signal=>validateInWorker','assert.ok(ticks>0)','50000','50001'])assert.ok(source.includes(text));
+ for(const text of ['timeout:15000','createRestoreTestScope(t.signal',"t.after(async()=>{try{await scope.close();}finally{parentPhase('closed');}})",'scope.run(signal=>superviseRestore' ,'scope.run(signal=>validateInWorker','assert.ok(ticks>0)','50000','50001'])assert.ok(source.includes(text));
  const helper=readFileSync(new URL('../test-helpers/restore-test-scope.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(helper,/setTimeout|setInterval|\.terminate\(|\.postMessage\(|console\./);
 });
 
 test('actual node test timeout stays failed while after hook drains worker before removal',{timeout:10000},async()=>{
+ const observerUrl=new URL('../test-helpers/restore-parent-observation.mjs',import.meta.url).href;
  const scopeUrl=new URL('../test-helpers/restore-test-scope.mjs',import.meta.url).href;
  const supervisorUrl=new URL('../desktop/sidecar/restore-worker.mjs',import.meta.url).href;
  const script=`
@@ -57,13 +58,15 @@ test('actual node test timeout stays failed while after hook drains worker befor
  import {Worker} from 'node:worker_threads';
  import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
  import {createRestoreTestScope} from ${JSON.stringify(scopeUrl)};
+ import {observeRestoreParent} from ${JSON.stringify(observerUrl)};
  import {superviseRestore} from ${JSON.stringify(supervisorUrl)};
  test('intentional timeout',{timeout:500},async t=>{
+  const parentPhase=observeRestoreParent(fact=>console.log(fact));parentPhase('setup');
   const root=mkdtempSync(join(tmpdir(),'moss-real-timeout-'));let worker,exited=false;
   const scope=createRestoreTestScope(t.signal,()=>{
    assert.equal(exited,true);assert.equal(worker.threadId,-1);
    rmSync(root,{recursive:true,force:true});console.log('FIXTURE_REMOVED_AFTER_EXIT');
-  });t.after(()=>scope.close());
+  });t.after(async()=>{try{await scope.close();}finally{parentPhase('closed');}});
   await scope.run(signal=>superviseRestore(root,'service-AbC123',{signal,launch:()=>{
    worker=new Worker("require('node:worker_threads').parentPort.postMessage({ok:true});Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,30000);",{eval:true,execArgv:[],env:{},stdout:true,stderr:true});
    worker.once('exit',()=>exited=true);return worker;
@@ -73,6 +76,9 @@ test('actual node test timeout stays failed while after hook drains worker befor
  const child=spawn(process.execPath,['--input-type=module','--eval',script],{stdio:['ignore','pipe','pipe'],timeout:8000});
  let output='';child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
  const [code,signal]=await once(child,'close');assert.equal(signal,null);assert.equal(code,1);
+ assert.match(output,/RESTORE_PARENT_PHASE closed wall=\d+ cpu=\d+\/\d+ loop=\d+\/\d+/);
+ assert.ok(output.indexOf('RESTORE_PARENT_PHASE closed')>output.indexOf('FIXTURE_REMOVED_AFTER_EXIT'));
+ assert.doesNotMatch(output,/RESTORE_PARENT_PHASE complete/);
  assert.match(output,/test timed out after 500ms/);assert.equal(output.split('FIXTURE_REMOVED_AFTER_EXIT').length-1,1);
 });
 

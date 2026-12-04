@@ -1,3 +1,4 @@
+import { observeRestoreParent } from '../test-helpers/restore-parent-observation.mjs';
 import { launchPhaseWorker } from '../test-helpers/restore-phase-worker.mjs';
 import { createRestoreTestScope } from '../test-helpers/restore-test-scope.mjs';
 import test from 'node:test';
@@ -61,10 +62,11 @@ test('actual synchronously stalled worker cannot block parent and cancellation w
 });
 test('actual worker authenticates 50000 encrypted rows, rejects row 50001, preserves bytes and parent responsiveness',{timeout:15000},async t=>{
  const begin=performance.now();
- const mark=phase=>t.diagnostic('RESTORE_LIMIT_PHASE '+phase+' '+Math.round(performance.now()-begin)+'ms');
+ const parentPhase=observeRestoreParent(fact=>t.diagnostic(fact));
+ const mark=phase=>{parentPhase(phase);t.diagnostic('RESTORE_LIMIT_PHASE '+phase+' '+Math.round(performance.now()-begin)+'ms');};
  mark('setup');
  const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-worker-limit-')));
- const scope=createRestoreTestScope(t.signal,()=>rmSync(root,{recursive:true,force:true}));t.after(()=>scope.close());
+ const scope=createRestoreTestScope(t.signal,()=>rmSync(root,{recursive:true,force:true}));t.after(async()=>{try{await scope.close();}finally{parentPhase('closed');}});
  const adapter=createServiceAdapter({root,emit(){}});await adapter.start();const id=adapter.retainedSession();await adapter.close();
  const dir=join(root,id,'assistant'),path=join(dir,'conversations.sqlite'),vault=new LocalVault(dir),db=new DatabaseSync(path);
  mark('populate');

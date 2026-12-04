@@ -2617,3 +2617,20 @@
 新增AAD/文档135/135、1655.951875ms（/tmp/moss-r68-docs.log）。Rust实际子进程68/68、5.55s、exit0（native.log/exit）；Tauri debug重嵌入构建1m12s成功、exit0（build.log/exit）；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED及T1_WEBVIEW_CHECK PASS、exit0（webview.log/exit）。动作后无probe/cargo/rustc残留，无安装、物理输入或真实业务验收。未修改原生源码，非安装Swift构建复用此前证据，不冒充本轮执行。完整回归另记。
 
 完整默认并发npm test未通过：1332总计、1331通过、0fail、1cancelled、95618.199083ms、exit1（/tmp/moss-r68-full.log/exit）。最大行原15秒期限超时15135.376709ms；populate33/authenticate5207ms、worker receipt8705/exit8723ms、over-limit14039/corrupt-over-limit14811ms，无complete标记。全部250000加密调用已观察，实际worker退出不等于整项通过。AAD构造优化未解决整项超时；不能按两次不同调度负载的时间差宣称全流程提速或根因关闭。失败保留，不移动准备阶段出15秒计时、不提高期限、不串行化、不重跑刷PASS；下一步须同时诊断fixture准备/调度与后续拒绝阶段，仍需完整稳定性证据。本批仅局部语义与原生链路验证，未整体验收。
+
+## SC-20261204-036 恢复父线程分段观察
+
+- 北京时间：2026-12-04 11:27:46 +08:00记录，第69轮起点7266d5ec20ac7139ec939aa12c4fa7c208378177。跟踪干净/仅原.local/，未读取私人目录，无相关残留；规则计划日志已读，无嵌套规则。
+- 修改或新增：测试专用observeRestoreParent，既有阶段边界读取墙钟/线程CPU/ELU、固定最多6行、close实际settle后记录closed；5项边界/错误/隐私/次数/期限断言测试，PLAN/验证文档同步。生产代码未改。
+- 遇到的难题：第68轮整项15秒超时仍在，准备5207ms、worker8723ms已退出，不能诊断为worker未退。此前AAD优化未解决故障。
+- 处理方式：只增加相邻阶段事实，线程CPU不含worker，ELU不是CPU；无timer/重试/预算放宽/并发改变/移出计时准备/删认证或字节断言。旧失败保留，采样有开销及非原子局限。
+- 验证结果：复核独立153/153与原完整1331通过/1取消exit1，复用native68/build/WebView不重复。新相关18/18、3238.126542ms；完整与文档另记。第68轮普通push6923212→7266d5e成功exit0，随后ls-remote低速10秒失败，远端独立核对另记。
+- 遗留问题：历史恢复/WAL/playback configured/ENOENT/ACK/迁移回滚生产单消费者、20全文/422审查/SDK版权NOTICE/MPL持久分发/最终来源签名release、真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows全目标未验收。无新原生构建/启动/安装或真实业务验收；T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-parent-phase.md；/tmp/moss-r69-{related.log,push-existing.log,push-existing.exit,remote-existing.txt}。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-036] observe restore parent phase costs`；提交后普通push与远端核对，不等同部署。
+
+首轮完整回归1338总/1337通过/1fail/0cancel、91031.314083ms、exit1（/tmp/moss-r69-full.log/exit）：旧静态test/restore-test-scope.test.mjs仍要求t.after(()=>scope.close())精确字串，漏更新为await close后finally观察。已更新为新精确顺序，同时扩展已有真实Node500ms超时测试，确认worker实际exit→目录删除→closed，原超时仍exit1且没有complete；不是删除安全断言。修正后相关25/25、3505.197208ms（related3.log），修正后的完整回归另记；本次重验基于实际改动，不重跑刷PASS。首轮最大行13737.335458ms通过，准备阶段wall4063/threadCPU545+36ms/ELU4063+0ms，认证等待段wall8759/CPU72+19/ELU4334+4425ms，后续425/318ms，closed3ms；worker receipt8597/exit8680ms，250000 crypto。只说明本次墙钟不能仅用父线程CPU解释，不确诊I/O或调度，不关闭历史稳定性。独立GitHub API已精确核对第68轮远端7266d5ec20ac7139ec939aa12c4fa7c208378177（/tmp/moss-r69-remote-existing-api.json）；第68轮上线阻塞解除，不是应用部署。
+
+修正后完整默认并发npm test 1338/1338、101234.038458ms、exit0（/tmp/moss-r69-full2.log/exit）。最大行13043.647625ms，本次complete与closed均观察到；准备wall3487/线程CPU510+33ms，认证等待wall8523/CPU71+21ms，后续501/452ms，closed31ms；worker receipt8380/exit8444ms、250000crypto。采样非原子/诊断报告也耗时，边界相邻差值不应要求精确相加等于旧marker或用例总时长。一次通过不关闭第67/68轮15秒失败与历史10秒supervisor/WAL/ACK等稳定性；本批为诊断验证，不是功能整体验收。专项含文档141/141、776.990375ms（related2.log），修正后的相关25/25已记录，git diff --check通过。无新原生构建/启动/安装，未改变生产代码或真实配置。
+
+最终文档132/132、713.163ms（/tmp/moss-r69-final-docs.log），差异检查通过；未发现相关cargo/rustc/probe/git-remote残留。本批提交与普通push结果在交付报告中按实际哈希记录，不预写自引用哈希。
