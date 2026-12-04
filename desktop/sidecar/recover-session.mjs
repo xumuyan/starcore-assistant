@@ -2,11 +2,12 @@ import { mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { privateNode, validRetainedSession } from './retained-session.mjs';
 import { superviseRestore } from './restore-worker.mjs';
+import { syncRecoveryNode } from './recovery-sync.mjs';
 
 // No source deletion. Only our own staging and empty destination are cleaned.
 // This operation must remain inside the caller's slot/lease through worker exit.
-// remove injection is module-test only; no request/wire field can select it.
-export async function recoverSession(root, id, { signal, remove = rmSync } = {}) {
+// remove/sync injection is module-test only; no request/wire field can select it.
+export async function recoverSession(root, id, { signal, remove = rmSync, sync = syncRecoveryNode } = {}) {
   signal?.throwIfAborted();
   if (!validRetainedSession(id)) throw new Error('invalid retained session');
   privateNode(root, true);
@@ -14,11 +15,23 @@ export async function recoverSession(root, id, { signal, remove = rmSync } = {})
   let destination;
   try {
     await superviseRestore(root, id, { signal, stage });
+    const copied = join(stage, id, 'assistant');
+    // Worker has exited and SQLite is closed. Flush only the authenticated copy.
+    for (const name of ['conversations.sqlite', 'master.key']) {
+      signal?.throwIfAborted(); sync(join(copied, name));
+    }
+    sync(copied);
     signal?.throwIfAborted();
     destination = mkdtempSync(join(root, 'service-'));
     renameSync(join(stage, id, 'assistant'), join(destination, 'assistant'));
-    // Publication is not rolled back by a later cancel. The original is intact.
-    const result = basename(destination); destination = undefined;
+    // Rename publishes the copy. Never delete it even if a subsequent sync
+    // fails: failure is not rollback, and another explicit inventory can find it.
+    const published = destination, result = basename(destination);
+    destination = undefined;
+    sync(published);
+    sync(join(stage, id));
+    sync(root);
+    // A late cancel is not rollback. Cleanup residuals are not durable promises.
     return result;
   } finally {
     // Cleanup is not publication or rollback. A filesystem cleanup failure must

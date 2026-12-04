@@ -2718,3 +2718,24 @@
 旧提交补推低速25秒超时exit128，GitHub API实际远端仍dedafee530f923f3387acdd7f6c110cdce3b34ef（remote-before.json）；不能把本地cfd3029及本批写成线上已同步。本批提交后普通push及精确核对另报。原始测试日志保留本机，不提交载荷。证据/private/tmp/moss-r75-webview.log/exit、full.log/exit、docs.log/exit、push-existing.log/exit、remote-before.json。
 
 本批精确成员分类修正及受控检查通过；历史超时根因未解决，完整业务/分发/平台仍未验收。完整新版未交付、未安装，release关闭。
+
+## SC-20261204-041 恢复发布同步边界
+
+- 北京时间：2026-12-04 13:43:48 +08:00记录。起点8213c70082324718319b488379186df63906a525跟踪干净，原.local/未读未动，规则计划日志已读无嵌套规则，无相关进程残留；第75轮普通push0与精确remote-final已核对，039/040已同步，不重复推送。
+- 修改或新增：仅隔离恢复在worker退出且认证后fsync复制数据库/密钥/assistant，rename后fsync目标service/源stage-id/root；新recovery-sync辅助保证fd关闭及原错误优先，sync仅模块测试注入。新增真实fsync、六阶段失败、发布前后取消测试，计划文档同步。
+- 遇到的难题：rename后的同步失败不能作为回滚清除副本；普通fsync不是断电保证，阻塞系统调用不能硬取消。
+- 处理方式：rename后先移除清理集合，后续失败保留副本且不promote；源不变，预发布失败清理自有路径，原实际settlement/身份ACK/预算与并发不变，不降级忽略同步错误。无F_FULLFSYNC/总恢复硬期限/恶意同账户防护承诺。
+- 验证结果：专项23/23、7656.664667ms、exit0；变化sidecar新debug13.23s/exit0；既有Rust69及mac非安装构建复用，新WebView/full另记。用户提供5/5及goal_verdict拒绝仅作为验收记录，不伪造调用。
+- 遗留问题：历史第74轮11失败1取消等稳定性、完整保留/断电恢复、20全文422审查SDK/MPL持久分发、最终来源签名公证更新信任release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全目标未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-recovery-sync.md；/private/tmp/moss-r76-related.log/exit、build.log/exit。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-041] sync authenticated recovery copies before success`；普通push与远端核对另报，不是部署。
+
+### 第76轮最终实际结果
+
+北京时间2026-12-04 13:53:58 +08:00记录。新debug两轮实际WKWebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS、exit0；文档138/138、2881.93ms、exit0。只是合成隔离检查，不是物理输入或断电验收。
+
+完整默认并发npm test：1376项，1373通过、0断言失败、3超时取消，221807.744791ms、exit1，未通过。三项为request-session explicit restoration原3秒（3017.819166ms）、restore-worker最大行原15秒（15056.516625ms）、damaged/truncated/mismatched WAL原5秒（5088.049916ms）。最大行setup0/populate47/authenticate8359ms，worker online617/exit6501ms，未见receipt/complete；closed诊断wall6706ms。子线程退出相对时间不是整项耗时，closed也不代表业务完成。新增同步测试在完整回归通过，不抵消这三项取消。开头一段时间仅启动日志，检查到实际子进程仍运行，未重启/杀无关进程；等原测试最终exit1才记录。最终快照未见cargo/rustc/探针/git-remote，不声称所有系统进程清理证明。
+
+未调大预算、降低并发或重跑刷PASS；未证明共同根因是调度、I/O、父线程同步或新增fsync。原第74轮11失败1取消及历史故障继续保留。本批有受控检查但完整回归未通过，未整体验收；解除条件是保留现有认证/预算/并发定位修复并通过完整回归及实际断电/业务/平台验收。开发提交及普通推送另核对，不能当成产品交付。完整新版未交付、未安装，release关闭。
+
+证据/private/tmp/moss-r76-webview.log/exit、docs.log/exit、full.log/exit；原始日志仅本地保留，不提交夹具载荷。旧成功Rust/mac非安装与第75轮推送核对复用。
