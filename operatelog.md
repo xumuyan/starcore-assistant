@@ -3474,3 +3474,19 @@ debug6.58s/exit0；两轮实际合成WebView start/service/ping/stop、T1_RECOVE
 debug7.80s/0；两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1678/1678、188649.39425ms/0，0失败/取消/跳过/todo；本轮一次全量，无预算放宽。无Swift/Rust改动，复用115成功原生结果；本轮嵌入JS已构建/实际WebView。全量后仅文档及当前ID断言修改，未安装。远端查询超时后comm无git-remote-https匹配；不能据此推导全系统无残留。提交/线上结果另据实际输出。
 
 提交前文档181/181、526.145917ms/0（r119-docs）、git diff --check通过；追加本记录后最终重检。117/118本地提交保留，普通push不强制、不重写历史。
+
+## SC-20261205-008 聊天请求控制器及润色取消归属
+
+- 北京时间：2026-12-05 02:19:24 +08:00（最终相关测试后记录）。
+- 修改或新增：真实AssistantService.text冻结本次controller用于timer和signal；取消润色失败不继续聊天/事件，聊天结果先检查归属再usage，state/usage同步回调后复查；9项generation与2项loopback HTTP测试，文档计划。
+- 遇到的难题：this.controller在cancel后为null或指向新请求，旧润色catch会漏掉取消并继续，旧timer可abort新请求；usage在generation检查前发出。初读不存在测试文件报错，无写入副作用，已找到真实assistant.test.mjs。
+- 处理方式：本次controller闭包，边界检查generation/signal，不改变正常润色fallback/预算/付费重试；真实本机HTTP头/体取消后延迟包装层结算验证旧请求不能继续发网。
+- 验证结果：red5项4失败/1通过191.090333ms/1；相关38/38、853.450917ms/0；最终80/80、1036.841041ms/0。新增测试3s/HTTP5s，原60s/10s未变。119原full1678/debug/WebView/push/exactremote成功记录已读复用，09facdb跟踪干净；117—119推送已成功，不重复补推旧提交。构建完整后记。
+- 遗留问题：cancel仍同步，不是全服务异步drain；多旧请求总资源/永久阻塞/真实供应商TLS/模型麦克风播放/生产迁移/视觉桌面/许可签名Windows等完整T0–T4/B1–B8未验收，audio:false/codex:false/正式运行时拒绝仍在，完整新版未交付未安装，原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-008] bind chat cancellation to request generation`。
+
+### SC-20261205-008 最终执行（北京时间 2026-12-05 02:24:05 +08:00）
+
+相关80/80之后debug8.34s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1690/1690、185477.369625ms/0，0失败/取消/跳过/todo，本轮一次全量不放宽预算。无Swift/Rust修改，复用115原生成功记录，嵌入JS本轮构建/实际WebView；未安装。全量后仅文档结果与计划文字更新。live remote-before成功status0/exact09facdb，确认117—119已上线。提交与线上结果另据实际输出。
+
+提交前文档182/182、583.835416ms/0（r120-docs）及git diff --check通过；追加记录后最终重检。临时HTTP与SQLite数据不提交，无原.local/或生产附件。

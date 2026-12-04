@@ -128,30 +128,36 @@ export class AssistantService {
       this.answer('本地语音已能识别。请打开设置，填写云桥 API Key 后，我就可以和你连续对话。也可以直接点击「交给 Codex」发送开发要求。', false); return;
     }
     const generation = ++this.generation; this.busy = true;
-    this.controller = new AbortController(); this.state('thinking', '正在组织回复');
-    const timeout = setTimeout(() => this.controller?.abort(), 60000);
+    const controller = this.controller = new AbortController(); this.state('thinking', '正在组织回复');
+    // The timeout belongs to this request, never the mutable current controller.
+    const timeout = setTimeout(() => controller.abort(), 60000);
     try {
+      if (generation !== this.generation || controller.signal.aborted) return;
       const context = this.memory.context();
       if (source.voice && this.config.polishEnabled && this.keys.deepseek && text.length > 5) {
         try {
           this.state('polishing', '可选的 DeepSeek 语音校对');
+          if (generation !== this.generation || controller.signal.aborted) return;
           const polished = await polishSpeech(this.fetch, this.config.polishModel, this.keys.deepseek, text,
-            AbortSignal.any([this.controller.signal, AbortSignal.timeout(10000)]));
+            AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]));
           if (generation !== this.generation) return;
           context.at(-1).content = polished;
           this.emit({ type: 'polished', original: text, text: polished });
         } catch (error) {
-          if (this.controller?.signal.aborted) throw error;
+          if (generation !== this.generation || controller.signal.aborted) return;
           this.emit({ type: 'notice', message: '本次润色未完成，直接使用识别原文；未重试' });
         }
       }
+      if (generation !== this.generation || controller.signal.aborted) return;
       this.state('thinking', '云桥聊天正在回复');
+      if (generation !== this.generation || controller.signal.aborted) return;
       const result = await relayChat(this.fetch, this.config, this.keys.yunqiao, [
         { role: 'system', content: `你是用户的 Mac 私人助理，名字是${this.config.name}。自然简洁地用中文交谈，默认三句话以内。当前时间${new Date().toLocaleString('zh-CN')}。用户的对话完整保存在本机，但本次只携带近期上下文；不知道的旧内容不要假装记得。可以讨论开发问题；实际改文件或跑命令请提示用户说“让 Codex”加具体要求，会连同相关讨论交给选定的原聊天。不得声称已执行未调用的工具，不得虚构电脑状态或联网结果。` }, {role:'system',content:projectContext(project)}, ...context
-      ], this.controller.signal);
+      ], controller.signal);
       const content = result.text;
+      if (generation !== this.generation || controller.signal.aborted) return;
       if (result.usage) this.emit({ type: 'usage', ...result.usage });
-      if (generation !== this.generation) return;
+      if (generation !== this.generation || controller.signal.aborted) return;
       this.answer(content.trim());
       await this.speak(content, generation);
     } catch (error) {
