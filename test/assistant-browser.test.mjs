@@ -180,3 +180,15 @@ test('unavailable default prompts explicit selection without fallback',{timeout:
  await service.text('打开浏览器','chat',{voice:true});assert.equal(calls.length,1);
  assert.ok(events.some(e=>e.message?.includes('请明确指定Safari')));assert.equal(service.browserPending,false);assert.equal(service.busy,false);
 });
+
+test('system default selection uses native operation without accepting application arguments',async()=>{
+ let opens=0;const signal=new AbortController().signal;
+ await openBrowserURL(null,{platform:'darwin',signal,resolveDefault:async()=> 'system',openDefault:async options=>{assert.deepEqual(options,{signal});opens++;},launch:()=>assert.fail('generic launch')});
+ assert.equal(opens,1);
+ await assert.rejects(openBrowserURL(null,{platform:'darwin',resolveDefault:async()=> 'system',launch:()=>assert.fail('missing native opener')}));
+});
+test('system default launch remains pending after cancellation without retry',async()=>{
+ const gate=Promise.withResolvers(),controller=new AbortController();let calls=0,done=false;
+ const p=openBrowserURL(null,{platform:'darwin',signal:controller.signal,resolveDefault:async()=> 'system',openDefault:()=>{calls++;return gate.promise;},launch:()=>assert.fail('fallback')});p.then(()=>{done=true;},()=>{done=true;});
+ await Promise.resolve();assert.equal(calls,1);controller.abort();await Promise.resolve();assert.equal(done,false);gate.resolve();await p;assert.equal(calls,1);
+});

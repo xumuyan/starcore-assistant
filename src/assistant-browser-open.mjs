@@ -2,13 +2,17 @@ import { spawn } from 'node:child_process';
 import { browserURL } from './assistant-browser.mjs';
 
 const browsers = Object.freeze({ safari: 'com.apple.Safari', chrome: 'com.google.Chrome', firefox: 'org.mozilla.firefox', edge: 'com.microsoft.edgemac' });
-export function openBrowserURL(value, { signal, browser, resolveDefault, platform = process.platform, launch = spawn } = {}) {
+export function openBrowserURL(value, { signal, browser, resolveDefault, openDefault, platform = process.platform, launch = spawn } = {}) {
   if (browser !== undefined && (typeof browser !== 'string' || !Object.hasOwn(browsers, browser))) throw new Error('browser target unavailable');
   if (value === null && browser === undefined) {
     return (async () => {
       if (platform !== 'darwin' || signal?.aborted || typeof resolveDefault !== 'function') throw new Error('default browser unavailable');
       const selected = await resolveDefault({ signal });
       if (signal?.aborted) throw new Error('browser request cancelled');
+      if (selected === 'system') {
+        if (typeof openDefault !== 'function') throw new Error('default browser unavailable');
+        return openDefault({ signal });
+      }
       if (typeof selected !== 'string' || !Object.hasOwn(browsers, selected)) throw new Error('default browser unavailable');
       return openBrowserURL(null, { signal, browser: selected, platform, launch });
     })();

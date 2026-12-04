@@ -1,17 +1,19 @@
 import {spawn} from 'node:child_process';
 import {isAbsolute} from 'node:path';
 
-// Fixed protocol from the bundled, read-only native resolver. Wait for close,
+// Fixed protocols from the bundled native helper. Opening is irreversible. Wait for close,
 // including after abort/error/overflow; killing is not proof of release.
-export function resolveDefaultBrowser({helper, signal, launch = spawn} = {}) {
+export function resolveDefaultBrowser(options = {}) { return runHelper(options, false); }
+export function openDefaultBrowser(options = {}) { return runHelper(options, true); }
+function runHelper({helper, signal, launch = spawn}, opening) {
   if (typeof helper !== 'string' || !isAbsolute(helper) || signal?.aborted) return Promise.reject(new Error('default browser unavailable'));
   return new Promise((resolve,reject) => {
     let child, failed=false, killed=false, output='';
     const fail=()=>{
       failed=true;
-      if (!killed && child) { killed=true; try { child.kill('SIGTERM'); } catch { /* Still own actual close. */ } }
+      if (!opening && !killed && child) { killed=true; try { child.kill('SIGTERM'); } catch { /* Still own actual close. */ } }
     };
-    try { child=launch(helper,['--resolve-default-browser'],{shell:false,stdio:['ignore','pipe','ignore']}); }
+    try { child=launch(helper,[opening ? '--open-default-browser' : '--resolve-default-browser'],{shell:false,stdio:['ignore','pipe','ignore']}); }
     catch { reject(new Error('default browser unavailable'));return; }
     child.once('error',fail);
     child.stdout.on('error',fail);
@@ -22,10 +24,12 @@ export function resolveDefaultBrowser({helper, signal, launch = spawn} = {}) {
     });
     child.once('close',(code,exitSignal)=>{
       signal?.removeEventListener('abort',fail);
-      if(failed || code!==0 || exitSignal || !/^(safari|chrome|firefox|edge)\n$/.test(output))reject(new Error('default browser unavailable'));
+      if(failed || code!==0 || exitSignal || !(opening ? /^opened\n$/ : /^(safari|chrome|firefox|edge|system)\n$/).test(output))reject(new Error('default browser unavailable'));
       else resolve(output.slice(0,-1));
     });
-    signal?.addEventListener('abort',fail,{once:true});
-    if(signal?.aborted)fail();
+    if (!opening) {
+      signal?.addEventListener('abort',fail,{once:true});
+      if(signal?.aborted)fail();
+    }
   });
 }

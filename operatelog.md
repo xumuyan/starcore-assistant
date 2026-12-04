@@ -3795,3 +3795,15 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 最终完整回归：npm test一次/default并发/原截止，2016/2016、192605.278334ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r142-full.log/.exit。最终debug4.82s/0、两轮WebView PASS/0；未再运行不受影响的mac/HUD。新增实现测试22项，另新增1项文档检查。
 
 文档202/202、682.010833ms/0；七个JS语法与git diff --check通过。本条所在提交 feat: [SC-20261205-028] resolve allowlisted default browser for voice；普通push和独立remote按实际结果核对，不预填成功。
+
+## SC-20261205-029 系统默认浏览器原生派发
+
+- 北京时间：2026-12-05 07:37:43 +08:00。
+- 修改或新增：默认浏览器能力元数据校验、固定原生启动协议、旧host/HUD接线、11项新JS测试及扩展Swift策略/参数拒绝fixture。
+- 遇到的难题：142四品牌限制阻挡本机默认应用；143首次检查在构建完成前误用旧助手而失败。
+- 处理方式：系统只读登记与两种网页协议校验，固定system令牌和原生端重新查询；不接受用户应用参数、不回退、不改默认，实际close归属保持；确认mac.exit0后检查新产物。
+- 验证结果：红77/67通过/10失败；相关130/130、4671.868791ms/0；mac0未安装、helper及应用严格签名检查0；HUD PASS/0；实际原生查询system→合成open一次通过，未启动真实浏览器。新壳源码未变复用142debug/WebView。完整回归待实际结果。详见[证据](docs/verification/2026-12-05-system-default-browser.md)。
+- 遗留问题：不能视为B7完成；元数据非身份认证，真实语音/启动、新壳接线、永久等待等未验收；完整T0–T4/B1–B8范围不变，完整新版未交付/未安装，生产/.local/未动。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-029] dispatch system default browser through native helper。
+
+最终完整回归：npm test一次/default并发/原截止，2028/2028、191262.55825ms/0，零失败/取消/跳过/todo，原始/private/tmp/moss-r143-full.log/.exit。六个改动JS语法及git diff --check通过。文档初检203/203、839.717333ms/0。完整回归后仅回填文档结果，不重复未变产品检查。普通push及独立remote按实际结果核对，不预填线上成功。
