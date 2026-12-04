@@ -94,6 +94,9 @@ function configure(config, gateway, deepseek, fish) {
   settings = config; $('assistant-name').replaceChildren(document.createTextNode(config.name)); const suffix = document.createElement('span'); suffix.textContent = ' / PERSONAL ASSISTANT'; $('assistant-name').append(suffix);
   $('wake-word').textContent = config.wakeWord;
   for (const [key, value] of Object.entries(config)) { const input = $(`set-${key}`); if (input) { if (input.type === 'checkbox') input.checked = value; else input.value = value; } }
+  const browserVoice = $('set-browserVoiceEnabled');
+  browserVoice.checked = config.browserVoiceEnabled === true;
+  browserVoice.disabled = typeof config.browserVoiceEnabled !== 'boolean';
   $('gateway-status').textContent = gateway ? '本地已加密保存' : '待填写云桥 Key';
   $('gateway-key').placeholder = gateway ? '已保存 · 留空不修改' : '输入云桥自己的 API Key';
   $('gateway-key').value = ''; $('remove-gateway').checked = false;

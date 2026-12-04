@@ -3753,3 +3753,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 最终完整回归：npm test一次/default并发/原截止，1972/1972、196265.810875ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r139-full.log/.exit。git diff --check、六个本批JS语法检查通过。无真实网页启动、生产数据/应用修改。全量后仅回填结果，不重跑未变实现。
 
 文档199/199、632.549584ms/0；本条所在提交 feat: [SC-20261205-025] add opt-in browser voice URL dispatch。最终文档、普通推送和独立远端按实际输出核对，不预填成功。
+
+## SC-20261205-026 浏览器语音设置入口
+
+- 北京时间：2026-12-05 06:48:37 +08:00。
+- 修改或新增：旧HUD默认关闭的浏览器语音checkbox/范围说明；缺失或非布尔host字段复位禁用；新增页面脚本及实际服务配置测试、离线WKWebView fixture。
+- 遇到的难题：139所述Swift丢字段疑虑未获源码支持；真实缺口是UI开关缺失。首相关7中4失败；首次WebView测试接收器未列入原tasks消息失败。查询不存在的AssistantSettings.swift及src/rust-host.mjs已纠正，不是测试失败。
+- 处理方式：复用整字典保存与回执，不修改Swift数据；固定测试接收器允许原只读tasks且不连接host。不开真实网页/麦克风/权限，不动真实配置。
+- 验证结果：红3通过/4失败、222.664084ms/1，相关81/81、522.16525ms/0；mac构建0未安装，fixture编译0、实际WKWebView PASS/0；语法与差异检查通过。完整回归待实际结果。实时远端精确66d9c310，139成功90/1972/199、debug/WebView及已恢复发布复用。
+- 遗留问题：新壳设置/收音、仅说打开浏览器、LaunchServices与物理语音未验收；不能视为B7完成。完整T0–T4/B1–B8不变，生产迁移、音频Codex提醒、资源许可签名、macOS/Windows真机仍未完成；完整新版未交付/未安装，.local/未读未改。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-026] expose opt-in browser voice settings。
+
+最终完整回归：npm test一次/default并发/原截止，1977/1977、211167.092167ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r140-full.log/.exit。全量后仅回填结果，未重复未变实现测试。
+
+文档200/200、689.897875ms/0；本条所在提交 feat: [SC-20261205-026] expose opt-in browser voice settings。最终文档检查、普通push及独立remote按实际输出报告，不预填线上成功。
