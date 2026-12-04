@@ -1,5 +1,5 @@
 // Opt-in isolated JS build observation; not a complete build attestation.
-import {buildFrontend,noticePackages,licenseFiles,root as ROOT} from './build-frontend.mjs';
+import {buildFrontend,root as ROOT} from './build-frontend.mjs';
 import {bundleSidecarEvidence} from './build-sidecar.mjs';
 import {version as esbuildVersion} from 'esbuild';
 import {createHash} from 'node:crypto';
@@ -50,7 +50,7 @@ export async function buildJavaScriptEvidence(){
    const bytes=readFileSync(join(output,path));return{path,bytes:bytes.length,sha256:sha(bytes)};
   });
   // HTML transformation and notices are outside esbuild's input graph.
-  const auxiliary=observeJavaScriptInputs(ROOT,[{inputs:Object.fromEntries(['desktop/frontend/index.html','desktop/build-frontend.mjs','desktop/build-sidecar.mjs','desktop/build-javascript-evidence.mjs',...[...noticePackages,'@tauri-apps/api','motion'].flatMap(name=>['node_modules/'+name+'/package.json','node_modules/'+name+'/'+(licenseFiles[name]??'LICENSE')])].map(p=>[p,{}]))}]);
+  const auxiliary=observeJavaScriptInputs(ROOT,[{inputs:Object.fromEntries(['desktop/frontend/index.html','desktop/build-frontend.mjs','desktop/build-sidecar.mjs','desktop/build-javascript-evidence.mjs','desktop/frontend-notices.mjs',...page.noticeInputs].map(p=>[p,{}]))}]);
   const graphs=[['frontend',page.metafile],['restore-worker',sidecar.worker.metafile],['sidecar',sidecar.result.metafile]].map(([name,meta])=>({name,inputs:Object.keys(meta.inputs).sort(),outputs:Object.values(meta.outputs).map(o=>({bytes:o.bytes,inputs:o.inputs,imports:o.imports}))}));
   const evidence={schema:1,tools:{node:process.version,esbuild:esbuildVersion,binaryHashesVerified:false},graphs,...inputs,auxiliaryInputs:auxiliary.inputs,auxiliaryPackages:auxiliary.packages,artifacts,scope:'frontend-and-sidecar-only',nativeBuild:false,installed:false,complete:false};
   writeFileSync(join(output,'evidence.json'),JSON.stringify(evidence,null,2)+'\n',{mode:0o600,flag:'wx'});return output;

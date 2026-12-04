@@ -2537,3 +2537,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-029] verify npm archives against recorded inputs`。上一批f930735f8950ae2e0d2bc2def8c961d08c288e8a已普通推送核实；本批提交后普通push并核对远端，不等同安装。
 
 最终专项含文档127/127、1301.566542ms（Python6例）；完整默认并发npm test 1304/1304、80203.063791ms、exit0，零失败/取消/跳过（/tmp/moss-r62-related2.log、full.log/exit）。最大行11372.531792ms、worker receipt6645/exit6692ms、crypto250000调用保持，历史稳定性未闭环。归档集合/全部SHA256+SHA512+长度/0600及根0700独立复核通过；comparison SHA256 38d60a5d51fc07c9ebee54cb337dc2e04ae37d023786fd19be33a179ea3644da（/tmp/moss-r62-artifact.json）。git diff --check通过；无native改动，不重复构建/安装。
+
+## SC-20261204-030 前端构建图许可随产物携带
+
+- 北京时间：2026-12-04 09:55:26 +08:00记录；第63轮e5bff7b干净跟踪文件续作，远端相同，无相关残留，原.local/不动。
+- 修改或新增：frontend-notices按实际图发现包根/收集全部根许可与声明；补Motion三包版权原文和Tauri其他许可。原导出保留，构建返回noticeInputs，JS观察接实际辅助文件。新增测试/文档/README/PLAN。
+- 遇到的难题：固定9包列表遗漏probe实际12包中三包；新测试误将preview视同probe首次23通过/1失败，第一次替换未匹配导致同样失败。
+- 处理方式：检查实际两种图（preview7/probe12），精确修正不同模式预期，保留所有实际包与原文包含断言和两次失败日志；不引入无用依赖、不挑OR许可分支。只读有界/拒链接/非法UTF8/缺许可失败，不安装或触碰真实数据。
+- 验证结果：修正后专项24/24、2186.172959ms；实际隔离构建exit0，494图输入31辅助/6产物/25331字节许可附件，复用12已锁定归档472选定npm输入及manifest匹配。独立tar原文包含/六产物hash长度复核通过。最终完整及文档另记；无native代码更改，不重复native构建/安装。
+- 遗留问题：包内嵌套版权/完整产品法律审查和持久源码分发、20native全文/SDK/native最终输入/签名release、历史稳定性/迁移回滚/真实语音听写B1–B8原工作流桌面付款手机/macOSWindows仍未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-frontend-notices.md；/private/tmp/moss-js-build-x8BnUE；/tmp/moss-r63-related{,2,3}.log、build.log/exit、comparison.json/err/exit、artifact.json。旧构建/归档证据保留。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-030] include frontend graph package notices`。上一批e5bff7bc36f6801c3c3900f492a8d673f463391d远端已核对，当前批提交后普通push核对，不等同部署。
+
+最终默认并发npm test 1308/1308、87767.992167ms、exit0，无失败/取消/跳过（/tmp/moss-r63-full.log/exit）；文档126/126、557.727708ms通过，git diff --check通过。最大行13751.764584ms、worker receipt8692/exit8728ms，全部250000加密调用保持；接近原期限，历史稳定性仍未闭环。本轮未执行native重建或安装/真机验收。

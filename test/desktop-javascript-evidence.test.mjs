@@ -32,6 +32,8 @@ test('isolated real frontend and embedded worker build records exact produced by
  const r=JSON.parse(readFileSync(join(root,'evidence.json')));assert.equal(r.complete,false);assert.equal(r.nativeBuild,false);assert.equal(r.installed,false);
  assert.ok(r.inputs.some(i=>i.path==='desktop/sidecar/restore-worker-entry.mjs'));assert.ok(r.inputs.some(i=>i.path==='desktop/frontend/probe.jsx'));
  assert.deepEqual(r.graphs.map(g=>g.name),['frontend','restore-worker','sidecar']);assert.equal(r.tools.node,process.version);assert.equal(r.tools.binaryHashesVerified,false);
+ for(const name of ['framer-motion','motion-dom','motion-utils'])assert.ok(r.auxiliaryInputs.some(i=>i.path===`node_modules/${name}/LICENSE.md`));
+ assert.ok(r.auxiliaryInputs.some(i=>i.path==='node_modules/@tauri-apps/api/LICENSE-APACHE-2.0'));
  assert.ok(r.packages.some(p=>p.name==='react'));assert.ok(r.auxiliaryInputs.some(i=>i.path==='node_modules/react/LICENSE'));
  for(const a of r.artifacts){const b=readFileSync(join(root,a.path));assert.equal(b.length,a.bytes);assert.equal(sha(b),a.sha256);}
  assert.ok(r.artifacts.some(a=>a.path==='frontend/THIRD_PARTY_LICENSES.txt'));assert.ok(r.artifacts.some(a=>a.path==='restore-worker.cjs'));

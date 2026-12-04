@@ -19,7 +19,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory dist/desktop-preview
 
 **部署原生探针到 /tmp bundle 前必须先 `cargo build`**：`cargo test`、`cargo clippy` 与 `check-native.mjs`（其自身声明不构建）都不会刷新 `target/debug/moss-desktop-probe` 产物；SC-20261113-007 曾因复制过期产物误判 SIGUSR1 钩子无效。诊断钩子会在 stderr 打印 `USR1_HOOK_REGISTERED` / `USR1_RECEIVED`，可用于确认二进制确实是新版。
 
-在浏览器访问 `http://127.0.0.1:8765`。所有电平/文字均为手动样例；不连接后台。输出含完整运行时 `THIRD_PARTY_LICENSES.txt`，构建产物不提交。CSP 禁止连接外部服务；组件需要动态 inline 样式，因此仅样式允许 unsafe-inline，脚本不允许。
+在浏览器访问 `http://127.0.0.1:8765`。所有电平/文字均为手动样例；不连接后台。输出含实际前端构建图中各包根许可文本 `THIRD_PARTY_LICENSES.txt`（不是完整产品许可批准），构建产物不提交。CSP 禁止连接外部服务；组件需要动态 inline 样式，因此仅样式允许 unsafe-inline，脚本不允许。
 
 ## 上游核查与直接集成
 
@@ -543,3 +543,5 @@ SC-20261204-024新增selectors0.41.0独立声明绑定及r-efi两版本AUTHORS�
 SC-20261204-028: `node desktop/build-javascript-evidence.mjs --isolated` creates a new temporary frontend/worker/sidecar build with input graphs, post-build byte hashes, npm manifest/lock version associations and output hashes. It does not install, build native code or establish immutable inputs/npm archive integrity/complete build provenance. See `docs/verification/2026-12-04-tauri-javascript-inputs.md`.
 
 SC-20261204-029: `python3 -B desktop/check-npm-build-inputs.py --evidence <evidence.json> --root <repository> --archives <directory>` checks explicit local SHA512-named npm archives against the lock and recorded selected input bytes, without extraction, downloads or package execution. It does not certify whole node_modules, publishers, immutable build inputs or final application provenance. See `docs/verification/2026-12-04-tauri-npm-inputs.md`.
+
+SC-20261204-030: Frontend notices now follow actual esbuild package inputs, including transitive Motion licenses and all Tauri root license/declaration files. Missing or unsafe root notices fail the build. This is not a complete product license audit. See `docs/verification/2026-12-04-tauri-frontend-notices.md`.

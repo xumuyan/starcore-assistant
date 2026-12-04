@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { collectFrontendNotices } from './frontend-notices.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -20,13 +21,9 @@ export async function buildFrontend(outdir = resolve(root, 'dist/desktop-preview
   if (probe) html = html.replace(/preview\.(js|css)/g, 'probe.$1').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '');
   // Tauri injects the probe CSP from tauri.conf.json; the browser preview stays network-disabled.
   await writeFile(resolve(outdir, 'index.html'), html);
-  const notices = await Promise.all([...noticePackages, ...(probe ? ['@tauri-apps/api', 'motion'] : [])].map(async name => {
-    const dir = resolve(root, 'node_modules', name);
-    const pkg = JSON.parse(await readFile(resolve(dir, 'package.json'), 'utf8'));
-    const license = await readFile(resolve(dir, licenseFiles[name] ?? 'LICENSE'), 'utf8');
-    return `## ${name}@${pkg.version}\n\n${license}\n`;
-  }));
-  await writeFile(resolve(outdir, 'THIRD_PARTY_LICENSES.txt'), notices.join('\n'));
+  const notices = collectFrontendNotices(root, result.metafile);
+  await writeFile(resolve(outdir, 'THIRD_PARTY_LICENSES.txt'), notices.text);
+  result.noticeInputs = notices.inputs;
   return result;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
