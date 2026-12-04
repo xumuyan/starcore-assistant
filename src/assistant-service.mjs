@@ -285,7 +285,7 @@ export class AssistantService {
     const request = { id, clientUserMessageId: jobId, threadId, text: submittedText, userText: text, project: basename(thread.cwd), receivedAt: new Date().toISOString(), status: 'submitting', source: 'mac-assistant' };
     // Persist before submission: never leave an accepted but unrecorded job.
     saveRequest(request, this.dir); this.busy = true;
-    let dispatched = false;
+    let dispatched = false, receiptSaved = false;
     try {
       this.record('user', text, 'codex');
       if (!owned()) return;
@@ -298,6 +298,7 @@ export class AssistantService {
       // The watcher may already have advanced the record to running/completed.
       const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
       if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, ...result }, this.dir);
+      receiptSaved = true;
       if (!owned()) return;
       const message = result.status === 'submitted' ? `已交给 ${request.project} 的原聊天。Codex 会在该聊天继续，完成后仍通过微信提醒。` : result.detail || '投递结果未确认，不会自动重发。';
       this.record('assistant', message, 'codex');
@@ -306,11 +307,11 @@ export class AssistantService {
       if (!owned()) return;
       this.state(result.status === 'submitted' ? 'idle' : 'error', message);
     } catch {
-      if (dispatched) {
+      if (dispatched && !receiptSaved) {
         const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
         if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, status: 'uncertain', detail: '投递异常，结果未知，不自动重试' }, this.dir);
       }
-      if (owned()) this.error(dispatched ? '投递结果未知，请先检查原聊天；未自动重发' : '投递前处理失败，未投递到 Codex；未自动重试');
+      if (owned()) this.error(receiptSaved ? 'Codex 回执已记录，但本地确认处理失败；请检查原聊天，未自动重发' : dispatched ? '投递结果未知，请先检查原聊天；未自动重发' : '投递前处理失败，未投递到 Codex；未自动重试');
     } finally {
       try {
         if (!dispatched) {
