@@ -14,6 +14,7 @@ fn retained_id(id: &str) -> bool {
 pub enum Request {
     Text { text: String }, Poll {},
     History { before: u64, #[serde(default, skip_serializing_if = "Option::is_none")] query: Option<String> },
+    Clearhistory { id: String, confirmed: bool },
     Inventory {}, Storage {}, Restore { id: String }, Recover { id: String },
     Configure { enabled: bool, key: String, model: String },
     Ack { request: u64, revision: u64 }, Cancel { request: u64 },
@@ -27,6 +28,7 @@ impl Request {
                 let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
                 key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
             }
+            Self::Clearhistory { id, confirmed } => *confirmed && retained_id(id),
             Self::Storage {} | Self::Inventory {} => true,
             Self::Restore { id } | Self::Recover { id } => retained_id(id),
             Self::History { before, query } => positive(*before) && query.as_ref().is_none_or(|q| q.encode_utf16().count() <= 200 && !q.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')),
@@ -212,4 +214,15 @@ mod search_tests {
         reply.event.as_mut().unwrap().query = Some("synthetic".into());
         reply.event.as_mut().unwrap().kind = "state".into(); assert!(!reply.valid("s",1));
     }
+    #[test] fn clear_requires_exact_confirmation_and_bounded_id() {
+        for (raw, valid) in [
+            (r#"{"type":"clearhistory","id":"service-Ab1234","confirmed":true}"#,true),
+            (r#"{"type":"clearhistory","id":"service-Ab1234","confirmed":false}"#,false),
+            (r#"{"type":"clearhistory","id":"../production","confirmed":true}"#,false),
+        ] { let command: Request = serde_json::from_str(raw).unwrap(); assert_eq!(command.valid(),valid); }
+        for raw in [r#"{"type":"clearhistory","id":"service-Ab1234"}"#,r#"{"type":"clearhistory","id":"service-Ab1234","confirmed":"true"}"#,r#"{"type":"clearhistory","id":"service-Ab1234","confirmed":true,"path":"x"}"#] {
+            assert!(serde_json::from_str::<Request>(raw).is_err());
+        }
+    }
+
 }

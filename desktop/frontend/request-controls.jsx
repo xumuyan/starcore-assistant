@@ -18,6 +18,7 @@ export function RequestControls({ onOpen }) {
   const inventoryShown = useRef(null);
   const [resume, setResume] = useState('');
   const [text, setText] = useState('');
+  const [clearConfirmation, setClearConfirmation] = useState('');
   const [historyQuery, setHistoryQuery] = useState('');
   const [history, setHistory] = useState(null);
   const navigation = useRef(createHistoryNavigation());
@@ -45,6 +46,7 @@ export function RequestControls({ onOpen }) {
       if (next.event?.type === 'storage') { setRetained(next.event.id); setStorageRevision(String(next.event.revision)); }
       if (next.event?.type === 'history') { const view = navigation.current.accept(next.event); setHistory(view.page); setHistoryNavigation(view); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
+      if (next.event?.name === 'history-cleared') { setMessages([]); setHistory(null); setHistoryQuery(''); setHistoryNavigation(navigation.current.reset()); setClearConfirmation(''); }
       if (next.event?.name === 'network-enabled') setNetwork('已启用');
       if (next.event?.name === 'network-disabled') setNetwork('关闭');
       if (next.phase === 'error') setNetwork('未确认，请停止通信');
@@ -90,11 +92,11 @@ export function RequestControls({ onOpen }) {
       </section>
       <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
       <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.restore(resume);
       }}>关闭联网后恢复此编号</Button>
       <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.recover(resume);
       }}>保留原库，从回滚日志/WAL恢复副本</Button>
       <p>仅离线且非当前编号；原库和日志不改动。支持完整rollback journal或WAL；WAL校验失败或尾部不完整会拒绝，不静默丢弃记录；SHM仅在副本重建。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
@@ -118,6 +120,11 @@ export function RequestControls({ onOpen }) {
     <div data-request-messages>{messages.map(item => <p key={item.revision} data-request-role={item.role}>{item.content}</p>)}</div>
     <section ref={historyShown} aria-label="当前会话加密历史" data-request-history data-history-revision={history?.revision ?? ''} data-history-before={history?.before ?? ''} data-history-query={history?.query ?? ''}>
       <h3>当前会话历史</h3><p>仅当前隔离会话，尚未接入旧产品历史；每页最多4条，单条预览最多1000个字符，原记录不修改。</p>
+      <details><summary>清空当前隔离会话</summary>
+        <p>先关闭联网并查询当前编号，再输入该编号确认。仅删除当前隔离数据库中的聊天记录；不删除其他会话、密钥、备份或旧产品数据。不能撤销，取消不保证回滚；不是磁盘安全擦除。失败可能已部分生效，请重新读取历史，不要自动重试。</p>
+        <label>输入当前隔离编号确认<input data-history-clear-confirm value={clearConfirmation} maxLength={14} onChange={event => setClearConfirmation(event.target.value)} /></label>
+        <Button size="sm" data-history-clear disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !retained || clearConfirmation !== retained} onClick={() => { void controller.current?.clearHistory(retained, clearConfirmation === retained); }}>确认清空当前隔离会话</Button>
+      </details>
       <label>本会话历史关键词<input data-history-query-input maxLength={200} value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} aria-invalid={!validHistoryQuery(historyQuery)} /></label>
       <Button size="sm" data-history-search disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !historyQuery || !validHistoryQuery(historyQuery)} onClick={() => { void controller.current?.history(Number.MAX_SAFE_INTEGER, historyQuery); }}>搜索本会话</Button>
       <p>仅显式搜索当前隔离会话；不联网、不建明文索引。每次最多扫描64条、1 MiB密文，单条超过256 KiB会失败；最多显示4条匹配。关键词最长200个UTF-16单位，不含控制字符，按不区分大小写的字面子串匹配，不自动修剪。没有匹配但仍有更早游标时，请继续搜索；分页不是数据库快照。</p>

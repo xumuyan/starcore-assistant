@@ -166,4 +166,24 @@ export async function runRequestSelfCheck(document) {
     if (document.querySelector('[data-request-phase]').dataset.requestNetwork !== '关闭') throw new Error('history commit mismatch');
   });
   }
+  await requestCheckStage('history', async () => {
+    const id = await queryStorageCommit(document, wait);
+    const field = document.querySelector('[data-history-clear-confirm]');
+    const button = document.querySelector('[data-history-clear]');
+    if (!button.disabled) throw new Error('clear confirmation missing');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, id);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(() => !button.disabled);
+    const before = document.querySelector('[data-request-phase]').dataset.requestCompletionId;
+    button.click();
+    await wait(() => {
+      const state = document.querySelector('[data-request-phase]');
+      return state.dataset.requestCompletionId !== before && state.dataset.requestComplete === 'completed'
+        && state.dataset.requestQueued === '0' && state.dataset.requestTransportPending === 'false';
+    });
+    if (field.value !== '' || document.querySelector('[data-request-messages]').children.length
+      || document.querySelector('[data-history-rows]').children.length
+      || !document.querySelector('[data-history-newer]').disabled) throw new Error('clear history commit mismatch');
+    await readHistory(null);
+  });
 }

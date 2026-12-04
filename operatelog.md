@@ -3363,3 +3363,19 @@
 ### 最终组合结果
 
 北京时间：2026-12-05 00:13:27 +08:00读取修正后默认并发完整npm test：1595/1595、176711.578458ms/exit0，无失败/取消/跳过/todo（r113-full-final）。保留中间1594/1595失败及红测试。最终相关58/58、1684.283375ms/0，新debug15.88s/0及两轮实际WebView PASS/源未变/0；初始docs175/175、566.348042ms/0；文档最终更新后检查，提交前git diff --check。未安装、未读取真实数据，完整T0–T4/B1–B8未整体验收，完整新版未交付。提交为本条所在提交fix: [SC-20261205-001] await cancellation settlement before close，随后普通push和独立remote查询，不预先写成功。
+
+
+## SC-20261205-002 当前隔离历史清空
+
+- 北京时间：2026-12-05 00:29:20 +08:00读取结果。
+- 修改或新增：React明确输入当前编号，Rust闭合命令、sidecar/adapter确认离线idle当前身份；预约pending，沿用请求身份/DOM ACK，成功才清页面缓存。
+- 遇到的难题：首轮45项/41通过/4失败、620.0845ms/1为测试路径/启动事件窗口/新reset计数；首次Rust检查status101，debug构建E0004遗漏trace分支。
+- 处理方式：修正测试并保留断言，补固定trace词及不泄露确认ID检查；真实SQLite临时库与合成故障测试，不操作生产。
+- 验证结果：最终相关46/46、651.779542ms/0；Rust72/72、5.29s/0；mac构建APP_BUILT/RUST_HOST_READY/0未安装；最终debug/WebView/完整另记。113成功58/1595/175、debug/WebView和push/exactremote e08f839复用。
+- 遗留问题：DELETE/VACUUM失败可能部分生效，取消不是回滚、安全擦除或硬时间/RSS保证；物理交互未验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261205-002] add confirmed isolated history clearing`。详见docs/verification/2026-12-05-tauri-history-clear.md。
+
+
+### 最终验证补记
+
+北京时间：2026-12-05 00:33:59 +08:00读取结果。最终debug49.15s/exit0（r114-build-final），两轮实际WebView含确认清空/重读为空、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0（r114-webview-final）。默认并发完整npm test 1604/1604、185815.014958ms/exit0，无失败/取消/跳过/todo（r114-full）。初始文档176/176、1084.082625ms/0，最终文档修改后再检查；git diff --check提交前检查。没有重复113未变成功操作，保留本轮初始失败。确认草稿两个恢复入口均清除，最终构建含此修正。只在临时隔离数据库/合成恢复副本执行；未读.local/或生产数据、未安装。完整目标未交付，T1未整体验收。普通push及独立远端哈希核对在提交后执行，不预先填写成功。

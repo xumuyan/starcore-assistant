@@ -95,12 +95,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
+    if (['clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
       const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
+      const clearing = input.type === 'clearhistory';
+      if (clearing && (!validRetainedSession(input.id) || input.confirmed !== true)) throw new Error('invalid clear confirmation');
       const discovering = input.type === 'inventory';
       const history = input.type === 'history';
       if (history && input.query !== undefined && !validHistoryQuery(input.query)) throw new Error('invalid history query');
@@ -108,13 +110,13 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');

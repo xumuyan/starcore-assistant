@@ -86,7 +86,7 @@ test('real encrypted session pages round-trip via exact ACK; failed request pres
 test('UI wires return navigation to existing single-flight history and clears it on both restore paths', () => {
   const source = readFileSync(new URL('../desktop/frontend/request-controls.jsx', import.meta.url), 'utf8');
   assert.ok(source.includes('navigation.current.accept(next.event)'));
-  assert.equal(source.match(/navigation.current.reset\(\)/g).length, 2);
+  assert.equal(source.match(/navigation.current.reset\(\)/g).length, 3);
   assert.match(source, /data-history-newer disabled=\{state.phase !== 'ready' \|\| state.transportPending \|\| !!state.activeRequest \|\| !!state.queued \|\| !historyNavigation.newer\}/);
   assert.ok(source.includes("controller.current?.history(historyNavigation.newer, history?.query ?? '')"));
   assert.ok(source.includes('仅保留最近64步返回路径'));

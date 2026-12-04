@@ -2,9 +2,10 @@
 use std::collections::VecDeque;
 use crate::request_protocol::{Request, Reply};
 #[derive(Clone, Copy)]
-pub enum Kind { Open, Text, Poll, History, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
+pub enum Kind { Open, Text, Poll, History, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
 impl Kind {
     pub fn of(request: &Request) -> Self { match request {
+        Request::Clearhistory {..} => Self::Clearhistory,
         Request::Text {..} => Self::Text, Request::Poll {} => Self::Poll,
         Request::Inventory {} => Self::Inventory, Request::History {..} => Self::History, Request::Storage {} => Self::Storage,
         Request::Restore {..} => Self::Restore, Request::Recover {..} => Self::Recover,
@@ -12,7 +13,7 @@ impl Kind {
         Request::Configure {enabled:false,..} => Self::Disable,
         Request::Ack {..} => Self::Ack, Request::Cancel {..} => Self::Cancel,
     }}
-    fn word(self) -> &'static str { match self { Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
+    fn word(self) -> &'static str { match self { Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
 }
 #[derive(Clone, Copy)]
 pub enum Boundary { Enter, Worker, Paced, Locked, Written, Received, Validated, Retiring, Retired, Returned, Failed }
@@ -43,4 +44,10 @@ mod tests {
         trace.record(Kind::Ack,Boundary::Failed,None);
         assert_eq!(trace.markers(),vec!["T1_REQUEST_BOUNDARY disable returned 0011","T1_REQUEST_BOUNDARY ack failed 0000"]);
     }
+    #[test] fn clear_trace_never_records_session_confirmation() {
+        let mut trace=Trace::default();
+        trace.record(Kind::of(&Request::Clearhistory{id:"service-Secret".into(),confirmed:true}),Boundary::Enter,None);
+        assert_eq!(trace.markers(),vec!["T1_REQUEST_BOUNDARY clearhistory enter 0000"]);
+    }
+
 }

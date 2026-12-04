@@ -139,6 +139,21 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     });
     sink({ type: 'history', messages, before, next: found ? found.next : rows.length === 4 ? rows[0].id : null, ...(query ? { query } : {}) });
   }
+  function clearHistory(id, confirmed) {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    if (network || confirmed !== true || !retained || id !== retained) throw new Error('offline current session confirmation required');
+    const acceptedGeneration = generation;
+    pending = Promise.resolve().then(() => {
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      // Only the explicitly confirmed current isolated database. No directory deletion.
+      service.memory.clear();
+      service.history = [];
+      sink({ type: 'state', name: 'history-cleared' });
+      sink({ type: 'history', messages: [], before: Number.MAX_SAFE_INTEGER, next: null });
+    }).finally(() => { pending = undefined; });
+    return pending;
+  }
   function close() {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
@@ -167,5 +182,5 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   // Opaque local ID only; never automatically forwarded through event/wire IPC.
   const retainedSession = () => retained ?? null;
-  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, close });
+  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, clearHistory, close });
 }
