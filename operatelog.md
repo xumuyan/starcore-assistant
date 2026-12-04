@@ -3442,3 +3442,19 @@ debug4.94s/0，实际合成WebView两轮start/service/ping/stop、恢复源未�
 提交前live remote查询超过数分钟无返回；comm/PPID核实本轮12140→12141→12142→12144链后只TERM所属git-remote-https，查询exit128/died of signal15，复查四PID消失。不能据此判定网络根因或远端匹配，也不重写116已成功历史发布证据。未操作生产应用或原.local/。
 
 提交前文档179/179、535.446334ms/0（r117-docs），git diff --check通过。追加此记录后重检文档；提交主题及Change-ID如上，普通push/独立remote根据实际回执报告。
+
+## SC-20261205-006 缺钥备份元数据预检
+
+- 北京时间：2026-12-05 01:51:43 +08:00（相关测试后记录）。
+- 修改或新增：固定legacy密文/临时密文及backups树缺钥保护；credentials/preferences悬空链接拒绝；流式目录元数据扫描1024项/16层界限；24项新测试及证据。
+- 遇到的难题：无SQLite时仍可能保留旧key加密备份；无界readdir递归与链接跟随不能作为安全预检；目录关闭失败不能误报允许生成key。
+- 处理方式：lstat/opendirSync bufferSize1，不读内容不跟链接，错误/超限保守拒绝；finally关闭一次，聚合read/close错误，复用adapter清理失败传播。已有key绕过；已知明文仍迁移。
+- 验证结果：19项red16失败/3通过334.874417ms/1；相关95/95后100/100、577.487041ms/0；边界、原key恢复解密、悬空/外部链接、异常与嵌套清理通过。构建/完整结果后记。117成功原始记录复用；本轮远端查询128/10秒低速失败，不能确认远端一致；117本地bd2c8c0仍保留，未盲目重复安装/成功操作。
+- 遗留问题：非快照/同账户竞态/生产单消费者/硬时限/任意外部备份搜索；close注入为真实关闭后throw，不证明不确定释放。完整T0–T4/B1–B8不变，audio:false/codex:false/正式运行时拒绝及真实业务视觉多屏睡眠迁移发行Windows未验收；完整新版未交付未安装，原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-006] protect orphan encrypted backups before key creation`。
+
+### SC-20261205-006 最终验证（北京时间 2026-12-05 01:54:15 +08:00 后核对）
+
+debug6.58s/exit0；两轮实际合成WebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、PASS/exit0。默认并发完整1667/1667、139837.552042ms/exit0，0失败/取消/跳过/todo；本轮一次全量，无预算放宽。无Swift/Rust修改，复用115原生成功记录；嵌入JS变更本轮重建/实际WebView。全量后仅文档/当前计划ID断言更新；未安装未读生产数据，无成功验收登记。提交及线上结果另按实际输出，不预填。
+
+提交前文档180/180、540.003334ms/0（r118-docs），git diff --check通过；追加本记录后最终重检。117 bd2c8c0的先前推送失败如实保留，本轮将普通push按实际远端处理，不强推。
