@@ -2496,3 +2496,16 @@
 - 第59轮构建与链路验证：原生真实child/桥接测试68/68、6.73秒、exit0（/tmp/moss-r59-native.log/exit）；Tauri dev构建1m24s、exit0（build.log/exit）；实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS、exit0（webview.log/exit）。npm run build:mac:check得到APP_BUILT、exit0（mac.log/exit），仅dist构建未安装；其后ps查询已退出PID返回1仅表示无该进程，不是构建失败。文档122/122、2878.158209ms（docs.log）。完整回归另记。
 
 - 最终完整验证：完整npm test默认并发1293/1293、119932.959959ms、exit0，无失败/取消/跳过（/tmp/moss-r59-full.log/exit）。最大行13342.033ms、worker receipt7847/exit7890ms，sqlite50012/981、crypto250000/1673、yield895/3477；50,001及损坏超量拒绝和源字节保持通过。单次耗时较历史改善不证明因果或长期稳定，历史第56轮supervisor与第57轮15秒用例失败仍保留。git diff --check通过；没有降低并发、扩大预算、重跑未改变完整套件获取PASS。
+
+## SC-20261204-027 缺失仓库元数据的精确来源绑定
+
+- 北京时间：2026-12-04 09:06:39 +08:00，实际检查时刻。
+- 修改或新增：libappindicator-sys 0.9.0固定归档VCS/上游manifest字节绑定及两份原始许可；采集器限定精确版本/null metadata/固定源码hash与Git blob，不自动推断其他包，不选许可分支；新增负例与文档检查，PLAN/NOTICES/README同步。
+- 遇到的难题：repository为null，兄弟包不能直接授权；Python tomllib缺失使准备脚本写入前失败；SC025/026此前推送连续低速失败。objc2/Apple SDK与winapi问题仍未解决。
+- 处理方式：核实归档SHA与Cargo.lock、自己的VCS revision、同树sys/Cargo.toml与归档Cargo.toml.orig逐字一致，再拉取同树两个许可Git blob核对原字节；保留null字段并单独导出binding。未安装系统工具、未改依赖/锁、未动.local/或真实应用数据。只读复用既有vendor并正常卸载，不重复源码构建/物化。
+- 验证结果：已核实第59轮独立完整1293/1293、125695.199583ms、exit0；本批初次专项23/23、529.189417ms。新库存442/732local/33upstream/240texts/765refs/20缺少全文，全部引用长度/SHA256/0600通过，complete:false。库存路径/private/tmp/moss-lock-licenses-3tWDR9及SHA见验证文档。最终专项/完整结果另记。
+- 遗留问题：20全文、版权NOTICE/Apple SDK/MPL持久源码分发/完整构建产物/签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原工作流桌面付款手机/macOSWindows完整交付未验收；release关闭，T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-repository-binding.md；/tmp/moss-r60-indicator{,-tree}.json、license-check.json、attach.log、detach.log。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-027] bind missing repository license provenance`；已知SC026为bb426ddf2ab57e314772d40da91807ec0e6af72e。发布状态待普通push后核对，不等同部署。
+
+最终相关及文档146/146、998.968416ms；完整默认并发npm test 1296/1296、112616.5155ms、exit0，无失败/取消/跳过（/tmp/moss-r60-related2.log、full.log、full.exit）。最大行13076.08525ms，worker receipt7958/exit8002ms，全部250000次加密调用保持；本批未修改恢复实现，不能据此消除历史稳定性缺口。git diff --check通过。远端提交前API仍d5249a63fbc676415cf2232e2a3954836dbd4732（remote-before.json）。

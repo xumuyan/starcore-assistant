@@ -69,7 +69,18 @@ export function collectNativeLicenses(metadata,cacheRoot,supplementRoot=null){
   const supplement=supplements?.dependencies.find(s=>s.name===p.name&&s.version===p.version);
   if(supplement){
    const vcs=JSON.parse(decode(bounded(member(base,'.cargo_vcs_info.json'),16384)));
-   if(supplement.license!==p.license||supplement.repository!==p.repository||!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository)||!/^[a-f0-9]{40}$/.test(supplement.revision)||supplement.revision!==vcs.git?.sha1||supplement.pathInVcs!==vcs.path_in_vcs||!Array.isArray(supplement.files)||!supplement.files.length||supplement.files.length>10)throw new Error('supplement version provenance mismatch');
+   // One reviewed archive omits repository metadata. Do not mutate that field
+   // or infer a repository for other versions: bind its exact manifest bytes
+   // to the independently checked Git tree at the archive's own revision.
+   const binding=supplement.repositoryBinding;
+   let repository=p.repository;
+   if(binding!==undefined){
+    if(p.name!=='libappindicator-sys'||p.version!=='0.9.0'||p.repository!==null||supplement.repository!==null||p.license!=='Apache-2.0 OR MIT'||supplement.revision!=='eafd1e3682a1247f595410266091e9684021cb6f'||supplement.pathInVcs!=='sys'||Object.keys(binding??{}).sort().join(',')!=='blob,bytes,path,repository,sha256,upstreamPath'||Object.entries({repository:'https://github.com/tauri-apps/libappindicator-rs',path:'Cargo.toml.orig',upstreamPath:'sys/Cargo.toml',sha256:'ffa544131659aeeff24cdf56faf7f89e0dcd4e1eb0f6e03b1616436eab4bc815',blob:'8cc6e196b2eef71bedbc00bf5b51ac2770d21353',bytes:356}).some(([key,value])=>binding?.[key]!==value))throw new Error('unsupported repository binding');
+    const source=bounded(member(base,binding.path),16384);
+    if(source.length!==binding.bytes||sha(source)!==binding.sha256||createHash('sha1').update('blob '+source.length+'\0').update(source).digest('hex')!==binding.blob)throw new Error('repository binding source mismatch');
+    repository=binding.repository;
+   }
+   if(supplement.license!==p.license||supplement.repository!==p.repository||!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)||!/^[a-f0-9]{40}$/.test(supplement.revision)||supplement.revision!==vcs.git?.sha1||supplement.pathInVcs!==vcs.path_in_vcs||!Array.isArray(supplement.files)||!supplement.files.length||supplement.files.length>10)throw new Error('supplement version provenance mismatch');
    for(const file of supplement.files){
     if(!['license-text','declaration-only'].includes(file.kind)||!/^[a-f0-9]{64}$/.test(file.sha256))throw new Error('invalid supplement file');
     const bytes=bounded(member(supplementRoot,file.file),1024*1024);decode(bytes);
@@ -91,7 +102,7 @@ export function collectNativeLicenses(metadata,cacheRoot,supplementRoot=null){
      origin={path:file.upstreamPath,blob:file.blob};
     }
     total+=bytes.length;if(total>32*1024*1024)throw new Error('license total limit');texts.set(file.sha256,bytes);
-    upstreamMaterials.push({kind:file.kind,repository:supplement.repository,revision:supplement.revision,pathInVcs:supplement.pathInVcs,...origin,sha256:file.sha256,bytes:bytes.length,text:'texts/'+file.sha256+'.txt'});
+    upstreamMaterials.push({kind:file.kind,repository, ...(binding?{repositoryBinding:{...binding}}:{}),revision:supplement.revision,pathInVcs:supplement.pathInVcs,...origin,sha256:file.sha256,bytes:bytes.length,text:'texts/'+file.sha256+'.txt'});
    }
   }
   rows.push({name:p.name,version:p.version,source:p.source,license:p.license??null,licenseFile:p.license_file??null,files,upstreamMaterials,review:files.length||upstreamMaterials.some(f=>f.kind==='license-text')?'text-collected-review-required':'missing-license-text'});

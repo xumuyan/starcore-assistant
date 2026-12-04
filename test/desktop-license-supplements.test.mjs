@@ -87,3 +87,26 @@ test('r-efi AUTHORS contains MIT terms and copyright for each exact version with
  }
  assert.notEqual(hashes[0],hashes[1]);
 });
+
+const indicatorManifest="[package]\nname = \"libappindicator-sys\"\nversion = \"0.9.0\"\ndescription = \"Rust sys bindings for libappindicator\"\nlicense = \"Apache-2.0 OR MIT\"\nkeywords = [ \"linux\", \"gui\" ]\nedition = \"2018\"\ncategories = [ \"external-ffi-bindings\" ]\n\n[dependencies]\ngtk-sys = \"0.18\"\nlibloading = \"0.7\"\nonce_cell = \"1.12\"\n\n[features]\ndefault = [ \"backcompat\" ]\nbackcompat = [ ]\n";
+test('missing repository is bound only through exact reviewed sys manifest and archive revision',t=>{
+ const f=fixture(t,'libappindicator-sys');writeFileSync(join(f.base,'Cargo.toml.orig'),indicatorManifest);
+ const row=f.collect().inventory.dependencies[0];assert.equal(f.dep.repository,null);
+ assert.equal(row.license,'Apache-2.0 OR MIT');assert.equal(row.review,'text-collected-review-required');
+ assert.equal(row.upstreamMaterials.length,2);assert.equal(f.collect().inventory.complete,false);
+ for(const material of row.upstreamMaterials){assert.equal(material.repository,'https://github.com/tauri-apps/libappindicator-rs');assert.equal(material.repositoryBinding.upstreamPath,'sys/Cargo.toml');}
+ writeFileSync(join(f.base,'Cargo.toml.orig'),indicatorManifest+'\n');assert.throws(f.collect,/binding source mismatch/);
+});
+test('repository binding rejects another version, guessed metadata, path or source and symlinks',t=>{
+ const f=fixture(t,'libappindicator-sys'),path=join(f.sup,'manifest.json'),original=JSON.parse(readFileSync(path));
+ writeFileSync(join(f.base,'Cargo.toml.orig'),indicatorManifest);
+ const mutate=fn=>{const copy=structuredClone(original);fn(copy.dependencies.find(e=>e.name==='libappindicator-sys'));writeFileSync(path,JSON.stringify(copy));};
+ mutate(e=>{e.version='0.9.1';});f.dep.version='0.9.1';assert.throws(f.collect,/unsupported repository binding/);f.dep.version='0.9.0';
+ for(const change of [e=>{e.repositoryBinding.repository='https://github.com/other/repo';},e=>{e.repositoryBinding.path='../Cargo.toml.orig';},e=>{e.repositoryBinding.sha256='0'.repeat(64);},e=>{e.repositoryBinding.extra=true;},e=>{e.repositoryBinding=null;}]){mutate(change);assert.throws(f.collect,/unsupported repository binding/);}
+ mutate(e=>{e.repositoryBinding=Object.fromEntries(Object.entries(e.repositoryBinding).reverse());});assert.equal(f.collect().inventory.dependencies[0].review,'text-collected-review-required');
+ mutate(e=>delete e.repositoryBinding);assert.throws(f.collect,/provenance mismatch/);
+ writeFileSync(path,JSON.stringify(original));f.dep.repository='https://github.com/tauri-apps/libappindicator-rs';assert.throws(f.collect,/unsupported repository binding/);f.dep.repository=null;
+ writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:'0'.repeat(40)},path_in_vcs:'sys'}));assert.throws(f.collect,/provenance mismatch/);
+ writeFileSync(join(f.base,'.cargo_vcs_info.json'),JSON.stringify({git:{sha1:f.entry.revision},path_in_vcs:'sys'}));
+ rmSync(join(f.base,'Cargo.toml.orig'));symlinkSync(join(committed,'indicator-license-mit.txt'),join(f.base,'Cargo.toml.orig'));assert.throws(f.collect,/unsafe crate entry/);
+});

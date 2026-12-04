@@ -119,6 +119,40 @@
       ]
     },
     {
+      "name": "libappindicator-sys",
+      "version": "0.9.0",
+      "license": "Apache-2.0 OR MIT",
+      "repository": null,
+      "revision": "eafd1e3682a1247f595410266091e9684021cb6f",
+      "pathInVcs": "sys",
+      "repositoryBinding": {
+        "repository": "https://github.com/tauri-apps/libappindicator-rs",
+        "path": "Cargo.toml.orig",
+        "upstreamPath": "sys/Cargo.toml",
+        "sha256": "ffa544131659aeeff24cdf56faf7f89e0dcd4e1eb0f6e03b1616436eab4bc815",
+        "blob": "8cc6e196b2eef71bedbc00bf5b51ac2770d21353",
+        "bytes": 356
+      },
+      "files": [
+        {
+          "file": "indicator-license-mit.txt",
+          "upstreamPath": "LICENSE-MIT",
+          "blob": "50e79e21ccd1454f00695108ae01eaff9569689a",
+          "sha256": "eb227437252b2a7a9c1fc342c93ade1f3d7ce38cc6dd754f613db07d53ceff0b",
+          "bytes": 1109,
+          "kind": "license-text"
+        },
+        {
+          "file": "indicator-license-apache.txt",
+          "upstreamPath": "LICENSE-APACHE",
+          "blob": "16fe87b06e802f094b3fbb0894b137bca2b16ef1",
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "bytes": 10847,
+          "kind": "license-text"
+        }
+      ]
+    },
+    {
       "name": "ndk",
       "version": "0.9.0",
       "license": "MIT OR Apache-2.0",
