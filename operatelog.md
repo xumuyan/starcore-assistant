@@ -2881,3 +2881,19 @@
 北京时间2026-12-04 17:10:09 +08:00记录。修订日志后的文档146/146、364.002334ms/exit0；完整默认并发npm test 1424/1424、58539.75075ms/exit0，无失败取消跳过。此前1423/1424失败保留，不将后次通过写成历史稳定性根因闭环。相关28/28与完整检查包含本机受控宿主测试，仍不是实际语音/物理桌面或跨平台验收。
 
 原始证据/private/tmp/moss-r84-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、docs2.log/exit、full.log/exit、full2.log/exit；普通补推与独立ls-remote记录push-existing.log/exit及remote-existing.txt/err。新提交普通push/远端精确核对另报。现有生产应用/真实配置/.local/未动，T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-050 ASR初始化失败清理
+
+- 北京时间：2026-12-04 17:15:38 +08:00记录。起点7430eb8跟踪干净/原.local/，规则计划日志及相关嵌套规则和进程已查。84轮原始28/1424/146及exit0复核不重跑；实时ls-remote精确7430eb8851b466d3b130a23a63b4eabb7713e0fc，不重复成功推送。用户六组审计及匹配修正/登记拒绝为历史报告。
+- 修改或新增：LocalASR.load局部持有model/session，createSession/backend成功才发布实例字段；失败分别尝试清理且原始错误优先，包括undefined，不缓存半成品。旧释放/队列/PCM默认行为不变，无原生/Tauri/权限或私人数据操作。
+- 遇到的难题：原load过早发布model，createSession失败未即时清理，backend失败留path/session。真实LocalASR配合成模块hook原5项1通过4失败、110.810583ms/exit1，非原生崩溃。
+- 处理方式：局部资源catch分别dispose，前者失败仍尝试后者，失败不发布；下一次必须重新load且可识别合成音频。只读依赖发现内部已有deferFree/native锁队列，明确SC049是应用层顺序，不证明原生计算中提前free；本批也不把dispose返回当底层free完成。
+- 验证结果：专项86/86、725.700959ms/exit0，覆盖五类失败、队列生命周期/服务/听写；完整回归/文档后记。无新真实模型/麦克风验收；Tauri未导入LocalASR，旧debug/WebView/Rust/mac成功复用。
+- 遗留问题：T0–T4/B1–B8/历史74与76轮失败/长期保留断电/真实迁移备份回滚生产单消费者/完整许可持久源码最终来源签名公证更新信任/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。新壳audio/Codex仍关闭，T1未整体验收，完整新版未交付、未安装，release关闭。无新goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-050] clean up unpublished ASR initialization`。
+
+### 第85轮实际结果
+
+北京时间2026-12-04 17:18:12 +08:00记录。文档147/147、481.67525ms/exit0；完整默认并发npm test 1430/1430、64547.528333ms/exit0，无失败取消跳过。原五项四失败复现保留；本次绿不闭环历史74/76轮失败。无原生修改，不重复旧debug/WebView/Rust/mac成功。
+
+原始证据/private/tmp/moss-r85-repro.log/exit、related.log/exit、docs.log/exit、full.log/exit。新提交普通push与精确远端另报。真实配置/生产应用/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭，完整范围未缩减。

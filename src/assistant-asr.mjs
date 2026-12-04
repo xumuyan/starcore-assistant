@@ -10,10 +10,20 @@ export class LocalASR {
     if (this.path === path && this.session) return this.model.backend;
     this.#disposeNow();
     const { TranscribeModel } = await import('transcribe-cpp');
-    this.model = await TranscribeModel.load(path, { backend: 'auto' });
-    this.session = this.model.createSession({ nThreads: 4 });
-    this.path = path;
-    return this.model.backend;
+    // Publish only a fully initialized model/session pair. Failed initialization
+    // owns these locals, not the cached ready state; preserve its primary error.
+    let model, session;
+    try {
+      model = await TranscribeModel.load(path, { backend: 'auto' });
+      session = model.createSession({ nThreads: 4 });
+      const backend = model.backend;
+      this.model = model; this.session = session; this.path = path;
+      return backend;
+    } catch (error) {
+      try { session?.dispose(); } catch { /* still attempt model cleanup */ }
+      try { model?.dispose(); } catch { /* initialization error takes priority */ }
+      throw error;
+    }
   }); }
   transcribe(base64, wakeWord) { return this.exclusive(async () => {
     const bytes = Buffer.from(base64, 'base64');
