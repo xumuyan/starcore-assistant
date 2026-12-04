@@ -83,10 +83,11 @@ export class AssistantService {
     const generation = this.generation, modelPath = this.config.modelPath;
     if (!existsSync(modelPath)) throw new Error('未找到本地模型，请在设置里选择 Qwen3 ASR GGUF 文件');
     this.state('loading', '正在加载 Qwen3 本地识别模型');
+    if (generation !== this.generation || modelPath !== this.config.modelPath) return false;
     const backend = await this.asr.load(modelPath);
     if (generation !== this.generation || modelPath !== this.config.modelPath) return false;
     this.asrReady = true; this.emit({ type: 'asr', ready: true, backend });
-    return true;
+    return generation === this.generation && modelPath === this.config.modelPath;
   }
   cancel() {
     const generation = ++this.generation, controller = this.controller;
@@ -115,20 +116,26 @@ export class AssistantService {
     if (!this.listening || this.asrBusy || this.busy || this.playing) return;
     const generation = this.generation; this.asrBusy = true;
     try {
-      await this.prepareASR();
+      if (!await this.prepareASR()) return;
       if (generation !== this.generation || !this.listening) return;
       this.state('transcribing', '正在本机识别语音');
+      if (generation !== this.generation || !this.listening) return;
       const text = await this.asr.transcribe(base64, this.config.wakeWord);
       if (generation !== this.generation || !this.listening) return;
       if (!text || text === 'None') { this.state('armed', '等待唤醒词'); return; }
       const accepted = this.wake.accept(text, this.config.wakeWord);
       if (!accepted) { this.state('armed', '等待唤醒词'); return; }
       if (!accepted.text) {
-        this.state('listening', '我在，请说'); this.emit({ type: 'earcon' }); return;
+        this.state('listening', '我在，请说');
+        if (generation !== this.generation || !this.listening) return;
+        this.emit({ type: 'earcon' }); return;
       }
       await this.text(accepted.text, 'chat', { voice: true });
     } catch (error) {
-      if (generation === this.generation) { this.error(error.message); this.state('error', '本地语音识别不可用'); }
+      if (generation === this.generation) {
+        this.error(error.message);
+        if (generation === this.generation) this.state('error', '本地语音识别不可用');
+      }
     } finally { this.asrBusy = false; }
   }
   async text(text, mode = 'chat', source = {}) {
