@@ -2589,3 +2589,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-033] add explicit all-lock license inventory entry`。第63–65轮已普通push且核对，本批提交后普通push核对，不等同部署。
 
 最终相关含文档156/156、929.018833ms（/tmp/moss-r66-related2.log）；完整默认并发npm test 1321/1321、79423.954959ms、exit0，零失败/取消/跳过（/tmp/moss-r66-full.log/exit），git diff --check通过。最大行9945.783875ms、worker receipt6291/exit6384ms，全部250000加密调用；这是当次观察，不关闭历史稳定性故障。无native改动，不重复原生构建/应用安装或真机验收。
+
+## SC-20261204-034 离线源码审查包
+
+- 北京时间：2026-12-04 10:49:36 +08:00记录，第67轮94105462615f01db890c8594961cd4d222177a93续作；跟踪干净/原.local/不动，无相关进程残留，规则计划日志已读。独立156/156、1004.032542ms及完整1321/1321、79423.954959ms/exit0原日志核实，旧成功操作不重复。
+- 修改或新增：package-source-review显式离线入口；唯一锁成员/原归档checksum/许可原字节/输出文件hash与权限/新目录清理；5项测试、README/PLAN/验证文档。
+- 遇到的难题：材料分散临时目录，不能直接核验一个完整审查载体；仍有20全文缺项。第66轮推送此前低速失败。
+- 处理方式：本轮普通push第66轮exit0，ls-remote精确9410546，旧失败保留；复制既有归档/库存为未批准审查包，不重下载/提取/编译，也不把临时可用当收件人持久发布。
+- 验证结果：专项13/13、479.380208ms；实际/private/tmp/moss-source-review-GJSKLg，442归档/74811554压缩字节/765引用/240文本；687文件/76367147字节。独立全文件集合/哈希/长度/权限、归档锁checksum和原件相等。20缺全文/422待审查/complete:false/published:false不变。最终相关/完整另记。
+- 遗留问题：20全文/SDK/NOTICE/MPL持久分发/422法律待审查/最终来源签名release、历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标未验收；T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-source-review-packet.md；/tmp/moss-r67-{push-existing.log,remote-existing.txt,related.log,packet.log,packet.exit,artifact.json}。本轮无native修改/构建/启动/安装/挂载/真机验收，复用此前原生与包证据。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-034] assemble offline source review packets`。第66轮已发布且核对；本批提交后普通push再核对，不等同部署。
+
+最终相关含文档143/143、1090.336083ms（/tmp/moss-r67-related2.log）；完整默认并发npm test未通过：1327总计、1326通过、0fail、1cancelled、110421.093542ms、exit1（/tmp/moss-r67-full.log/exit）。原最大行15秒期限触发test timed out after 15000ms，15058.690042ms；authenticate4228ms、worker receipt9722/exit9771ms、over-limit14325ms、corrupt-over-limit14665ms，无complete标记。worker实际退出但后续整项超时，不能误写supervisor未退出/未通过认证；与历史整项超时类别一致，根因未关闭。未改恢复代码、并发或期限，未重跑刷PASS。实际审查包/专项通过不替代完整回归；本批保留为未整体验收提交，非发布批准。动作后无相关cargo/rustc/probe/git-remote残留，未对无关进程或数据清理；git diff --check通过。
