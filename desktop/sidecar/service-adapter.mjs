@@ -142,12 +142,12 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
     phase = 'draining'; acceptingEvents = false; network = false;
-    startupAbort.abort();
-    // Publish one completion before cancellation can throw or reenter close.
+    // Publish one completion before abort listeners or cancellation can reenter close.
     const completion = Promise.withResolvers();
     closing = completion.promise;
     let failed = false, failure;
     const recordFailure = error => { if (!failed) { failed = true; failure = error; } };
+    try { startupAbort.abort(); } catch (error) { recordFailure(error); }
     try { service?.cancel(); } catch (error) { recordFailure(error); }
     (async () => {
       try { await starting; } catch { /* start caller receives failure; drain still waits */ }

@@ -147,3 +147,60 @@ test('key cleanup failure cannot skip the independent database close attempt', {
   const closing = adapter.close(); await assert.rejects(closing, error => error === undefined);
   assert.equal(adapter.close(), closing); assert.equal(closes, 1);
 });
+
+test('startup abort listener reentry shares close identity and waits active work', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t), gate = Promise.withResolvers();
+  let service, nested, cancels = 0, closes = 0, target;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; return gate.promise; });
+  const operation = adapter.text('synthetic abort listener'); await turn();
+  const originalClose = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; originalClose(); });
+  t.mock.method(service, 'cancel', () => { cancels++; });
+  const abort = AbortController.prototype.abort;
+  t.mock.method(AbortController.prototype, 'abort', function (...args) {
+    if (!target) {
+      target = this;
+      this.signal.addEventListener('abort', () => { nested = adapter.close(); }, { once: true });
+    }
+    return Reflect.apply(abort, this, args);
+  });
+  const closing = adapter.close();
+  let settled = false; closing.then(() => { settled = true; }, () => { settled = true; });
+  try {
+    assert.equal(target.signal.aborted, true);
+    assert.equal(nested, closing);
+    assert.equal(adapter.close(), closing); assert.equal(cancels, 1);
+    await turn(); assert.equal(settled, false); assert.equal(closes, 0);
+    assert.equal(adapter.status().phase, 'draining');
+  } finally { gate.resolve(); await operation; await closing; await nested; }
+  assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+});
+
+for (const abortFailure of [undefined, new Error('synthetic abort failure')]) {
+  test(`synchronous abort fault cannot skip cancel or work drain; falsy=${abortFailure === undefined}`, { timeout: 3000 }, async t => {
+    const adapter = await fixture(t), gate = Promise.withResolvers();
+    let service, cancels = 0, closes = 0, calls = 0, closing;
+    t.mock.method(AssistantService.prototype, 'text', function () { service = this; return gate.promise; });
+    const operation = adapter.text('synthetic abort fault'); await turn();
+    const originalClose = service.memory.close.bind(service.memory);
+    t.mock.method(service.memory, 'close', () => { closes++; originalClose(); throw new Error('synthetic later DB error'); });
+    t.mock.method(service, 'cancel', () => { cancels++; throw new Error('synthetic later cancel error'); });
+    const abort = AbortController.prototype.abort;
+    const mocked = t.mock.method(AbortController.prototype, 'abort', function (...args) {
+      calls++; Reflect.apply(abort, this, args); throw abortFailure;
+    });
+    let result;
+    try {
+      assert.doesNotThrow(() => { closing = adapter.close(); });
+      result = assert.rejects(closing, error => error === abortFailure);
+      assert.equal(adapter.close(), closing); assert.equal(calls, 1); assert.equal(cancels, 1);
+      let settled = false; closing.then(() => { settled = true; }, () => { settled = true; });
+      await turn(); assert.equal(settled, false); assert.equal(closes, 0);
+    } finally {
+      mocked.mock.restore(); gate.resolve(); await operation;
+      if (result) await result; else await adapter.close().catch(() => {});
+    }
+    assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+    assert.deepEqual(service.keys, {}); assert.equal(adapter.close(), closing);
+  });
+}

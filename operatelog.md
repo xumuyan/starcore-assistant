@@ -3323,3 +3323,19 @@
 ### SC076 完整结果
 
 北京时间：2026-12-04 23:44:10 +08:00读取默认并发npm test结果：1581/1581、192228.766ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r111-full.log/.exit）。初始文档173/173、633.406125ms/0；最终更新后执行文档测试，git diff --check提交前检查。保留旧实现4失败和历史失败，不以通过证明原生SQLite异常/永久阻塞/真实设备验收。当前相关46/46、debug5.33s与两轮WebView成功；完整新版未交付、未安装，范围和未验收项不变。对应本条所在提交，主题fix: [SC-20261204-076] retain startup cleanup failure without retry；本批发布在提交后执行并独立查询，不预先记成功。
+
+
+## SC-20261204-077 启动取消前预约关闭状态
+
+- 北京时间：2026-12-04 23:56:42 +08:00读取结果。
+- 修改或新增：closing/completion先于startupAbort.abort，abort和service.cancel独立尝试，首个falsy错误保留，仍等待starting/pending和单次releaseService。
+- 遇到的难题：同步abort事件可重入close导致不同Promise/重复取消；同步抛错直接跳过drain，旧3项全失败/180.046375ms/1。
+- 处理方式：真实AbortSignal事件加合成抛错测试，不添加生产注入API；不放宽3000ms期限/取消/失败断言。
+- 验证结果：相关49/49、1034.166959ms/0；debug6.83s/0、实际两轮WebView PASS/源未变/0，完整另记。111原46/1581/173/debug/WebView成功直接读取复用。live远端ff697d7/0，SC076普通补推及独立remote 754fe07763c548b6bfaf28ccaee29e15cdad8ebe/0，原网络失败保留。
+- 遗留问题：仅同步abort异常，EventTarget异步报告的监听器异常不由该catch兜底；异步cancel/永久阻塞/总资源/构造失败资源仍未验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实加密配置历史迁移备份回滚、真实唤醒连续对话声音字幕右Ctrl听写跨应用写入、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电、许可持久源码分发来源签名公证更新信任、macOS安装与Windows独立验收仍有缺口。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-077] reserve close before startup abort`。
+
+
+### SC077 完整回归结果
+
+北京时间：2026-12-05 00:00:41 +08:00读取默认并发npm test：1585/1585、184611.063084ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r112-full.log/.exit）。初始文档174/174、698.307542ms/0；最终文档更新后检查，提交前git diff --check。旧实现3项失败保留，相关49/49、debug6.83s/0、实际两轮WebView PASS/源未变不重复。不是原生监听器异步异常或真实设备验收；完整新版未交付/未安装，范围不缩小。对应本条所在提交fix: [SC-20261204-077] reserve close before startup abort；本批推送和远端核对在提交后执行，不预先记成功。
