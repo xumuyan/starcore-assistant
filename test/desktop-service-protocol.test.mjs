@@ -1,3 +1,4 @@
+import { createProtocolOutput } from '../test-helpers/protocol-output.mjs';
 import { drainRequest } from '../test-helpers/drain-request.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,25 +9,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundleSidecar } from '../desktop/build-sidecar.mjs';
 const script = await bundleSidecar();
-async function harness(t) {
+async function harness(t, { bytewise = false } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-service-protocol-')));
   const child = spawn(process.execPath, ['--eval', script], { cwd: root, env: { HOME: root, TMPDIR: root }, stdio: ['pipe', 'pipe', 'pipe'] });
   const exited = once(child, 'exit');
-  let output = '', stderr = '';
-  child.stdout.on('data', chunk => { output += chunk; });
+  const output = createProtocolOutput();
+  let stderr = '';
+  child.stdout.on('data', chunk => {
+    if (bytewise) for (const byte of chunk) output.append(Buffer.from([byte]));
+    else output.append(chunk);
+  });
   child.stderr.on('data', chunk => { stderr += chunk; });
   child.stdin.on('error', () => {});
   const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
   t.after(async () => { child.kill('SIGKILL'); await exited; clearTimeout(timer); rmSync(root, { recursive: true, force: true }); });
   async function waitFor(line) {
     const end = Date.now() + 3000;
-    while (!output.includes(line)) {
+    while (!(typeof line === 'string' ? output.lines().includes(line.replace(/\n$/, '')) : output.lines().some(line))) {
       if (Date.now() >= end || child.exitCode !== null || child.signalCode) throw new Error('protocol response missing');
       await new Promise(resolve => setTimeout(resolve, 5));
     }
   }
   await waitFor('MOSS_SIDECAR/1 READY\n');
-  return { child, root, exited, waitFor, output: () => output, stderr: () => stderr };
+  return { child, root, exited, waitFor, output: () => output.text(), lines: () => output.lines(), stderr: () => stderr };
 }
 test('bundled real service is dormant until fixed command and acknowledges only closed empty facts', async t => {
   const h = await harness(t); assert.deepEqual(readdirSync(h.root), []);
@@ -64,14 +69,14 @@ test('fixed service bundle is deterministic and stays within eval budget', async
 
 async function openSession(h) {
   h.child.stdin.write('SESSION_OPEN 1\n');
-  await h.waitFor('SESSION_READY 1 ');
+  await h.waitFor(line => /^SESSION_READY 1 [a-f0-9-]{36}$/.test(line));
   const session = h.output().match(/SESSION_READY 1 ([a-f0-9-]{36})\n/)[1];
   let sequence = 0;
   return async (type, extra = {}) => {
     sequence++;
     h.child.stdin.write(JSON.stringify({ session, sequence, type, ...extra }) + '\n');
-    await h.waitFor(`"sequence":${sequence},`);
-    return h.output().split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line)).find(frame => frame.sequence === sequence);
+    await h.waitFor(line => line.startsWith('{') && JSON.parse(line).sequence === sequence);
+    return h.lines().filter(line => line.startsWith('{')).map(line => JSON.parse(line)).find(frame => frame.sequence === sequence);
   };
 }
 test('real bundled session accepts text, polls exact events and ACKs before another request', async t => {
@@ -185,5 +190,15 @@ test('bundled inventory rejects delimiter aliases and inherited names without lo
  for(const id of ['service-Alias1','service-Proto1'])assert.deepEqual(events[0].candidates.find(row=>row.id===id),{id,layout:'unsupported',authenticated:false});
  assert.equal(events[0].candidates.filter(row=>row.layout==='database').length,1);
  assert.equal(readFileSync(join(h.root,'service-Alias1','assistant','conversations.sqlite,master.key'),'utf8'),'synthetic');
+ h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
+});
+
+test('real bundled Unicode history survives bytewise stdout observation with unchanged ACK and exit',async t=>{
+ const h=await harness(t,{bytewise:true}),send=await openSession(h);
+ await drainRequest(send,await send('text',{text:'合成🙂字幕'}));
+ const events=await drainRequest(send,await send('history',{before:Number.MAX_SAFE_INTEGER}));
+ assert.equal(events.length,1);assert.equal(events[0].type,'history');
+ assert.equal(events[0].messages.length,1);assert.equal(events[0].messages[0].content,'合成🙂字幕');
+ assert.equal((await send('poll')).queued,0);
  h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
 });

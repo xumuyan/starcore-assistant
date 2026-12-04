@@ -2793,3 +2793,20 @@
 北京时间2026-12-04 15:53:03 +08:00记录。文档141/141、465.838041ms、exit0；完整默认并发npm test 1386/1386、55577.106666ms、exit0，无失败取消跳过。未重跑刷PASS、未放宽预算/并发；不据此关闭第74/76轮历史失败。核对本批8文件仅许可补充/公开来源证据/测试/计划日志，不改运行实现、原生源码、生产配置或真实数据，既有debug/WebView/mac成功不重复。
 
 本地原始证据/private/tmp/moss-r79-related.log/exit、actual.log、docs.log/exit、full.log/exit；GitHub固定tree/blob与七归档比对成功，raw连接失败保留。不将raw API载荷提交；只提交公开身份哈希摘要。旧source-review全量产物本轮不重造不发布，七包缺全文仍缺全文，完整目标未完成。提交后普通push和精确远端核对另报。
+
+## SC-20261204-045 协议测试完整行与UTF8观察
+
+- 北京时间：2026-12-04 16:04:48 +08:00记录。起点84fcdea334a92c71dc300870b7fec7d147915a53跟踪干净；规则计划日志与相关嵌套规则/进程已查，.local/生产数据未读未动。上轮原始23/1386/141退出0直接核对不重复，实时初始远端4aa876f。
+- 修改或新增：test-only协议输出helper以StringDecoder保留跨块UTF8，仅完整行参与session/JSON sequence匹配；夹具不再见前缀就解析。新增逐字节分割/不完整EOF/多行/中文emoji测试和真实bundle加密history/ACK/exit检查。
+- 遇到的难题：原管道data不保证消息/字符边界，前缀匹配可能提前解析；等价提取旧行为3项全部失败exit1，非原完整harness自然复现。不证明第74轮protocol response missing或其他历史超时根因。
+- 处理方式：等待换行，精确sequence从完整JSON解析；保持原3秒响应/5秒看门狗/5ms轮询、默认并发和身份断言，无生产协议或权限更改。
+- 验证结果：首专项19/19、3072.403ms；加入真实bytewise观察后20/20、2826.581792ms，均exit0。完整回归另记；无native/runtime改动，既有debug/WebView/mac不重复。
+- 推送：旧提交补推4aa876f..84fcdea退出0；独立ls-remote低速10秒失败，精确远端尚待后记。用户独立五组审计/脚本错误及goal_verdict拒绝只为历史提供记录。
+- 遗留问题：第74轮11失败1取消、第76轮3超时、保留断电恢复、完整许可SDK/MPL持久源码最终来源签名公证更新信任release、真实迁移回滚生产单消费者、B1–B8语音听写默认Beam受限浏览器原Codex微信付款手机桌面/macOSWindows全目标保持。T1未整体验收，完整新版未交付、未安装，release关闭。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-045] observe complete protocol lines across chunks`；最终push和远端另报，不是部署。
+
+### 第80轮实际结果
+
+北京时间2026-12-04 16:08:00 +08:00记录。文档142/142、526.414291ms、exit0；完整默认并发npm test 1391/1391、55891.005ms、exit0，无失败取消跳过。最大行setup17/populate47/authenticate2046/over-limit5372/corrupt-over-limit5522/complete5643ms，worker online59/receipt3269/exit3292ms，仅为本次结果；历史失败根因未闭环。未增加期限/降低并发/重跑刷PASS。原始日志/private/tmp/moss-r80-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、full.log/exit。
+
+此前84fcdea补推exit0后ls-remote超时已保留；后续固定GitHub API实际核对远端精确84fcdea334a92c71dc300870b7fec7d147915a53（moss-r80-remote-existing.json），旧提交同步已确认。新提交push与精确远端另报。仅test/helper/docs/计划日志变更，生产实现和真实数据不动，无新native/debug/WebView验收。完整新版未交付、未安装，release关闭。
