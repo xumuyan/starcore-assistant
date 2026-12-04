@@ -152,6 +152,30 @@ export async function runRequestSelfCheck(document) {
     await readHistory(value);
     if (view.dataset.historyQuery !== '') throw new Error('history commit mismatch');
   });
+  await requestCheckStage('history', async () => {
+    const field = document.querySelector('[data-request-text]');
+    const body = '🙂'.repeat(1000) + 'synthetic detail tail';
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(field, body);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(() => !document.querySelector('[data-request-send]').disabled);
+    await checkTextCompletion(document, wait);
+    await readHistory();
+    const view = document.querySelector('[data-history-detail-view]');
+    async function navigate(button, offset, content) {
+      const revision = view.dataset.detailRevision;
+      if (!button || button.disabled) throw new Error('history commit mismatch');
+      button.click();
+      await wait(() => view.dataset.detailRevision !== revision && !document.querySelector('[data-history-load]').disabled);
+      if (view.dataset.detailOffset !== String(offset) || document.querySelector('[data-history-detail-content]').textContent !== content) throw new Error('history commit mismatch');
+    }
+    // Select the last user row, not an older four-row page entry.
+    const users = document.querySelectorAll('[data-history-role="user"] [data-history-detail]');
+    await navigate(users[users.length - 1], 0, '🙂'.repeat(1000));
+    await navigate(document.querySelector('[data-detail-next]'), 1000, 'synthetic detail tail');
+    if (!document.querySelector('[data-detail-next]').disabled) throw new Error('history commit mismatch');
+    await navigate(document.querySelector('[data-detail-previous]'), 0, '🙂'.repeat(1000));
+    if (!document.querySelector('[data-detail-previous]').disabled) throw new Error('history commit mismatch');
+  });
   for (const [candidate, expected] of [['service-Wal123','synthetic committed WAL history'], ['service-Jrn123','synthetic committed journal history']]) {
   await requestCheckStage('restore', async () => {
     const queryField = document.querySelector('[data-history-query-input]');
@@ -159,6 +183,7 @@ export async function runRequestSelfCheck(document) {
     queryField.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(() => !document.querySelector('[data-history-search]').disabled);
     await checkRecoveryCommit(document, wait, candidate);
+    if (document.querySelector('[data-history-detail-view]').dataset.detailRevision !== '') throw new Error('history commit mismatch');
     if (queryField.value !== '') throw new Error('history commit mismatch');
     await readHistory(expected);
     assertRecoveryHistory(document.querySelector('[data-history-rows]'), expected);

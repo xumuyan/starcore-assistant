@@ -1,3 +1,4 @@
+import { validDetailRequest, validHistoryDetail } from '../history-detail.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 // Private, bounded request/event protocol. No renderer or production data access.
 import { inventoryRetainedSessions } from './retained-inventory.mjs';
@@ -27,6 +28,9 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       value = { type: 'storage', id: event.id };
     } else if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
       value = { type: 'message', role: event.role, content: event.content };
+    } else if (event.type === 'historydetail' && validHistoryDetail(event.detail)) {
+      const { row, offset, total, role, content, next } = event.detail;
+      value = { type: 'historydetail', detail: { row, offset, total, role, content, next } };
     } else if (event.type === 'history' && validHistoryPage(event)) {
       value = { type: 'history', messages: event.messages.map(row => ({ id: row.id, role: row.role, content: row.content, truncated: row.truncated })), before: event.before, next: event.next, ...(event.query ? { query: event.query } : {}) };
     } else if (event.type === 'state' && typeof event.name === 'string') {
@@ -95,12 +99,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { historydetail: ['row', 'offset'], clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
+    if (['historydetail', 'clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
       const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
+      const detail = input.type === 'historydetail';
+      if (detail && !validDetailRequest(input.row, input.offset)) throw new Error('invalid detail cursor');
       const clearing = input.type === 'clearhistory';
       if (clearing && (!validRetainedSession(input.id) || input.confirmed !== true)) throw new Error('invalid clear confirmation');
       const discovering = input.type === 'inventory';
@@ -110,13 +116,13 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!detail && !clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return detail ? adapter.historyDetail(input.row, input.offset) : clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');

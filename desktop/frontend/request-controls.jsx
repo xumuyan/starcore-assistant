@@ -20,6 +20,8 @@ export function RequestControls({ onOpen }) {
   const [text, setText] = useState('');
   const [clearConfirmation, setClearConfirmation] = useState('');
   const [historyQuery, setHistoryQuery] = useState('');
+  const [detail, setDetail] = useState(null);
+  const detailShown = useRef(null);
   const [history, setHistory] = useState(null);
   const navigation = useRef(createHistoryNavigation());
   const [historyNavigation, setHistoryNavigation] = useState(navigation.current.snapshot());
@@ -44,9 +46,10 @@ export function RequestControls({ onOpen }) {
       if (next.phase === 'error') { setInventory(null); setInventoryStatus('通信未确认，不代表没有记录'); }
 
       if (next.event?.type === 'storage') { setRetained(next.event.id); setStorageRevision(String(next.event.revision)); }
+      if (next.event?.type === 'historydetail') { setDetail(next.event); setHistoryError(false); }
       if (next.event?.type === 'history') { const view = navigation.current.accept(next.event); setHistory(view.page); setHistoryNavigation(view); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
-      if (next.event?.name === 'history-cleared') { setMessages([]); setHistory(null); setHistoryQuery(''); setHistoryNavigation(navigation.current.reset()); setClearConfirmation(''); }
+      if (next.event?.name === 'history-cleared') { setMessages([]); setHistory(null); setDetail(null); setHistoryQuery(''); setHistoryNavigation(navigation.current.reset()); setClearConfirmation(''); }
       if (next.event?.name === 'network-enabled') setNetwork('已启用');
       if (next.event?.name === 'network-disabled') setNetwork('关闭');
       if (next.phase === 'error') setNetwork('未确认，请停止通信');
@@ -60,6 +63,7 @@ export function RequestControls({ onOpen }) {
     if (event) trace.current('layout', event.type);
     if (event && shown.current?.dataset.revision === String(event.revision)
       && (event.type !== 'inventory' || inventoryShown.current?.dataset.inventoryRevision === String(event.revision))
+      && (event.type !== 'historydetail' || detailShown.current?.dataset.detailRevision === String(event.revision))
       && (event.type !== 'history' || historyShown.current?.dataset.historyRevision === String(event.revision))) {
       // Runs after React has committed the matching text to our DOM node.
       void controller.current?.commit(event);
@@ -69,7 +73,7 @@ export function RequestControls({ onOpen }) {
   const validConfiguration = validChatOptions({ enabled: true, key, model });
   const validModel = validChatOptions({ enabled: false, key: '', model });
   const event = state.event;
-  const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
+  const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'historydetail' ? '当前记录分段已读取' : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
@@ -92,11 +96,11 @@ export function RequestControls({ onOpen }) {
       </section>
       <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
       <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setDetail(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.restore(resume);
       }}>关闭联网后恢复此编号</Button>
       <Button size="sm" data-storage-recover disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume) || resume === retained} onClick={() => {
-        setRetained(''); setStorageRevision(''); setHistory(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
+        setRetained(''); setStorageRevision(''); setHistory(null); setDetail(null); setHistoryQuery(''); setClearConfirmation(''); setHistoryNavigation(navigation.current.reset()); setMessages([]); setKey(''); setText('');
         void controller.current?.recover(resume);
       }}>保留原库，从回滚日志/WAL恢复副本</Button>
       <p>仅离线且非当前编号；原库和日志不改动。支持完整rollback journal或WAL；WAL校验失败或尾部不完整会拒绝，不静默丢弃记录；SHM仅在副本重建。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
@@ -134,7 +138,15 @@ export function RequestControls({ onOpen }) {
       <Button size="sm" data-history-newer disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !historyNavigation.newer} onClick={() => { void controller.current?.history(historyNavigation.newer, history?.query ?? ''); }}>返回较新记录</Button>
       {historyNavigation.truncated && <p role="status">仅保留最近64步返回路径；仍可继续查看更早记录或重新读取最新记录。</p>}
       <p role="status">{historyError ? '操作失败，历史可能未更新；不是空历史。' : !history ? '尚未读取' : history.messages.length ? '已读取当前页' : history.query && history.next ? '本批未找到匹配，仍可继续更早搜索' : history.query ? '已扫描到底，本页无匹配' : '当前页没有记录'}</p>
-      <div data-history-rows>{history?.messages.map(row => <p key={row.id} data-history-role={row.role}>{row.role === 'user' ? '用户：' : '助理：'}{row.content}{row.truncated ? '（预览已截断，原记录保留）' : ''}</p>)}</div>
+      <div data-history-rows>{history?.messages.map(row => <p key={row.id} data-history-role={row.role}><span data-history-preview>{row.role === 'user' ? '用户：' : '助理：'}{row.content}{row.truncated ? '（预览已截断，原记录保留）' : ''}</span><Button size="sm" data-history-detail={row.id} disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.historyDetail(row.id); }}>分段阅读全文</Button></p>)}</div>
+      <section ref={detailShown} aria-label="当前记录分段正文" data-history-detail-view data-detail-revision={detail?.revision ?? ''} data-detail-offset={detail?.detail.offset ?? ''}>
+        <p>仅显式读取当前隔离会话中的单条记录；每段最多1000个Unicode码点，单条密文上限256 KiB。只保留当前段，不自动加载、复制或联网；每段重新读取，不是数据库快照。失败保留先前段并显示操作失败，不代表记录为空。</p>
+        {detail && <><p>记录{detail.detail.row} · {detail.detail.role === 'user' ? '用户' : '助理'} · 起点{detail.detail.offset} / 共{detail.detail.total}个码点</p>
+          <pre data-history-detail-content style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{detail.detail.content}</pre>
+          <Button size="sm" data-detail-previous disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || detail.detail.offset === 0} onClick={() => { void controller.current?.historyDetail(detail.detail.row, detail.detail.offset - 1000); }}>上一段</Button>
+          <Button size="sm" data-detail-next disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || detail.detail.next === null} onClick={() => { void controller.current?.historyDetail(detail.detail.row, detail.detail.next); }}>下一段</Button>
+          <Button size="sm" data-detail-close disabled={state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => setDetail(null)}>收起正文</Button></>}
+      </section>
     </section>
     <p ref={shown} data-request-event data-revision={event?.revision ?? ''} aria-live="polite">{content}</p>
   </section>;

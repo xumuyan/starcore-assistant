@@ -11,7 +11,10 @@ export function assertRecoveryHistory(rows, first) {
     const text = Array.from(contents[index]);
     const expected = (role === 'user' ? '用户：' : '助理：') + text.slice(0, 1000).join('')
       + (text.length > 1000 ? '（预览已截断，原记录保留）' : '');
-    if (row.dataset.historyRole !== role || row.textContent !== expected || row.children.length !== 0) {
+    const preview = row.children[0], button = row.children[1];
+    if (row.children.length !== 2 || !preview || !button || preview.dataset.historyPreview === undefined
+      || button.dataset.historyDetail === undefined || button.textContent !== '分段阅读全文'
+      || preview.children.length !== 0 || row.dataset.historyRole !== role || preview.textContent !== expected) {
       throw new Error('history commit mismatch');
     }
   }

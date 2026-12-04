@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261205-002）：113原58/1595/175、debug/WebView及e08f839发布证据复用。新增当前隔离会话清空，离线/idle/精确当前编号/显式确认，经React/Rust/sidecar请求归属与ACK，失败不报空库；取消不是回滚、不是安全擦除。最终相关46/46、651.779542ms/0；Rust72/72、5.29s/0；mac构建0未安装；初始4测试失败与E0004编译失败保留，最终debug49.15s/0、两轮实际WebView PASS/源未变，默认并发完整1604/1604、185815.014958ms/0，无失败/取消/跳过；未安装。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[清空证据](docs/verification/2026-12-05-tauri-history-clear.md)。
+当前下一步（SC-20261205-003）：新增当前隔离正文分段阅读，256 KiB密文读前限制/每段1000码点/单段缓存/精确DOM ACK，错误非空记录、恢复清空正文；相关48/48、534.799875ms/0，Rust/build/WebView/完整结果后记，不代表整体验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[正文证据](docs/verification/2026-12-05-tauri-history-detail.md)。
+
+历史确认清空（SC-20261205-002）：113原58/1595/175、debug/WebView及e08f839发布证据复用。新增当前隔离会话清空，离线/idle/精确当前编号/显式确认，经React/Rust/sidecar请求归属与ACK，失败不报空库；取消不是回滚、不是安全擦除。最终相关46/46、651.779542ms/0；Rust72/72、5.29s/0；mac构建0未安装；初始4测试失败与E0004编译失败保留，最终debug49.15s/0、两轮实际WebView PASS/源未变，默认并发完整1604/1604、185815.014958ms/0，无失败/取消/跳过；未安装。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[清空证据](docs/verification/2026-12-05-tauri-history-clear.md)。
 
 历史异步取消（SC-20261205-001）：112原49/1585/174和debug/WebView及成功push/独立remote61a751e复用，live远端SSL超时128，旧成功发布不改写。close立即观察service.cancel返回值并等待settle再清理；旧6项/1通过/5失败、174.976958ms/1，相关57/57、752.514542ms/0，新debug5.96s/0、两轮实际WebView PASS/源未变。续检startup catch自主cleanup导致重叠测试1失败，已转交closing owner；最终相关58/58、1684.283375ms/0、debug15.88s/0和两轮WebView PASS。第一次完整运行期间修改源码不能作为最终证据，中间完整1595项/1594通过/1失败、157607.713917ms/1（重叠用例），修正后最终完整1595/1595、176711.578458ms/0，无失败/取消/跳过。只覆盖close调用点，当前服务cancel同步、测试合成；永久阻塞与真实资源drain未验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实加密配置历史迁移备份回滚、真实唤醒连续对话声音字幕右Ctrl听写跨应用写入、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装与Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[异步取消证据](docs/verification/2026-12-05-tauri-async-cancel-drain.md)。
 
@@ -839,3 +841,9 @@ SC005 最终完整回归751项747 pass/4 fail；文档检查24/24。环境恢复
 
 
 SC-20261115-006 独立安全修正：静态审查发现旧 Node/Rust stop CLI 绕过测试注入，临时 HOME 无法隔离 gui/UID 域。已统一命令注入并严格检查两次倒序 bootout、两次状态 print；bootout 失败仍继续。专项 Node/隔离7/7、Rust控制6/6、宿主对照8/8、首次完整755/755、最终完整756/756、build:mac:check通过。SC005环境暂停是历史检查点，本批安全修正后的全绿解除本轮回归失败阻塞，不推断设备或历史超时根因已修复；SC021/T0/T1/G1～G6均不据此验收。
+
+
+SC-20261205-003验证追加：相关54/54、Rust73/73、mac构建及最终debug4.31s/两轮WebView合成通过，首轮恢复DOM断言失败已针对修正；初次完整1612中1610通过/1失败/1取消（178522.205958ms/1），两个失败文件独立7/7不能替代全量，原因未定，二次确认运行中。本批暂不记整项验收；详见正文证据，完整范围不变。
+
+
+2026-12-05 01:04:29 +08:00 最终全量确认：默认并发npm test 1612/1612、155260.664417ms/exit0，0fail/cancelled/skipped/todo（/private/tmp/moss-r115-full-confirm.log/.exit）。没有产品代码/测试修改，仅追加真实日志；首次全量两个失败仍保留、根因未证明，二次通过不构成长稳验收。本批代码/相关/Rust/mac/debug/实际合成WebView和完整回归已取得成功结果，完整新版仍未交付，T1未整体验收。提交前最终文档检查与普通push/独立remote另据实际输出，不预填成功。

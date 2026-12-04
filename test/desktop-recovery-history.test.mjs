@@ -10,13 +10,12 @@ import { recoverSession } from '../desktop/sidecar/recover-session.mjs';
 import { recoveryHistoryContents, assertRecoveryHistory } from '../desktop/frontend/recovery-history-check.mjs';
 function dom(first) {
  return {children:recoveryHistoryContents(first).map((content,i)=>{
- const chars=Array.from(content);return {dataset:{historyRole:i%2?'assistant':'user'},children:[],
- textContent:(i%2?'助理：':'用户：')+chars.slice(0,1000).join('')+(chars.length>1000?'（预览已截断，原记录保留）':'')};
+ const chars=Array.from(content);return {dataset:{historyRole:i%2?'assistant':'user'},children:[{dataset:{historyPreview:''},children:[],textContent:(i%2?'助理：':'用户：')+chars.slice(0,1000).join('')+(chars.length>1000?'（预览已截断，原记录保留）':'')},{dataset:{historyDetail:String(i+1)},textContent:'分段阅读全文'}]};
  })};
 }
 test('exact history DOM validation rejects truncation, role, order, extra nodes and markup injection',()=>{
  const first='synthetic committed WAL history';assertRecoveryHistory(dom(first),first);
- for(const corrupt of [r=>r.children.pop(),r=>r.children.reverse(),r=>r.children[1].textContent+='x',r=>r.children[2].dataset.historyRole='assistant',r=>r.children[3].children.push({}),r=>r.children[2].textContent=r.children[2].textContent.replace('（预览已截断，原记录保留）','')]){
+ for(const corrupt of [r=>r.children.pop(),r=>r.children.reverse(),r=>r.children[1].children[0].textContent+='x',r=>r.children[2].dataset.historyRole='assistant',r=>r.children[3].children.push({}),r=>r.children[0].children[0].children.push({}),r=>r.children[0].children[1].textContent='wrong',r=>delete r.children[0].children[1].dataset.historyDetail,r=>r.children[2].children[0].textContent=r.children[2].children[0].textContent.replace('（预览已截断，原记录保留）','')]){
  const rows=dom(first);corrupt(rows);assert.throws(()=>assertRecoveryHistory(rows,first),/history commit mismatch/);
  }
  assert.throws(()=>assertRecoveryHistory(null,first));

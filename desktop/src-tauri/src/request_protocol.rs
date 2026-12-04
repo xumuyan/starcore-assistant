@@ -14,6 +14,7 @@ fn retained_id(id: &str) -> bool {
 pub enum Request {
     Text { text: String }, Poll {},
     History { before: u64, #[serde(default, skip_serializing_if = "Option::is_none")] query: Option<String> },
+    Historydetail { row: u64, offset: u64 },
     Clearhistory { id: String, confirmed: bool },
     Inventory {}, Storage {}, Restore { id: String }, Recover { id: String },
     Configure { enabled: bool, key: String, model: String },
@@ -28,6 +29,7 @@ impl Request {
                 let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
                 key_valid && !model.is_empty() && model.len() <= 100 && model.bytes().all(|c| c.is_ascii_alphanumeric() || b"._:/-".contains(&c))
             }
+            Self::Historydetail { row, offset } => positive(*row) && *offset <= 262144 && offset % 1000 == 0,
             Self::Clearhistory { id, confirmed } => *confirmed && retained_id(id),
             Self::Storage {} | Self::Inventory {} => true,
             Self::Restore { id } | Self::Recover { id } => retained_id(id),
@@ -52,8 +54,21 @@ pub struct HistoryMessage { pub id: u64, pub role: String, pub content: String, 
 pub struct InventoryCandidate { pub id: String, pub layout: String, pub authenticated: bool }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct HistoryDetail { pub row: u64, pub offset: u64, pub total: u64, pub role: String, pub content: String, pub next: Option<u64> }
+impl HistoryDetail {
+    fn valid(&self) -> bool {
+        self.row > 0 && self.row <= MAX_SAFE && self.offset <= 262144 && self.offset % 1000 == 0
+            && self.total <= 262144 && (self.offset == 0 || self.offset < self.total)
+            && matches!(self.role.as_str(), "user" | "assistant")
+            && self.content.chars().count() as u64 == 1000.min(self.total.saturating_sub(self.offset))
+            && self.next == if self.offset + 1000 < self.total { Some(self.offset + 1000) } else { None }
+    }
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Event {
     pub session: String, pub request: u64, pub revision: u64,
+    #[serde(skip_serializing_if = "Option::is_none")] pub detail: Option<HistoryDetail>,
     #[serde(skip_serializing_if = "Option::is_none")] pub candidates: Option<Vec<InventoryCandidate>>,
     #[serde(skip_serializing_if = "Option::is_none")] pub authenticated: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")] pub id: Option<String>,
@@ -82,6 +97,10 @@ impl Reply {
             || self.completion.as_ref().is_some_and(|v| !positive(v.request)) { return false; }
         if let Some(event) = &self.event {
             if self.queued == 0 || event.session != session || !positive(event.request) || !positive(event.revision) { return false; }
+            if event.kind == "historydetail" {
+                return event.detail.as_ref().is_some_and(HistoryDetail::valid) && event.candidates.is_none() && event.authenticated.is_none() && event.id.is_none() && event.messages.is_none() && event.before.is_none() && event.query.is_none() && event.next.is_none() && event.role.is_none() && event.content.is_none() && event.name.is_none() && event.code.is_none();
+            }
+            if event.detail.is_some() { return false; }
             if event.kind != "history" && event.query.is_some() { return false; }
             if event.kind == "inventory" {
                 if event.authenticated != Some(false) || event.id.is_some() || event.messages.is_some() || event.before.is_some() || event.next.is_some() || event.role.is_some() || event.content.is_some() || event.name.is_some() || event.code.is_some() { return false; }
@@ -225,4 +244,21 @@ mod search_tests {
         }
     }
 
+}
+
+#[cfg(test)]
+mod detail_tests {
+    use super::*;
+    #[test] fn detail_cursor_and_exclusive_chunk_are_bounded() {
+        assert!(Request::Historydetail{row:1,offset:1000}.valid());
+        for (row,offset) in [(0,0),(1,1),(1,263000),(MAX_SAFE+1,0)] {assert!(!Request::Historydetail{row,offset}.valid());}
+        assert!(serde_json::from_str::<Request>(r#"{"type":"historydetail","row":1,"offset":0,"path":"x"}"#).is_err());
+        let raw=r#"{"session":"s","sequence":1,"phase":"ready","activeRequest":null,"completion":null,"queued":1,"event":{"session":"s","request":1,"revision":1,"type":"historydetail","detail":{"row":1,"offset":1000,"total":1001,"role":"user","content":"🙂","next":null}}}"#;
+        let mut reply:Reply=serde_json::from_str(raw).unwrap();assert!(reply.valid("s",1));
+        reply.event.as_mut().unwrap().detail.as_mut().unwrap().next=Some(2000);assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().detail.as_mut().unwrap().next=None;
+        reply.event.as_mut().unwrap().query=Some("mixed".into());assert!(!reply.valid("s",1));
+        reply.event.as_mut().unwrap().query=None;reply.event.as_mut().unwrap().kind="history".into();assert!(!reply.valid("s",1));
+        assert!(serde_json::from_str::<Reply>(&raw.replace("\"row\":1","\"path\":\"private\",\"row\":1")).is_err());
+    }
 }

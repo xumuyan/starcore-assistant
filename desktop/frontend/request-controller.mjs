@@ -1,3 +1,4 @@
+import { validDetailRequest } from '../history-detail.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import { validChatOptions } from '../chat-configuration.mjs';
 import { scheduleRequest, unscheduleRequest } from './request-scheduler.mjs';
@@ -68,6 +69,10 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'history', before, ...(query ? { query } : {}) });
   }
+  function historyDetail(row, offset = 0) {
+    if (!validDetailRequest(row, offset) || busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    cancelled = false; return command({ type: 'historydetail', row, offset });
+  }
   function clearHistory(id, confirmed) {
     if (confirmed !== true || typeof id !== 'string' || !/^service-[A-Za-z0-9]{6}$/.test(id) || busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
     cancelled = false; return command({ type: 'clearhistory', id, confirmed });
@@ -107,5 +112,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, configure, history, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  return { open, text, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

@@ -2,9 +2,10 @@
 use std::collections::VecDeque;
 use crate::request_protocol::{Request, Reply};
 #[derive(Clone, Copy)]
-pub enum Kind { Open, Text, Poll, History, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
+pub enum Kind { Open, Text, Poll, History, Historydetail, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
 impl Kind {
     pub fn of(request: &Request) -> Self { match request {
+        Request::Historydetail {..} => Self::Historydetail,
         Request::Clearhistory {..} => Self::Clearhistory,
         Request::Text {..} => Self::Text, Request::Poll {} => Self::Poll,
         Request::Inventory {} => Self::Inventory, Request::History {..} => Self::History, Request::Storage {} => Self::Storage,
@@ -13,7 +14,7 @@ impl Kind {
         Request::Configure {enabled:false,..} => Self::Disable,
         Request::Ack {..} => Self::Ack, Request::Cancel {..} => Self::Cancel,
     }}
-    fn word(self) -> &'static str { match self { Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
+    fn word(self) -> &'static str { match self { Self::Historydetail=>"historydetail",Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
 }
 #[derive(Clone, Copy)]
 pub enum Boundary { Enter, Worker, Paced, Locked, Written, Received, Validated, Retiring, Retired, Returned, Failed }

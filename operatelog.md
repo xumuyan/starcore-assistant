@@ -3379,3 +3379,32 @@
 ### 最终验证补记
 
 北京时间：2026-12-05 00:33:59 +08:00读取结果。最终debug49.15s/exit0（r114-build-final），两轮实际WebView含确认清空/重读为空、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0（r114-webview-final）。默认并发完整npm test 1604/1604、185815.014958ms/exit0，无失败/取消/跳过/todo（r114-full）。初始文档176/176、1084.082625ms/0，最终文档修改后再检查；git diff --check提交前检查。没有重复113未变成功操作，保留本轮初始失败。确认草稿两个恢复入口均清除，最终构建含此修正。只在临时隔离数据库/合成恢复副本执行；未读.local/或生产数据、未安装。完整目标未交付，T1未整体验收。普通push及独立远端哈希核对在提交后执行，不预先填写成功。
+
+
+## SC-20261205-003 隔离历史正文分段阅读
+
+- 北京时间：2026-12-05 00:48:16 +08:00记录已得结果。
+- 修改或新增：React分段正文、前后段与收起；controller/Rust/sidecar/adapter接通闭合命令事件，length(data)读前上限256 KiB，每段1000Unicode码点，不缓存全文；精确正文DOM revision后ACK，恢复和清空重置。
+- 遇到的难题：历史预览截断导致后部搜索命中不可读，不能通过扩大单个IPC事件解决。
+- 处理方式：显式单段读取/码点偏移及精确next/失败保留旧段；相关临时加密SQLite/协议/DOM结构测试，不触及生产。
+- 验证结果：初始42/42、476.615333ms/0，最终相关48/48、534.799875ms/0；Rust/build/WebView/完整后记。114的46/72/1604/176及构建/WebView/push/exactremote5ad89bf成功复用，未重复未变检查。
+- 遗留问题：非快照/流式解密、超限正文拒绝、无硬时间/RSS或物理清零保证；字素可跨段，真实键盘/VoiceOver未验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261205-003] add bounded isolated history detail viewer`。证据docs/verification/2026-12-05-tauri-history-detail.md。
+
+
+### 2026-12-05 01:03:35 +08:00 实际验证追加
+
+- Rust cargo test：73/73、4.88s/exit0（r115-rust），包含新请求游标、嵌套闭合字段、detail与其他事件互斥校验；未以wrapper隐藏stderr。
+- 首轮debug 40.09s/0；首轮实际WebView exit1，T1_REQUEST_FAILURE restore history/T1_WEBVIEW_CHECK FAIL。定位旧assertRecoveryHistory仍断言每行没有子元素，新增按钮使断言不再适用。预览包入独立span，保持逐字角色/顺序/截断全文校验和预览禁止嵌套元素；另校验恰好两个子节点、按钮固定标签/数据字段。新增破坏按钮/嵌套节点等负例，非移除断言。
+- 完整相关54/54、1021.036166ms/exit0（r115-related-complete），包括恢复history/check。最终debug 4.31s/0、两轮实际合成WebView的start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/0（r115-build-final、webview-final）。这不是真实键盘、VoiceOver、绘制/阅读或供应商验收。
+- npm run build:mac:check APP_BUILT/RUST_HOST_READY/exit0；仅dist构建，不安装。后续修正只有前端恢复DOM及测试，Rust/mac未变成功结果复用。初次docs177/177、682.016708ms/0。
+- 第一次默认并发npm test：1612tests/1610pass/1fail/1cancelled/0skip/0todo、178522.205958ms/exit1。rust-state.test.mjs:53 missing, invalid or mismatched keys失败于line71 null !== 0（23170.458125ms），spawnSync固定5000ms但该断言未记录signal/error，不从null推断具体退出原因。service.test.mjs:17超时20004.639459ms/test timed out after 20000ms。两项原本5秒/20秒预算不改、并发不改；全量失败不能记通过。
+- 先看进程comm和原始失败及测试代码，再对两个失败文件诊断：7/7、6356.840834ms/exit0（r115-failure-diagnostic）。未复现不是因果解释，不能证明历史失败被修好；未凭PID猜测杀进程。全量二次原配置确认运行中，未盲目循环重试。
+- 首次live远端查询exit128，Operation too slow / Less than 1 bytes/sec transferred the last 10 seconds（r115-remote-before）；不是远端不一致证明。原114成功推送证据仍仅代表当时。
+
+完整版/生产数据/安装状态不变。
+
+
+2026-12-05 01:04:29 +08:00 最终全量确认：默认并发npm test 1612/1612、155260.664417ms/exit0，0fail/cancelled/skipped/todo（/private/tmp/moss-r115-full-confirm.log/.exit）。没有产品代码/测试修改，仅追加真实日志；首次全量两个失败仍保留、根因未证明，二次通过不构成长稳验收。本批代码/相关/Rust/mac/debug/实际合成WebView和完整回归已取得成功结果，完整新版仍未交付，T1未整体验收。提交前最终文档检查与普通push/独立remote另据实际输出，不预填成功。
+
+- 提交前文档结果：177/177、618.986083ms/exit0（r115-final-docs）；git diff --check通过。最终追加本结果后再检查文档，未修改产品代码。

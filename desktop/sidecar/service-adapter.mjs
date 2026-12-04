@@ -7,6 +7,7 @@ import { validChatOptions, boundedChatFetch } from './chat-options.mjs';
 import { validateInWorker } from './restore-worker.mjs';
 import { validRetainedSession } from './retained-session.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
+import { readHistoryDetail } from './read-history-detail.mjs';
 import { searchHistory } from './search-history.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
@@ -139,6 +140,11 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     });
     sink({ type: 'history', messages, before, next: found ? found.next : rows.length === 4 ? rows[0].id : null, ...(query ? { query } : {}) });
   }
+  function historyDetail(row, offset) {
+    ready();
+    if (pending) throw new Error('operation still draining');
+    sink({ type: 'historydetail', detail: readHistoryDetail(service.memory, row, offset) });
+  }
   function clearHistory(id, confirmed) {
     ready();
     if (pending) throw new Error('operation still draining');
@@ -182,5 +188,5 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   // Opaque local ID only; never automatically forwarded through event/wire IPC.
   const retainedSession = () => retained ?? null;
-  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, clearHistory, close });
+  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, historyDetail, clearHistory, close });
 }
