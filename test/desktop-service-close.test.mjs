@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServiceAdapter } from '../desktop/sidecar/service-adapter.mjs';
+import { AssistantService } from '../src/assistant-service.mjs';
+
+const turn = () => new Promise(resolve => setImmediate(resolve));
+async function fixture(t) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-adapter-close-')));
+  const adapter = createServiceAdapter({ root, emit() {} });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(async () => { try { await adapter.close(); } catch { /* tested below */ } });
+  await adapter.start();
+  return adapter;
+}
+for (const failure of [undefined, new Error('synthetic cancel failure')]) {
+  for (const rejected of [false, true]) test(`adapter close drains after cancel throws ${failure === undefined ? 'undefined' : 'Error'}; operation rejected=${rejected}`, { timeout: 3000 }, async t => {
+    const adapter = await fixture(t), gate = Promise.withResolvers();
+    let service, cancels = 0, closes = 0;
+    t.mock.method(AssistantService.prototype, 'text', function () { service = this; return gate.promise; });
+    const operation = adapter.text('synthetic close operation');
+    const observed = operation.catch(error => { assert.equal(error, 'synthetic operation failure'); });
+    await turn();
+    const originalClose = service.memory.close.bind(service.memory);
+    t.mock.method(service.memory, 'close', () => { closes++; originalClose(); });
+    t.mock.method(service, 'cancel', () => { cancels++; throw failure; });
+    let close;
+    try {
+      assert.doesNotThrow(() => { close = adapter.close(); });
+      const result = assert.rejects(close, error => error === failure);
+      assert.equal(adapter.close(), close);
+      let settled = false; close.then(() => { settled = true; }, () => { settled = true; });
+      await turn();
+      assert.equal(settled, false); assert.equal(closes, 0); assert.equal(cancels, 1);
+      assert.equal(adapter.status().phase, 'draining'); assert.equal(adapter.status().network, false);
+      assert.throws(() => adapter.text('late'), /not ready/);
+      if (rejected) gate.reject('synthetic operation failure'); else gate.resolve();
+      await observed; await result;
+      assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+      assert.deepEqual(service.keys, {}); assert.equal(adapter.close(), close); assert.equal(cancels, 1);
+    } finally { gate.resolve(); await observed; if (close) await close.catch(() => {}); }
+  });
+}
+test('close reserves identity before a cancellation callback reenters close', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, nested, cancels = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic reentrant close');
+  t.mock.method(service, 'cancel', () => { if (++cancels === 1) nested = adapter.close(); });
+  const close = adapter.close();
+  assert.equal(nested, close); await close; assert.equal(cancels, 1);
+  assert.equal(adapter.status().phase, 'closed');
+});
+test('close attempts database cleanup once and keeps the first falsy cancellation error', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic cleanup faults');
+  const originalClose = service.memory.close.bind(service.memory);
+  t.mock.method(service, 'cancel', () => { throw undefined; });
+  t.mock.method(service.memory, 'close', () => { closes++; originalClose(); throw new Error('synthetic cleanup failure'); });
+  let close; assert.doesNotThrow(() => { close = adapter.close(); });
+  await assert.rejects(close, error => error === undefined);
+  assert.equal(adapter.close(), close); assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+});
+test('close during startup still waits configure settlement after cancellation throws', { timeout: 3000 }, async t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-adapter-start-close-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const gate = Promise.withResolvers(), entered = Promise.withResolvers(); let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'configure', function () { service = this; entered.resolve(); return gate.promise; });
+  const adapter = createServiceAdapter({ root, emit() {} });
+  const starting = adapter.start(); await entered.promise;
+  const originalClose = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; originalClose(); });
+  t.mock.method(service, 'cancel', () => { throw undefined; });
+  const closing = adapter.close(), result = assert.rejects(closing, error => error === undefined);
+  try {
+    await turn(); assert.equal(closes, 0); assert.equal(adapter.status().phase, 'draining');
+  } finally { gate.resolve(); await starting; await result; }
+  assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+});
+test('database close failure rejects the stable completion without retrying cleanup', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic database close fault');
+  const originalClose = service.memory.close.bind(service.memory), failure = new Error('synthetic database close');
+  t.mock.method(service.memory, 'close', () => { closes++; originalClose(); throw failure; });
+  const close = adapter.close(); await assert.rejects(close, error => error === failure);
+  assert.equal(adapter.close(), close); assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
+});

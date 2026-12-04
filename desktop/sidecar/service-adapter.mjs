@@ -130,14 +130,21 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     if (phase === 'closed') return Promise.resolve(status());
     phase = 'draining'; acceptingEvents = false; network = false;
     startupAbort.abort();
-    service?.cancel();
-    closing = (async () => {
+    // Publish one completion before cancellation can throw or reenter close.
+    const completion = Promise.withResolvers();
+    closing = completion.promise;
+    let failed = false, failure;
+    const recordFailure = error => { if (!failed) { failed = true; failure = error; } };
+    try { service?.cancel(); } catch (error) { recordFailure(error); }
+    (async () => {
       try { await starting; } catch { /* start caller receives failure; drain still waits */ }
       try { await pending; } catch { /* original caller receives operation failure */ }
       try { if (service) service.keys = {}; service?.memory.close(); }
+      catch (error) { recordFailure(error); }
       finally { service = undefined; phase = 'closed'; }
+      if (failed) throw failure;
       return status();
-    })();
+    })().then(completion.resolve, completion.reject);
     return closing;
   }
   // Opaque local ID only; never automatically forwarded through event/wire IPC.
