@@ -7,6 +7,7 @@ import { createDecipheriv, createSecretKey } from 'node:crypto';
 import { setImmediate as yieldTurn } from 'node:timers/promises';
 import { createRestoreBudget, RESTORE_LIMITS } from './restore-budget.mjs';
 import { DatabaseSync } from 'node:sqlite';
+import { createRestoreAAD } from './restore-aad.mjs';
 
 // CASE is lazy in SQLite: invalid type/size never crosses the JS boundary as
 // a blob. One ordered scan replaces one extra primary-key lookup per record.
@@ -69,6 +70,7 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
     // each row. This is statement-local; schema/metadata reads remain objects.
     const rows = db.prepare(RESTORE_ROW_QUERY);
     rows.setReturnArrays(true);
+    const aad = createRestoreAAD();
     for (const [rowId, size, kind, bytes] of rows.iterate(32, RESTORE_LIMITS.rowBytes)) {
       signal?.throwIfAborted();
       if (!Number.isSafeInteger(rowId) || rowId < 1) throw new Error('invalid retained session');
@@ -81,7 +83,7 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
       const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
-      cipher.setAAD(Buffer.from(`jarvis/v1/message/${rowId}`)); cipher.setAuthTag(data.subarray(-16));
+      cipher.setAAD(aad(rowId)); cipher.setAuthTag(data.subarray(-16));
       const plaintext = cipher.update(data.subarray(16, -16));
       // Authenticate before parsing or exposing update()'s provisional plaintext.
       // GCM normally returns an empty tail: avoid copying the complete plaintext

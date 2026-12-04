@@ -2602,3 +2602,18 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-034] assemble offline source review packets`。第66轮已发布且核对；本批提交后普通push再核对，不等同部署。
 
 最终相关含文档143/143、1090.336083ms（/tmp/moss-r67-related2.log）；完整默认并发npm test未通过：1327总计、1326通过、0fail、1cancelled、110421.093542ms、exit1（/tmp/moss-r67-full.log/exit）。原最大行15秒期限触发test timed out after 15000ms，15058.690042ms；authenticate4228ms、worker receipt9722/exit9771ms、over-limit14325ms、corrupt-over-limit14665ms，无complete标记。worker实际退出但后续整项超时，不能误写supervisor未退出/未通过认证；与历史整项超时类别一致，根因未关闭。未改恢复代码、并发或期限，未重跑刷PASS。实际审查包/专项通过不替代完整回归；本批保留为未整体验收提交，非发布批准。动作后无相关cargo/rustc/probe/git-remote残留，未对无关进程或数据清理；git diff --check通过。
+
+## SC-20261204-035 恢复AAD局部缓冲
+
+- 北京时间：2026-12-04 11:06:40 +08:00记录，第68轮69232122e916feeaaefbe1db6559865827d597b7续作；跟踪干净/原.local/不动，无相关残留，规则计划日志已读。第67轮独立139/139与完整1326通过/1取消exit1原日志核实；不重复已成功审查包生成、下载或旧验证。
+- 修改或新增：restore-aad每次验证33字节/16视图，retained-session接线；4项真实GCM/SQLite/全部1..50000及高位ID/长度缩短/错误AAD/隔离/原件保护测试；PLAN与验证文档。
+- 遇到的难题：历史整项15秒超时虽worker9771ms退出仍未complete，根因未关闭。初始ls-remote低速10秒失败。
+- 处理方式：检查逐行分配，减少不必要完整AAD Buffer，不放宽预算或并发/认证；保留历史失败与来源限制。不重复push已成功提交，最终普通push核对另记。
+- 验证结果：相关31/31、3656.826584ms；500000次构造旧/新/新/旧150.11275/46.247792/38.538917/171.388375ms，只证明单路径构造观察，不宣称完整恢复或内存/功耗改善。原生/构建/WebView/完整另记；本批不安装、不读取私人数据、无真机业务验收。
+- 遗留问题：恢复历史稳定性/迁移回滚生产单消费者、20全文/SDK/NOTICE/MPL持久分发/422待审查/最终来源签名release、真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标未验收；T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-restore-aad.md；/tmp/moss-r68-{related.log,aad-bench.log,remote-before.txt}。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-035] reuse validation-local restore AAD views`。提交后普通push再核对，不等同部署。
+
+新增AAD/文档135/135、1655.951875ms（/tmp/moss-r68-docs.log）。Rust实际子进程68/68、5.55s、exit0（native.log/exit）；Tauri debug重嵌入构建1m12s成功、exit0（build.log/exit）；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED及T1_WEBVIEW_CHECK PASS、exit0（webview.log/exit）。动作后无probe/cargo/rustc残留，无安装、物理输入或真实业务验收。未修改原生源码，非安装Swift构建复用此前证据，不冒充本轮执行。完整回归另记。
+
+完整默认并发npm test未通过：1332总计、1331通过、0fail、1cancelled、95618.199083ms、exit1（/tmp/moss-r68-full.log/exit）。最大行原15秒期限超时15135.376709ms；populate33/authenticate5207ms、worker receipt8705/exit8723ms、over-limit14039/corrupt-over-limit14811ms，无complete标记。全部250000加密调用已观察，实际worker退出不等于整项通过。AAD构造优化未解决整项超时；不能按两次不同调度负载的时间差宣称全流程提速或根因关闭。失败保留，不移动准备阶段出15秒计时、不提高期限、不串行化、不重跑刷PASS；下一步须同时诊断fixture准备/调度与后续拒绝阶段，仍需完整稳定性证据。本批仅局部语义与原生链路验证，未整体验收。
