@@ -3157,3 +3157,19 @@
 北京时间2026-12-04 20:48:44 +08:00读取完整回归结果。相关25/25（1266.405ms/0），文档164/164（702.136834ms/0）。完整默认并发npm test 1534/1534、110372.277792ms/exit0，无失败取消跳过；/private/tmp/moss-r102-full.log/.exit保留。三次夹具失败和两次负向保留，不靠增预算/重试/降低并发通过；修正fixture后仅运行一次完整回归。完整回归含Rust构建，不重复应用构建或安装。
 
 仅协议writer未完成字节有界，不是总资源/自然管道拥堵/有效ASR/整壳真实业务验收，全目标与历史97/74/76缺口保留。diff check通过，最终文档和普通push/独立远端另报。首次实时远端超时仍保留；无新goal_verdict调用/验收登记。
+
+## SC-20261204-068 stdout无error终止的drain
+
+- 北京时间：2026-12-04 20:55:48 +08:00读取专项；起点8f9b31ce262f356d6d7e3c2030a4010842dbde18/跟踪干净。102轮25/1534/164与最终文档431.302416ms复用（正文702.136834ms较早）；旧push128。本轮实时远端原df3d9b6后普通补推exit0，随后独立远端查询外层20s中断/另一次低速10s128，未记独立远端通过。
+- 修改或新增：host观察finish/close，非主动最终结束置输出失败并shutdown，记录actual terminal避免重复finished/end等待；四项实际host受控终止×合成ASR结果及hook/证据计划文档检查。
+- 遇到的难题：无error终止不触发退出；初版监听后重复finish特殊process.stdout导致等待直至看门狗强杀。相关外层15s中断，无完整exit，先检查日志/进程，不杀不明Node。
+- 处理方式：只有实际terminal事件才记终止；继续等pending/dictation/ASR/存储，已终止输出不重复end；正常host最终end另用finishingOutput区分且保留finish helper。
+- 验证结果：旧实现4/4失败586.273042ms/1；初版r103-related日志不完整无exit，独立诊断r103-terminal四项SIGKILL失败16118.635333ms/1；修正相关23/23、975.921959ms/0。受控stdout destroy/end、真实host/队列/SQLite但合成ASR/IPC，不是自然parent关闭/有效模型/整壳验收；完整回归/文档后记。
+- 遗留问题：永久未settle/无terminal/stderr/构造期/总资源/父强杀/历史97/74/76仍未闭环。未改原生/T1嵌入，复用既有构建，未安装未读.local/。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-068] drain host on unexpected output termination`。
+
+### 第103轮最终实际结果
+
+北京时间2026-12-04 20:59:05 +08:00读取完整回归结果。相关23/23（975.921959ms/0），文档165/165（516.794625ms/0）。完整默认并发npm test 1539/1539、88630.679625ms/exit0，无失败取消跳过；/private/tmp/moss-r103-full.log/.exit保留。原实现4/4失败、初版不完整相关日志和4/4看门狗诊断失败保留；未延长预算或降并发，修正后仅一次完整回归。完整npm含Rust构建，不重复应用构建/安装。
+
+仅actual stdout终止时drain，不是有效ASR/自然管道故障/整壳业务验收，全目标与历史97/74/76缺口保留。diff check通过；旧批补推0，但截至上述时间独立远端未确认；本批普通push/最终文档和独立远端另报。无新goal_verdict工具调用或登记。

@@ -12,9 +12,15 @@ import { AssistantDictationHost } from './assistant-dictation-host.mjs';
 import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 
 process.umask(0o077);
-let outputFailed = false, inputFailed = false, capacityFailed = false;
+let outputFailed = false, inputFailed = false, capacityFailed = false, finishingOutput = false, outputTerminated = false;
 // Keep broken-pipe errors from skipping owned work/resource cleanup.
 process.stdout.on('error', () => { outputFailed = true; shutdown(); });
+// A terminal output channel cannot deliver future responses even without EPIPE.
+// Only the host's final end(), after all producers settle, is intentional.
+for (const terminal of ['finish', 'close']) process.stdout.on(terminal, () => {
+  outputTerminated = true;
+  if (!finishingOutput) { outputFailed = true; shutdown(); }
+});
 const output = createAssistantOutputBudget(process.stdout, {
   onFailure: () => { outputFailed = true; shutdown(); },
 });
@@ -86,7 +92,8 @@ function shutdown() {
     await dictation.drain();
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
-    try { await finishAssistantOutput(process.stdout); } catch { code = 1; }
+    finishingOutput = true;
+    try { if (!outputTerminated) await finishAssistantOutput(process.stdout); } catch { code = 1; }
     if (outputFailed || inputFailed || capacityFailed) code = 1;
     clearInterval(draining);
     process.exit(code);
