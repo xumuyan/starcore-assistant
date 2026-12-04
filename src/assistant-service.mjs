@@ -62,11 +62,14 @@ export class AssistantService {
     catch { this.error('无法读取本机聊天列表，请确认 Codex 已启动'); }
   }
   async prepareASR() {
-    if (this.asrReady) return;
-    if (!existsSync(this.config.modelPath)) throw new Error('未找到本地模型，请在设置里选择 Qwen3 ASR GGUF 文件');
+    if (this.asrReady) return true;
+    const generation = this.generation, modelPath = this.config.modelPath;
+    if (!existsSync(modelPath)) throw new Error('未找到本地模型，请在设置里选择 Qwen3 ASR GGUF 文件');
     this.state('loading', '正在加载 Qwen3 本地识别模型');
-    const backend = await this.asr.load(this.config.modelPath);
+    const backend = await this.asr.load(modelPath);
+    if (generation !== this.generation || modelPath !== this.config.modelPath) return false;
     this.asrReady = true; this.emit({ type: 'asr', ready: true, backend });
+    return true;
   }
   cancel() {
     this.generation++; this.controller?.abort(); this.controller = null; this.busy = false; this.playing = false;

@@ -4,6 +4,7 @@ import {CodexTaskStatus} from './codex-task-status.mjs';
 import { createInterface } from 'node:readline';
 import { AssistantService } from './assistant-service.mjs';
 import { LocalASR } from './assistant-asr.mjs';
+import { setAssistantListening } from './assistant-listening.mjs';
 import { AssistantDictationHost } from './assistant-dictation-host.mjs';
 import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 
@@ -27,18 +28,7 @@ input.on('line', line => {
     switch (event.type) {
       case 'tasks': emit(taskStatus.snapshot()); break;
       case 'configure': await assistant.configure(event.settings, event.keys); break;
-      case 'listen':
-        assistant.listening = !!event.enabled;
-        if (event.enabled) {
-          try {
-            await assistant.prepareASR();
-            if (assistant.listening) { assistant.state('armed', '等待唤醒词'); emit({ type: 'capture', enabled: true }); }
-          } catch (error) {
-            assistant.listening = false; emit({ type: 'capture', enabled: false });
-            assistant.state('error', '本地模型未能加载'); assistant.error(error.message);
-          }
-        } else { assistant.cancel(); assistant.wake.sleep(); emit({ type: 'capture', enabled: false }); }
-        break;
+      case 'listen': await setAssistantListening(assistant, event.enabled, emit); break;
       case 'audio': await assistant.audio(event.audio); break;
       case 'text': await assistant.text(event.text, event.mode); break;
       case 'cancel': assistant.cancel(); assistant.wake.activate(); break;

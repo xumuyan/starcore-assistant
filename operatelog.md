@@ -2913,3 +2913,19 @@
 北京时间2026-12-04 17:32:50 +08:00记录。文档148/148、385.724292ms/exit0；完整默认并发npm test 1432/1432、55667.412583ms/exit0，无失败取消跳过。真实native用例在完整回归581.681916ms通过，报告版本/hash/cases相同，未触发timeout/kill；与首次专项9692.618875ms差异仅如实记录，没有性能/缓存因果结论，不放宽时间预算或将历史74/76失败记已解决。
 
 原始证据/private/tmp/moss-r86-related.log/exit、docs.log/exit、full.log/exit。新提交普通push/精确远端另报。无新构建或安装；旧产品/真实配置/.local/不动。T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-052 ASR就绪与监听请求归属
+
+- 北京时间：2026-12-04 17:47:26 +08:00记录。起点9967509跟踪干净/原.local/，规则计划日志/相关目录规则及选定进程已查。直接核对86轮原始11/1432/148及exit0不重跑。远端查询128；无遗留推送后普通补推25s低速超时128，API仍aab73bf2724a19e901a48b95f2754719d961ea52，SC051尚未上线。用户只读验收与登记拒绝为历史，无本轮goal_verdict调用。
+- 修改或新增：prepareASR固定generation/modelPath，过期完成不标ready/不发asr并返回false；当前成功及缓存true。host listen提取小型helper，用WeakMap owner/generation屏蔽旧加载成功/失败，保留当前失败与禁用行为，不串行整个输入流。
+- 遇到的难题：旧prepareASR无条件发布ready；host仅listening布尔值无法区分停止重开后的新请求，旧失败能关闭新监听。
+- 处理方式：使用既有generation配合host监听owner，不硬取消native、不释放未完成加载、不更改ASR队列/预算。测试实际服务及隔离加密存储，受控加载Promise，原3/3失败保留；源码host接线检查不冒充物理输入或完整host进程验收。
+- 验证结果：原3项失败182.190333ms/exit1；相关96/96、593.169333ms/exit0；服务源由sidecar打包，新debug4.86s/exit0，实际WKWebView两次start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。无原生源改动，旧Rust69/mac成功复用。完整回归/文档后记。
+- 遗留问题：无有效模型/麦克风/新壳语音验收；未解决host EOF drain/native free完成或历史74/76根因。T0–T4/B1–B8/长期保留断电/真实迁移备份回滚生产单消费者/完整许可持久源码最终来源签名公证更新信任/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。新壳audio/Codex仍关闭，T1未整体验收，完整新版未交付、未安装，release关闭。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-052] reject stale ASR readiness and listen completion`。
+
+### 第87轮实际完整结果
+
+北京时间2026-12-04 17:50:04 +08:00记录。文档149/149、623.3975ms/exit0；完整默认并发npm test 1442/1442、76384.671708ms/exit0，无失败取消跳过。原3项失败记录保留；没有关闭历史74/76稳定性问题。本批真实debug构建与两次WebView循环通过；这不是新壳语音/物理设备/安装验收。
+
+原始日志/private/tmp/moss-r87-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。当前SC051普通补推失败/远端API仍aab73bf，新提交普通push与独立精确远端另报。真实配置/旧应用/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。
