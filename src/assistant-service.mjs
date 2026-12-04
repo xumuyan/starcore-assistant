@@ -112,23 +112,29 @@ export class AssistantService {
     text = String(text ?? '').trim();
     if (!text || text.length > 8000) { this.error('请输入 1–8000 个字'); return; }
     if (this.busy) { this.error('正在回复，可先点击「打断」再提交'); return; }
+    // Reserve identity before callbacks can cancel or admit a newer request.
+    const generation = ++this.generation;
     this.playing = false; this.emit({ type: 'stopAudio' });
+    if (generation !== this.generation) return;
     if (/^(?:结束对话|休眠|退下吧)[。！!\s]*$/.test(text)) { this.sleep(); return; }
     const explicit = explicitCodex(text);
     if (mode === 'codex' || explicit !== null) { await this.codex(mode === 'codex' ? text : explicit); return; }
     const project=selectedProject({target:this.config.target,latest:()=>this.getLatest(this.dir),database:this.codexDatabase,getThread:this.getProjectThread});
+    if (generation !== this.generation) return;
     this.emit({ type: 'message', role: 'user', content: text });
+    if (generation !== this.generation) return;
     this.record('user', text, source.voice ? 'voice' : 'chat');
+    if (generation !== this.generation) return;
     if(isProjectQuestion(text)){
       const content=projectAnswer(project,text);
-      const generation=++this.generation;this.busy=true;this.controller=new AbortController();
+      this.busy=true;this.controller=new AbortController();
       try{this.answer(content);await this.speak(content,generation);}finally{if(generation===this.generation){this.busy=false;this.controller=null;}}
       return;
     }
     if (!this.keys.yunqiao) {
       this.answer('本地语音已能识别。请打开设置，填写云桥 API Key 后，我就可以和你连续对话。也可以直接点击「交给 Codex」发送开发要求。', false); return;
     }
-    const generation = ++this.generation; this.busy = true;
+    this.busy = true;
     const controller = this.controller = new AbortController(); this.state('thinking', '正在组织回复');
     // The timeout belongs to this request, never the mutable current controller.
     const timeout = setTimeout(() => controller.abort(), 60000);

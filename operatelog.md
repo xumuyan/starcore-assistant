@@ -3554,3 +3554,19 @@ debug7.48s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug6.73s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1748/1748、192355.553041ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新。原生源码未修改，复用115原生证据；本批嵌入JS已重建/WebView，未安装。123本地be0c95b保留，普通push与独立远端精确查询在本批提交后执行，不预填发布成功。
 
 提交前文档186/186、538.389916ms/0（r124-docs）及git diff --check通过；追加本记录后最终重检。不提交合成SQLite/HTTP运行数据和原.local/。
+
+## SC-20261205-013 文本入口回调归属
+
+- 北京时间：2026-12-05 03:25:40 +08:00（首批134相关后时间，后续137结果单独列出）。
+- 修改或新增：text通过输入/busy校验后、stopAudio回调前预约generation；stopAudio/metadata/user/record后检查归属，chat/project沿用身份。新增19项临时加密SQLite与受控transport测试。
+- 遇到的难题：入口回调取消或重入新请求后旧流程仍写入历史、发起聊天或进入Codex，后建generation使旧请求复活。
+- 处理方式：把身份预约提前，保留输入/busy拒绝先行，回调边界检查，不回滚既有事件与写入，不改供应商超时和重试策略。
+- 验证结果：旧16项15失败/1通过235.484875ms/1；相关134/134、1662.776625ms/0，最终137/137、1518.199792ms/0。新增各3000ms不放宽。124原118/1748/186及构建WebView成功复用；本轮remote-before128/RPC curl28低速10秒，123/124提交未确认上线。构建/完整后记。
+- 遗留问题：cancel仍同步，未覆盖全服务异常/configure/Codex投递/ASR回调和资源drain；完整T0–T4/B1–B8及真实供应商设备/生产迁移/许可签名Windows未验收。audio:false/codex:false/正式运行时拒绝保留，完整新版未交付未安装，原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-013] reserve text identity before admission callbacks`。
+
+### SC-20261205-013 最终验证结果
+
+debug6.91s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1768/1768、193400.607834ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改动，复用115原生成功记录。再次直接读取service-adapter/runtime/isolation确认音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。普通push和独立远端精确查询在提交后执行，不预填线上成功。
+
+最终结果检查北京时间2026-12-05 03:34:55 +08:00；提交前文档187/187、566.234917ms/0（r125-docs）与git diff --check通过。追加本记录后最终文档重检，不提交任何临时SQLite或原.local/。
