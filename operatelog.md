@@ -3059,3 +3059,21 @@
 ### 第96轮最终实际结果
 
 北京时间2026-12-04 19:31:35 +08:00读取最终结果。相关25/25（1392.310875ms/0），文档158/158（427.192292ms/0），完整默认并发npm test 1491/1491（60354.373042ms/exit0），无失败取消跳过。原始/private/tmp/moss-r96-repro.log/.exit的3失败保留，related/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。起点远端精确9e889cd已确认，无重复既有成功push。未安装，原配置/.local/未读未改。取消及ASR故障注入不证明真实模型/整壳退出，取消尝试不等于取消成功；T1未整体验收，完整新版未交付、未安装，release关闭。外部deadline、stuck与历史74/76根因及完整产品缺项仍待验收。
+
+## SC-20261204-062 host输入分帧保留界限
+
+- 北京时间：2026-12-04 19:37:16 +08:00读取专项结果。起点d57234a6da062def9405386b7dc7f58c7f3d6a46跟踪干净/原.local/；规则PLAN/log与嵌套规则/选定进程核对。96轮25/1491/158原始exit0/push0复用，最终文档413.138084ms区别较早427.192292ms；实时远端精确d57234a，不重复成功操作。
+- 修改或新增：assistant-input有界UTF8/CR/LF分帧替换host readline，原3Mi UTF16上限在无换行时生效，超限立即清文本/丢弃到分隔符，合并小片段限制数组元素，shutdown stop清缓冲。六项单位对照与无hook/noIPC实际host协议恢复测试、证据/计划/文档检查。
+- 遇到的难题：原line后长度检查不能阻止readline内部无换行积累；UTF8拆块、CRLF和最终片段需兼容；首轮发现EOF不完整UTF8行为差异。
+- 处理方式：独立旧readline探针确认0行但保留3211264>3145728；保留原UTF16语义，用4096字节解码切片/小片段合并；按实际readline丢弃不完整EOF后缀，不弱化断言。关闭后仍读取丢弃，不保留当前/后续正文。
+- 验证结果：旧机制观察探针exit0证明缺口而非负向失败；首轮26项25通过1失败1489.566792ms/1保留，修正后输入7/7、174.782708ms/0；最终相关27/27、1570.624208ms/0。无hook/noIPC host超长恢复/分块emoji/无换行EOF实际child0，无error。原始r97-readline-probe/related/input/related-final.log/.exit保留。完整回归/文档后记；无原生或T1嵌入源变化，复用89轮debug/WebView与既有native构建。
+- 遗留问题：分帧字符串保留量不是总堆/RSS/所有请求上限，JS底层字符串/源buffer与CPU/IO未界定；Buffer输入接口非任意编码流，stream error/premature close未新增策略。外部强杀/stuck/取消失败工作/输出背压及历史74/76仍未闭环。未读.local/或私有配置，未安装。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计/goal_verdict属历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-062] bound assistant input before line completion`。
+
+### 第97轮完整回归未通过
+
+北京时间2026-12-04 19:40:30 +08:00核对实际结果。输入专项7/7（174.782708ms/0）、修正后相关27/27（1570.624208ms/0）、文档159/159（569.269375ms/0）。完整默认并发npm test 1499项/1498通过/1失败/0取消/0跳过，78006.167167ms/exit1，不能交付通过。失败为test/rust-chat-lifecycle.test.mjs的cancel then immediate text: stale success cannot release the new busy owner（31.485583ms），spawn rust-host/target/debug/moss-host ENOENT。原始/private/tmp/moss-r97-full.log/.exit保留，不重跑覆盖失败。不是本批输入测试失败，但不据此豁免完整回归要求。
+
+后续只读核对该二进制已存在（17803048字节），选定cargo/rustc/moss-host进程未发现；历史ensureHostBinary在existsSync检查和spawn间仍有窗口，多个测试文件会共享target构建。然而本轮没有unlink/relink时间证据，不能把并发构建写成已确证根因，不能宣称历史74/76已闭环。独立修复需要有因果证据的稳定产物所有权与保持原断言/预算/默认并发的完整回归，不加重试掩盖。未删未知临时目录或读取其数据。
+
+本批以未验收实现检查点提交保留，相关通过不等于完整回归通过；未安装/未开放release。diff check通过，最终文档及普通push另报。无原生/T1嵌入依赖变化，复用89轮构建证据，不通过重复构建消除这次失败。原始首轮相关26项1个UTF8 EOF失败也保留。T1未整体验收，完整新版未交付、未安装，全目标缺项保持。

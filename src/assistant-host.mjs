@@ -2,7 +2,7 @@ import {finishAssistantOutput} from './assistant-output.mjs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {CodexTaskStatus} from './codex-task-status.mjs';
-import { createInterface } from 'node:readline';
+import {createAssistantInput} from './assistant-input.mjs';
 import { AssistantService } from './assistant-service.mjs';
 import { LocalASR } from './assistant-asr.mjs';
 import { setAssistantListening } from './assistant-listening.mjs';
@@ -30,7 +30,7 @@ function track(operation) {
   pending.add(settled);
   settled.then(() => pending.delete(settled));
 }
-const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+const input = createAssistantInput(process.stdin);
 input.on('line', line => {
   if (closing || line.length > 3 * 1024 * 1024) return;
   track((async () => {
@@ -63,6 +63,7 @@ timer.unref();
 function shutdown() {
   if (closing) return;
   closing = true;
+  input.stop();
   clearInterval(timer);
   // Pending Promises alone do not keep Node alive after stdin EOF.
   const draining = setInterval(() => {}, 1000);
