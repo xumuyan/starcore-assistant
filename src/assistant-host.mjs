@@ -1,3 +1,4 @@
+import {createAssistantOutputBudget} from './assistant-output-budget.mjs';
 import {createAssistantPending} from './assistant-pending.mjs';
 import {finishAssistantOutput} from './assistant-output.mjs';
 import {homedir} from 'node:os';
@@ -14,7 +15,10 @@ process.umask(0o077);
 let outputFailed = false, inputFailed = false, capacityFailed = false;
 // Keep broken-pipe errors from skipping owned work/resource cleanup.
 process.stdout.on('error', () => { outputFailed = true; shutdown(); });
-const emit = event => { if (!outputFailed) process.stdout.write(JSON.stringify(event) + '\n'); };
+const output = createAssistantOutputBudget(process.stdout, {
+  onFailure: () => { outputFailed = true; shutdown(); },
+});
+const emit = event => { if (!outputFailed) output.emit(event); };
 const taskStatus = new CodexTaskStatus(join(homedir(), '.codex/state_5.sqlite'));
 const asr = new LocalASR();
 const assistant = new AssistantService({ emit, asr });
