@@ -2961,3 +2961,17 @@
 北京时间2026-12-04 18:20:49 +08:00记录。相关43/43（1137.450208ms/0）、文档151/151（549.820667ms/0），完整默认并发npm test 1453/1453（80761.21625ms/exit0），无失败取消跳过。新npm run build:desktop:check debug5.97s/exit0；真实WKWebView两次start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。这是嵌入提醒模块变化后的回归，不是新壳真实音频或本次host EOF原生推理验收。未改Rust/Swift源，复用原生检查，不重复既有成功操作。
 
 原始/private/tmp/moss-r89-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、build.log/exit、webview.log/exit、full.log/exit均保留。原3失败不覆盖；debug/模拟/子进程证据分别记录。diff check通过。SC053补推普通成功/API精确已确认；新批提交及推送另报。旧应用/.local/与真实配置未改，T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-055 实际HTTP与host EOF
+
+- 北京时间：2026-12-04 18:25:26 +08:00记录专项结果。起点180ef1d跟踪干净/原.local/；规则计划日志/相关嵌套规则/选定进程已查，89轮43/1453/151/debug5.97s/WebView原始exit0复用不重跑。实时ls-remote精确180ef1d16b2dcfe2fa4092e0e613c231025fc6ad/0，无重复既有push。
+- 修改或新增：仅新增实际host HTTP EOF两个进程场景与test-only preload，实际fetch/relay/service/加密存储，loopback等待headers/partial body时stdin EOF；真实传输abort后暂停包装层返回，等待放行再dispose/关闭存储。独立重新打开加密history验证仅保留合成user。生产无改动。
+- 遇到的难题：89轮仅受控ASR证据，无法证明活动HTTP取消或将传输abort与调用settlement区分；直接socket关闭观察不等于host等到了操作返回。
+- 处理方式：固定HTTPS地址在child-only preload校验后只重定向随机127.0.0.1，真实fetch/response.json AbortError之后IPC门控；同stdout marker验证未settle不释放及最终顺序。实际LocalASR空实例dispose/实际memory.close后插marker，不换掉原方法。白名单环境，4schild/5stest/3s响应/64KiB输出不改旧预算；失败只kill自己的child并等close，再关server/删fixture。
+- 验证结果：相关9/9、1126.136084ms/exit0，无失败取消跳过；两场景均真实AbortError/server res close、随后wrapper settlement→ASR dispose→memory.close→code0/signalnull；无迟到回复/错误/usage、仅一次HTTP请求。不是旧实现新缺陷复现。完整回归/文档后记；无生产/原生源变化复用debug/WebView/Rust/mac。
+- 遗留问题：包装层人为延迟且IPC保活，不代表无hook纯生产退出、无IPC保活、供应商HTTPS/TLS、TCP RST或整壳Swift/Rust强杀验收；ASR空实例不是原生free/真实模型麦克风。HTTP/Codex/提醒真实供应商退出、永不settle/全flush/断电长期稳定性待验收。T0–T4/B1–B8/历史74与76轮失败/保留断电/真实迁移备份回滚生产单消费者/许可持久源码最终来源签名release/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留，新壳audio/Codex仍关闭。T1未整体验收，完整新版未交付、未安装。release关闭。用户审计/goal_verdict拒绝属历史，本轮无该工具调用。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-055] verify host EOF during real HTTP transport`。
+
+### 第90轮最终实际结果
+
+北京时间2026-12-04 18:28:11 +08:00记录。专项9/9（1126.136084ms/0），文档152/152（660.878459ms/0），完整默认并发npm test 1456/1456（79910.942208ms/exit0），无失败取消跳过。原始/private/tmp/moss-r90-related.log/exit、docs.log/exit、full.log/exit保留。仅测试/文档变化，89轮debug/WebView及既有Rust/mac复用，没有重复构建/既有push。diff check通过，最终文档/提交/本批普通push另报。旧应用/.local/和真实配置未动，T1未整体验收，完整新版未交付、未安装，release关闭。本地HTTP成功不关闭74/76历史根因，不替代供应商、原生或整壳真实验收。
