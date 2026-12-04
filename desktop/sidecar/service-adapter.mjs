@@ -27,7 +27,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   let phase = 'disabled', service, pending, closing, sessionDir, starting;
   const startupAbort = new AbortController();
-  let network = false, configuring = false;
+  let network = false, configuring = false, cancellation, cancellationFailed = false, cancellationFailure;
   const chatFetch = boundedChatFetch();
   let acceptingEvents = false, generation = 0, activeGeneration, textOutcome;
   const status = () => Object.freeze({ phase, network, audio: false, codex: false });
@@ -78,7 +78,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   async function configureChat(options) {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     if (!validChatOptions(options)) throw new Error('invalid chat configuration');
     // Snapshot and reserve before dispatch: configure emits synchronous events
     // and can later become asynchronous without escaping close's drain slot.
@@ -102,7 +102,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   function text(value) {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     if (typeof value !== 'string' || !value.trim() || value.length > 8000) throw new Error('invalid text');
     // Reserve before executing: an event callback cannot reenter another command.
     const acceptedGeneration = generation;
@@ -122,16 +122,36 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     ready();
     // Cancel invalidates results, but pending stays occupied until completion.
     generation++; if (configuring) { network = false; service.keys = {}; }
-    service.cancel(); return status();
+    return cancelService();
+  }
+  function cancelService() {
+    if (cancellation) return cancellation;
+    // Reserve before synchronous callbacks/thenable access; observe failure now.
+    const completion = Promise.withResolvers();
+    const owned = cancellation = completion.promise;
+    owned.catch(() => {});
+    const fail = error => {
+      if (!cancellationFailed) { cancellationFailed = true; cancellationFailure = error; }
+      network = false; acceptingEvents = false;
+      if (phase === 'ready') phase = 'failed';
+      completion.reject(error);
+    };
+    try {
+      Promise.resolve(service?.cancel()).then(() => {
+        if (cancellation === owned) cancellation = undefined;
+        completion.resolve(status());
+      }, fail);
+    } catch (error) { fail(error); }
+    return owned;
   }
   function history() {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     service.historyPage();
   }
   function readHistory(before, query = '') {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     if (!validHistoryQuery(query)) throw new Error('invalid history query');
     if (!Number.isSafeInteger(before) || before < 1) throw new Error('invalid history cursor');
     // Never export vault metadata, paths or arbitrary service event fields.
@@ -146,12 +166,12 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   function historyDetail(row, offset) {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     sink({ type: 'historydetail', detail: readHistoryDetail(service.memory, row, offset) });
   }
   function clearHistory(id, confirmed) {
     ready();
-    if (pending) throw new Error('operation still draining');
+    if (pending || cancellation) throw new Error('operation still draining');
     if (network || confirmed !== true || !retained || id !== retained) throw new Error('offline current session confirmation required');
     const acceptedGeneration = generation;
     pending = Promise.resolve().then(() => {
@@ -174,14 +194,13 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     let failed = false, failure;
     const recordFailure = error => { if (!failed) { failed = true; failure = error; } };
     try { startupAbort.abort(); } catch (error) { recordFailure(error); }
-    let cancellation;
-    // Observe rejection immediately, even while startup or work is still draining.
-    try { cancellation = Promise.resolve(service?.cancel()).catch(recordFailure); }
-    catch (error) { recordFailure(error); }
+    // Reuse an explicit cancellation already owned; never launch a duplicate.
+    const cancelled = cancelService().catch(recordFailure);
     (async () => {
       try { await starting; } catch { /* start caller receives failure; drain still waits */ }
       try { await pending; } catch { /* original caller receives operation failure */ }
-      await cancellation;
+      await cancelled;
+      if (cancellationFailed) recordFailure(cancellationFailure);
       releaseService();
       if (cleanupFailed) recordFailure(cleanupFailure);
       phase = 'closed';

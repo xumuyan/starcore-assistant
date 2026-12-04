@@ -44,7 +44,7 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261205-006）：缺钥保护扩展到固定legacy密文与backups树，元数据扫描1024项/16层，保留明文迁移；相关100/100、完整1667/1667、debug6.58s/两轮实际合成WebView通过；下一步仍须按依赖接通真实服务与发布信任，不代表整体验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[缺钥保护证据](docs/verification/2026-12-05-missing-history-key.md)。
+当前下一步（SC-20261205-007）：显式取消持有结算Promise，request终态与close等待，失败保留不假报成功；相关68/68、完整1678/1678、debug7.80s/两轮实际合成WebView通过；下一步仍须按依赖接通真实服务与发布信任，不代表整体验收。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[缺钥保护证据](docs/verification/2026-12-05-missing-history-key.md)。
 
 历史确认清空（SC-20261205-002）：113原58/1595/175、debug/WebView及e08f839发布证据复用。新增当前隔离会话清空，离线/idle/精确当前编号/显式确认，经React/Rust/sidecar请求归属与ACK，失败不报空库；取消不是回滚、不是安全擦除。最终相关46/46、651.779542ms/0；Rust72/72、5.29s/0；mac构建0未安装；初始4测试失败与E0004编译失败保留，最终debug49.15s/0、两轮实际WebView PASS/源未变，默认并发完整1604/1604、185815.014958ms/0，无失败/取消/跳过；未安装。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者、真实配置加密历史迁移备份回滚、唤醒连续对话声音字幕右Ctrl跨应用听写、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、永久阻塞总资源断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装及Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。 见[清空证据](docs/verification/2026-12-05-tauri-history-clear.md)。
 
@@ -853,3 +853,5 @@ SC-20261205-003验证追加：相关54/54、Rust73/73、mac构建及最终debug4
 缺钥历史保护检查点（SC-20261205-005）：LocalVault新增固定历史DB与SQLite残留的缺钥预检，已加密/未知/损坏库不再生成替代钥匙，已知明文schema仍兼容迁移。相关76/76；恢复原临时key读回已验证，不是生产迁移/备份恢复或同账户并发安全验收。剩余完整范围不变，详见[缺钥保护证据](docs/verification/2026-12-05-missing-history-key.md)。
 
 缺钥备份保护（SC-20261205-006）：固定legacy密文/临时密文及backups元数据预检，1024总项/16嵌套层，不跟链接、不读内容；超限/异常保守拒绝，目录清理失败聚合传播。相关100/100，仍非生产备份恢复/并发锁验收，完整范围与未交付状态不变；见[备份缺钥证据](docs/verification/2026-12-05-backup-key-preflight.md)。
+
+显式取消归属（SC-20261205-007）：adapter显式取消预留Promise/立即观察失败，业务入口及request终态等到取消与原工作结算；close复用未结束取消，失败保留并拒绝关闭结果。相关68/68，真实服务cancel仍同步，非全资源drain/真实语音验收；完整范围不变。见[显式取消证据](docs/verification/2026-12-05-explicit-cancel-drain.md)。

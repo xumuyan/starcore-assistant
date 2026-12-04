@@ -3458,3 +3458,19 @@ debug4.94s/0，实际合成WebView两轮start/service/ping/stop、恢复源未�
 debug6.58s/exit0；两轮实际合成WebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、PASS/exit0。默认并发完整1667/1667、139837.552042ms/exit0，0失败/取消/跳过/todo；本轮一次全量，无预算放宽。无Swift/Rust修改，复用115原生成功记录；嵌入JS变更本轮重建/实际WebView。全量后仅文档/当前计划ID断言更新；未安装未读生产数据，无成功验收登记。提交及线上结果另按实际输出，不预填。
 
 提交前文档180/180、540.003334ms/0（r118-docs），git diff --check通过；追加本记录后最终重检。117 bd2c8c0的先前推送失败如实保留，本轮将普通push按实际远端处理，不强推。
+
+## SC-20261205-007 显式取消结算归属
+
+- 北京时间：2026-12-05 02:02:34 +08:00（相关测试后记录）。
+- 修改或新增：adapter取消Promise稳定归属及业务门禁；request等待取消才终态；close复用正在取消，保留失败/拒绝、不重复取消；10项专项及文档计划。
+- 遇到的难题：原显式cancel忽略服务返回值，原工作先完成就放行/request终态，close重复取消；同步throw导致取消命令sequence不推进。首编辑脚本s.index错误未写源码，另有request接线遗漏。
+- 处理方式：预留Promise后调用，立即观察含undefined的拒绝；当前请求独立取消Promise，finish同时等待，失败为failed/close拒绝；已核对编辑脚本失败无修改后修正，未重放成功修改。
+- 验证结果：red3/3失败134.109292ms/1；脚本失败后原实现相关61项58通过/3失败712.364333ms/1；初实现61项60通过/1失败727.364333ms/1，补齐后61/61、651.718292ms/0；最终68/68、709.575625ms/0。未放宽3000ms。构建完整后记。118原成功证据读取复用；本轮remote-before超时45s/SIGTERM/ETIMEDOUT，未取得hash，不能写已上线。
+- 遗留问题：真实服务cancel同步，configure/text内部cancel未升级；本批受控Promise不是真实资源drain，永久不结算不假报完成；事件异步抛错/总资源/生产迁移/视觉多屏睡眠/供应商Codex微信付款/签名Windows等T0–T4/B1–B8未验收。audio:false/codex:false/正式运行时拒绝仍在，完整新版未交付未安装，原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-007] retain explicit cancellation until settlement`。
+
+### SC-20261205-007 最终结果（北京时间 2026-12-05 02:06:17 +08:00 后核对）
+
+debug7.80s/0；两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1678/1678、188649.39425ms/0，0失败/取消/跳过/todo；本轮一次全量，无预算放宽。无Swift/Rust改动，复用115成功原生结果；本轮嵌入JS已构建/实际WebView。全量后仅文档及当前ID断言修改，未安装。远端查询超时后comm无git-remote-https匹配；不能据此推导全系统无残留。提交/线上结果另据实际输出。
+
+提交前文档181/181、526.145917ms/0（r119-docs）、git diff --check通过；追加本记录后最终重检。117/118本地提交保留，普通push不强制、不重写历史。

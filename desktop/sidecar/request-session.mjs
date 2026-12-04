@@ -16,7 +16,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   const session = randomUUID();
   let phase = 'starting', command = 0, request = 0, revision = 0;
   let active, operation, closing, delivered, bytes = 0, events = [], failed = false;
-  let completion = null;
+  let completion = null, cancellationFailed = false;
   let candidate, recoveryAbort, inventoryAbort;
   const emit = event => {
     if (phase !== 'ready' || !active || active.cancelled || failed) return;
@@ -83,7 +83,15 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   function overflow() {
     failed = true; clear();
     if (active) active.cancelled = true;
-    recoveryAbort?.abort(); inventoryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {});
+    recoveryAbort?.abort(); inventoryAbort?.abort(); cancelAdapter(active); void candidate?.close().catch(() => {});
+  }
+  function cancelAdapter(current) {
+    if (!current || current.cancellation) return;
+    const completion = Promise.withResolvers();
+    current.cancellation = completion.promise;
+    const fail = () => { current.cancelFailed = true; cancellationFailed = true; completion.resolve(); };
+    try { Promise.resolve(adapter.cancel()).then(completion.resolve, fail); }
+    catch { fail(); }
   }
   function snapshot() {
     return { session, phase, activeRequest: active?.id ?? null, completion, queued: events.length };
@@ -127,7 +135,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
       if (active) {
-        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); inventoryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {}); }
+        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); inventoryAbort?.abort(); cancelAdapter(active); void candidate?.close().catch(() => {}); }
       } else if (completion?.request === input.request) {
         // Completion can win the transport race. Retire pending presentation,
         // but never rewrite completed/failed as cancelled or roll back history.
@@ -143,8 +151,9 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
     if (input.type === 'poll' && events[0]) { event = events[0].frame; delivered = event.revision; }
     return { sequence: command, ...snapshot(), event };
   }
-  function finish(current, outcome) {
-    completion = Object.freeze({ request: current.id, outcome: current.cancelled ? 'cancelled' : outcome });
+  async function finish(current, outcome) {
+    if (current.cancellation) await current.cancellation;
+    completion = Object.freeze({ request: current.id, outcome: current.cancelFailed ? 'failed' : current.cancelled ? 'cancelled' : outcome });
     if (active === current) active = undefined;
   }
   function close() {
@@ -154,7 +163,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
     closing = Promise.resolve().then(async () => {
       const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), Promise.resolve().then(() => candidate?.close()), operation]);
       phase = 'closed';
-      if (results.some(result => result.status === 'rejected')) throw new Error('session close failed');
+      if (cancellationFailed || results.some(result => result.status === 'rejected')) throw new Error('session close failed');
       return snapshot();
     });
     return closing;
