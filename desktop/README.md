@@ -541,3 +541,5 @@ SC-20261204-023补齐完整锁集合九个版本的上游许可全文，完整44
 SC-20261204-024新增selectors0.41.0独立声明绑定及r-efi两版本AUTHORS全文材料；原表达式保留，不自动选择许可，21项全文缺口与完整分发审查仍待完成。JNI Apache保留原字节，精确Git属性豁免其EOF空行，其他空白检查仍有效。见docs/verification/2026-12-04-tauri-license-declarations.md。
 
 SC-20261204-028: `node desktop/build-javascript-evidence.mjs --isolated` creates a new temporary frontend/worker/sidecar build with input graphs, post-build byte hashes, npm manifest/lock version associations and output hashes. It does not install, build native code or establish immutable inputs/npm archive integrity/complete build provenance. See `docs/verification/2026-12-04-tauri-javascript-inputs.md`.
+
+SC-20261204-029: `python3 -B desktop/check-npm-build-inputs.py --evidence <evidence.json> --root <repository> --archives <directory>` checks explicit local SHA512-named npm archives against the lock and recorded selected input bytes, without extraction, downloads or package execution. It does not certify whole node_modules, publishers, immutable build inputs or final application provenance. See `docs/verification/2026-12-04-tauri-npm-inputs.md`.

@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-028）：新增显式隔离JS构建输入观察，保留frontend/worker/sidecar各图与实际输入/输出hash、npm包版本锁信息；实际494图输入+22辅助输入+6产物逐字核对通过；完整1301/1301、文档124/124通过。post-build观察不能排除并发变化，不证明npm归档/工具二进制/完整SDK/native最终链接及应用封装对应；complete:false。继续20许可全文/持久源码分发、完整产物来源及签名release、历史稳定性/迁移回滚生产单消费者、真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整范围；T1未整体验收，完整新版未交付、未安装。见[JS输入证据](docs/verification/2026-12-04-tauri-javascript-inputs.md)。
+当前下一步（SC-20261204-029）：复用既有JS构建证据；新增离线npm归档/选定输入核验，实际12精确包5465422压缩字节与原锁SHA512一致、464npm输入及manifest字节匹配；专项含文档127/127、完整1304/1304通过。首次镜像域名不符准备失败保留，官方registry下载后锁hash未改变。不等于全node_modules/不可变构建/工具SDK/native最终应用证明，complete:false。继续20许可全文及持久源码分发、完整来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[npm归档输入核验](docs/verification/2026-12-04-tauri-npm-inputs.md)。
+
+历史JS输入观察（SC-20261204-028）：新增显式隔离JS构建输入观察，保留frontend/worker/sidecar各图与实际输入/输出hash、npm包版本锁信息；实际494图输入+22辅助输入+6产物逐字核对通过；完整1301/1301、文档124/124通过。post-build观察不能排除并发变化，不证明npm归档/工具二进制/完整SDK/native最终链接及应用封装对应；complete:false。继续20许可全文/持久源码分发、完整产物来源及签名release、历史稳定性/迁移回滚生产单消费者、真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整范围；T1未整体验收，完整新版未交付、未安装。见[JS输入证据](docs/verification/2026-12-04-tauri-javascript-inputs.md)。
 
 历史来源绑定（SC-20261204-027）：第59轮独立1293/1293成功复用，历史稳定性未根治。libappindicator-sys 0.9.0缺失repository以锁定归档VCS与上游sys/Cargo.toml精确字节绑定，补MIT/Apache原文、不猜填metadata或选分支；专项含文档146/146、完整1296/1296通过；442包/765材料引用通过，全文缺项21降20，complete:false。剩余20全文及版权/源代码持久分发/完整构建产物对应/签名release、迁移回滚生产单消费者、真实语音听写B1–B8原工作流/桌面付款手机/macOSWindows完整范围均保持；T1未整体验收，完整新版未交付、未安装。见[精确来源绑定](docs/verification/2026-12-04-tauri-repository-binding.md)。
 

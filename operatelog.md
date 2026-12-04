@@ -2524,3 +2524,16 @@
 - 本轮首次含文档专项140通过/1失败，2535.822ms：日志字段写作“对应Git提交”，未匹配既有规则要求“对应 Git 提交”；仅修正文案，失败日志/tmp/moss-r61-related2.log保留，未放宽断言。
 
 最终默认并发完整npm test 1301/1301、79058.951125ms、exit0，无失败/取消/跳过（/tmp/moss-r61-full.log/exit）。最大行11736.551209ms、worker receipt7466/exit7500ms、crypto250000调用保持；非历史稳定性闭环。含文档专项首次140/141因日志字段空格失败，修正后文档124/124、502.786042ms；失败与修复分别保留。实际隔离JS构建通过，未运行native重建/安装/新真机验收。git diff --check通过。提交前API远端仍d5249a63fbc676415cf2232e2a3954836dbd4732。
+
+## SC-20261204-029 npm归档与选定输入对应
+
+- 北京时间：2026-12-04 09:35:38 +08:00记录。第62轮f930735干净跟踪文件续作；已核对远端相同，无相关进程残留，.local/未动。
+- 修改或新增：离线只读npm SHA512归档/manifest/已记录输入字节核验工具，合成归档负例与文档检查，README/PLAN同步。
+- 遇到的难题：本机缓存没有12包归档，首次准备脚本限制官方域名但锁resolved为npmmirror导致AssertionError/exit1；不能仅凭integrity文本声称通过。
+- 处理方式：先核实本次私有输出目录为空；改按精确包名/版本从官方registry下载，继续原锁SHA512校验，不更改锁文件，不执行包代码/安装/修复缓存。checker离线有界、拒链接/不安全路径/特殊条目/漂移/缺成员，旧证据不改写。
+- 验证结果：复用上轮独立141/141及完整1301通过与旧JS产物；本轮初次专项2/2内含Python5例。实际12归档5465422字节校验通过，checker exit0、464npm输入与12包manifest字节匹配；complete:false。后续新增第6个Python用例，最终专项完整另记。没有重复native/JS构建或真机安装。
+- 遗留问题：选定输入非整个node_modules/不可变构建/工具链SDK/native应用来源或发布者认证；20全文/持久分发/签名release/稳定性/迁移回滚/真实语音听写B1–B8原工作流桌面付款手机/macOSWindows完整交付仍未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-npm-inputs.md；/private/tmp/moss-npm-archives-xfgwldke；/tmp/moss-r62-{download,download2,related}.log及comparison.json/err/exit。原锁/旧证据未改。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-029] verify npm archives against recorded inputs`。上一批f930735f8950ae2e0d2bc2def8c961d08c288e8a已普通推送核实；本批提交后普通push并核对远端，不等同安装。
+
+最终专项含文档127/127、1301.566542ms（Python6例）；完整默认并发npm test 1304/1304、80203.063791ms、exit0，零失败/取消/跳过（/tmp/moss-r62-related2.log、full.log/exit）。最大行11372.531792ms、worker receipt6645/exit6692ms、crypto250000调用保持，历史稳定性未闭环。归档集合/全部SHA256+SHA512+长度/0600及根0700独立复核通过；comparison SHA256 38d60a5d51fc07c9ebee54cb337dc2e04ae37d023786fd19be33a179ea3644da（/tmp/moss-r62-artifact.json）。git diff --check通过；无native改动，不重复构建/安装。
