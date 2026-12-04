@@ -2634,3 +2634,20 @@
 修正后完整默认并发npm test 1338/1338、101234.038458ms、exit0（/tmp/moss-r69-full2.log/exit）。最大行13043.647625ms，本次complete与closed均观察到；准备wall3487/线程CPU510+33ms，认证等待wall8523/CPU71+21ms，后续501/452ms，closed31ms；worker receipt8380/exit8444ms、250000crypto。采样非原子/诊断报告也耗时，边界相邻差值不应要求精确相加等于旧marker或用例总时长。一次通过不关闭第67/68轮15秒失败与历史10秒supervisor/WAL/ACK等稳定性；本批为诊断验证，不是功能整体验收。专项含文档141/141、776.990375ms（related2.log），修正后的相关25/25已记录，git diff --check通过。无新原生构建/启动/安装，未改变生产代码或真实配置。
 
 最终文档132/132、713.163ms（/tmp/moss-r69-final-docs.log），差异检查通过；未发现相关cargo/rustc/probe/git-remote残留。本批提交与普通push结果在交付报告中按实际哈希记录，不预写自引用哈希。
+
+## SC-20261204-037 恢复临时明文字节清理
+
+- 北京时间：2026-12-04 11:58:06 +08:00记录，第70轮06fcbf5056c5e87bcc26a77d7eda48fe7cf950ce续作；跟踪干净/原.local/不动，无相关残留；规则计划日志已读，无嵌套规则。
+- 修改或新增：retained-session每行finally清零update/tail/joined自有明文Buffer，成功/坏tag/解析/shape/concat异常/abort路径覆盖；扩展3项及新增6项真实SQLite/GCM合成数据测试，计划与验证文档。
+- 遇到的难题：此前坏tag不解析但临时明文字节未显式清零，成功解析也只等待GC。历史15秒稳定性未解决，不能靠本批清理宣称修复。初远端ls-remote低速10秒失败。
+- 处理方式：保持认证后解析和非空tail的UTF8字节连接、空tail无拷贝，清理只触碰自有明文，不改密文视图或数据文件；JSON字符串/对象/原生内部副本及强杀不能保证擦除，如实限制。
+- 验证结果：复核独立155/155、1505.410083ms与原完整1338/1338 exit0。新初相关36/36、5093.172375ms，新增abort后明文专项9/9、262.423375ms；原生链路/完整回归另记。未重跑旧成功构建，因本批sidecar变化需重新嵌入验证。
+- 遗留问题：历史恢复/WAL/playback configured/ENOENT/ACK/迁移回滚生产单消费者、20全文/422审查/SDK版权NOTICE/MPL持久分发/最终来源签名release、真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows全目标未验收；无正式安装、真实配置操作或物理业务验收，T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-plaintext-cleanup.md；/tmp/moss-r70-{related.log,related2.log,remote-before.txt}。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-037] clear restore plaintext buffers after validation`；提交后普通push核对，不等同部署。
+
+原生实际子进程68/68、5.02s、exit0（/tmp/moss-r70-native.log/exit）；新Tauri debug重嵌入1m01s成功exit0（build.log/exit）；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED及T1_WEBVIEW_CHECK PASS、exit0（webview.log/exit）。动作后无相关probe/cargo/rustc/git-remote残留，未安装或替换生产应用。明文含文档142/142、2623.429084ms（related3.log）；无原生源码变更，未重复Swift非安装构建；完整回归进行中。
+
+第71轮续作：北京时间2026-12-04 12:14:34 +08:00重新核实中断副作用，HEAD仍06fcbf5056c5e87bcc26a77d7eda48fe7cf950ce，本批6文件待提交，原.local/未动；无相关cargo/rustc/probe/git-remote残留。第70轮两次等待/读取工具20秒、10秒超时不等于测试失败或取消：实际完整默认并发npm test已完成1345/1345、96101.609125ms、exit0（/tmp/moss-r70-full.log/exit）。最大行12587.181458ms，populate29/authenticate3750/over-limit11344/corrupt-over-limit11873/complete12583ms、closed可见；worker receipt7420/exit7451ms，250000crypto。父线程准备wall3719/CPU510+33ms，只是该次观测，不能据此关闭历史15秒故障或宣称提速。逐项复核原专项/原生68/debug构建/WebView日志后复用成功结果，不重复执行，不伪称第71轮重新构建。仍无生产替换/真实业务验收，release关闭。
+
+第71轮最终更新文档检查133/133、638.632375ms（/tmp/moss-r71-final-docs.log），git diff --check通过；当前feat/global-dictation/origin为指定线上仓库，提交仅本批6文件，不包含.local/或运行数据。

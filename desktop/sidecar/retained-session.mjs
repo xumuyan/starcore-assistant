@@ -84,14 +84,20 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
       cipher.setAAD(aad(rowId)); cipher.setAuthTag(data.subarray(-16));
-      const plaintext = cipher.update(data.subarray(16, -16));
-      // Authenticate before parsing or exposing update()'s provisional plaintext.
-      // GCM normally returns an empty tail: avoid copying the complete plaintext
-      // in that case. Preserve byte concatenation for a nonempty tail so a UTF-8
-      // sequence split across the two outputs is decoded only after joining.
-      const tail = cipher.final();
-      const value = JSON.parse(tail.length ? Buffer.concat([plaintext, tail]) : plaintext);
-      if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');
+      let plaintext, tail, joined;
+      try {
+        plaintext = cipher.update(data.subarray(16, -16));
+        // Authenticate before parsing provisional plaintext. Preserve byte
+        // concatenation for a nonempty tail (including split UTF-8 sequences).
+        tail = cipher.final();
+        const value = JSON.parse(tail.length ? (joined = Buffer.concat([plaintext, tail])) : plaintext);
+        if (!['user', 'assistant'].includes(value.role) || typeof value.content !== 'string') throw new Error('invalid retained session');
+      } finally {
+        // Only returned, owned plaintext buffers; never wipe SQLite ciphertext.
+        // Runs before yielding, including bad tags, parse/shape failures or a
+        // failed concatenation. Not secure erasure of JS strings/native copies.
+        plaintext?.fill(0); tail?.fill(0); joined?.fill(0);
+      }
       if (shouldYield) { await yieldTurn(undefined, { signal }); budget.yielded(); }
     }
   } finally { try { db?.close(); } finally { key.fill(0); } }
