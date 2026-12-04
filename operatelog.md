@@ -3711,3 +3711,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 完整回归后记：npm test一次/default并发，1914/1914、183258.511458ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r136-full.log/.exit。仅后续文档结果回填，不重跑未变实现。
 
 最终文档检查196/196、525.463417ms/0，git diff --check通过；本条所在提交 fix: [SC-20261205-022] drain asynchronous host cancellation。提交后普通push和独立精确remote结果以本轮实际输出报告，不预写成功。
+
+## SC-20261205-023 听写通知重入与串行准备归属
+
+- 北京时间：2026-12-05 05:53:33 +08:00。
+- 修改或新增：loading通知前预约prepare/tail，recording/ready/transcribing/polishing后核对会话；通知抛错纳入对应失败/原文fallback，取消后不启动旧ASR或发旧ready。18项合成回调/串行门控测试。
+- 遇到的难题：loading回调取消重入会被外层覆盖tail；旧begin等待新prepare，drain反而漏掉新prepare；通知异常可能遗留会话。
+- 处理方式：先预约再通知、通知后检查所有权，旧错误不清除新会话；不提前释放原生在途工作、不重试网络。
+- 验证结果：旧首批15项7失败/7通过/1超时取消、3095.061417ms/1；相关70/70、718.99475ms/0；最终相关96/96、3124.686916ms/0。默认截止不变，完整后填。起点ed53b58跟踪干净，上批full0/push0/精确remote记录复用；无旧提交待推。无React/原生/sidecar入口变化，沿用既有debug/WebView与115原生记录。
+- 遗留问题：cancel仍同步，永久阻塞/任意getter/同ID归属/abort异步异常未解决；合成ASR不是物理收音。完整T0–T4/B1–B8保持，生产迁移真实语音供应商Codex/浏览器提醒许可签名macOS/Windows验收未完成。完整新版未交付未安装，原.local/未读未改。
+- 对应 Git 提交：本条所在提交，fix: [SC-20261205-023] preserve dictation ownership across notifications。
+
+完整结果：npm test一次、默认并发/原截止，1933/1933、182844.33375ms/0，零失败/取消/跳过/todo。原始/private/tmp/moss-r137-full.log/.exit。本轮live remote-before status0精确ed53b58ec2ff4843cf042b9e25046d9a693b564d；git diff --check及两改动JS语法检查通过。仅回填文档后执行最终文档检查，不重跑未变实现。
+
+文档197/197、626.529167ms/0，差异检查通过；本条所在提交 fix: [SC-20261205-023] preserve dictation ownership across notifications。提交后普通push与独立remote按实际结果报告，不预写成功。

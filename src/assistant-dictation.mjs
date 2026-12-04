@@ -92,18 +92,20 @@ export class DictationService {
     const session = { id, config, keys: Object.freeze({ ...this.getKeys() }), controller: new AbortController(),
       ready: false, finishing: false, count: 0, samples: 0, texts: [], tail: Promise.resolve() };
     this.session = session;
-    this.state(session, 'loading');
+    // Reserve the serial tail before notification callbacks can replace us.
+    const prepare = this.tail.then(async () => {
+      if (this.current(session)) await this.prepareASR(config, () => this.current(session));
+    });
+    this.tail = prepare.catch(() => {});
     try {
-      const prepare = this.tail.then(async () => {
-        if (this.current(session)) await this.prepareASR(config, () => this.current(session));
-      });
-      this.tail = prepare.catch(() => {});
+      this.state(session, 'loading');
       await prepare;
       if (!this.current(session)) return false;
       session.ready = true;
       this.state(session, 'recording');
+      if (!this.current(session)) return false;
       this.emit({ type: 'dictationReady', id });
-      return true;
+      return this.current(session);
     } catch {
       this.fail(session, '本地听写模型加载失败，请检查模型路径');
       return false;
@@ -128,8 +130,9 @@ export class DictationService {
       session.count++; session.samples += info.samples;
       const job = this.tail.then(async () => {
         if (!this.current(session) || info.silent) return;
-        this.state(session, 'transcribing');
         try {
+          this.state(session, 'transcribing');
+          if (!this.current(session)) return;
           const text = await this.asr.transcribe(audio, session.config.wakeWord);
           if (!this.current(session)) return;
           if (typeof text !== 'string' || text.length > MAX_TEXT) throw new Error('invalid text');
@@ -159,8 +162,9 @@ export class DictationService {
       // Fall back locally rather than queue more network work or block dictation.
       if (!session.keys.deepseek || this.background.size !== 0) notice();
       else {
-        this.state(session, 'polishing');
         try {
+          this.state(session, 'polishing');
+          if (!this.current(session)) return;
           const signal = AbortSignal.any([session.controller.signal, AbortSignal.timeout(10000)]);
           const polished = await abortable(() => polishSpeech(this.fetch, session.config.polishModel,
             session.keys.deepseek, text, signal, {
