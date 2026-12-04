@@ -62,13 +62,13 @@ for(const padded of [false,true])test(`restore authenticates bounded SQLite byte
   const iterator=Reflect.apply(iterate,this,args),next=iterator.next.bind(iterator);
   iterator.next=()=>{
    const result=next();
-   if(!result.done&&Object.hasOwn(result.value,'data')){
-    const row=result.value,bytes=row.data;
+   if(!result.done&&Array.isArray(result.value)){
+    const row=result.value,bytes=row[3];
     // Retain real SQLite ciphertext; exercise a nonzero-offset subview with
     // deliberately invalid prefix/suffix to detect accidental whole-buffer use.
     assert.ok(bytes instanceof Uint8Array);
-    if(padded){const backing=new Uint8Array(bytes.length+29).fill(0xa5);backing.set(bytes,11);row.data=backing.subarray(11,11+bytes.length);}
-    current=row.data;rows.push({data:current,copy:Buffer.from(current.buffer)});
+    if(padded){const backing=new Uint8Array(bytes.length+29).fill(0xa5);backing.set(bytes,11);row[3]=backing.subarray(11,11+bytes.length);}
+    current=row[3];rows.push({data:current,copy:Buffer.from(current.buffer)});
    }
    return result;
   };return iterator;
@@ -88,7 +88,22 @@ for(const padded of [false,true])test(`restore authenticates bounded SQLite byte
  assert.deepEqual(readFileSync(f.path),before);assert.deepEqual(readFileSync(join(f.dir,'master.key')),keyBefore);
  // Keep the guarded projection, every-row scan and all original limits.
  const source=readFileSync(new URL('../desktop/sidecar/retained-session.mjs',import.meta.url),'utf8');
- assert.ok(source.includes('Buffer.from(row.data.buffer, row.data.byteOffset, row.data.byteLength)'));
- assert.ok(source.includes('iterate(32, RESTORE_LIMITS.rowBytes)'));assert.ok(source.includes('budget.row(row.size)'));
+ assert.ok(source.includes('Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)'));
+ assert.ok(source.includes('iterate(32, RESTORE_LIMITS.rowBytes)'));assert.ok(source.includes('budget.row(size)'));
  assert.ok(RESTORE_ROW_QUERY.includes('ELSE NULL'));assert.doesNotMatch(RESTORE_ROW_QUERY,/WHERE|LIMIT/);
+});
+
+test('array restore rejects reordered or inconsistent projected fields before cryptography',async t=>{
+ const f=await fixture(t),before=readFileSync(f.path),key=readFileSync(join(f.dir,'master.key'));
+ const iterate=StatementSync.prototype.iterate;let cryptoCalls=0;
+ for(const change of [row=>[row[1],row[0],row[2],row[3]],row=>[0,...row.slice(1)],row=>[row[0],row[1]+1,row[2],row[3]],row=>[row[0],row[1],'text',row[3]],row=>[row[0],row[1],row[2],null]]){
+  t.mock.method(StatementSync.prototype,'iterate',function(...args){
+   const iterator=Reflect.apply(iterate,this,args),next=iterator.next.bind(iterator);let first=true;
+   iterator.next=()=>{const result=next();if(!result.done&&first){first=false;assert.equal(Array.isArray(result.value),true);result.value=change(result.value);}return result;};return iterator;
+  });
+  t.mock.method(crypto,'createDecipheriv',()=>{cryptoCalls++;assert.fail('invalid projection reached crypto');});syncBuiltinESMExports();
+  try{await assert.rejects(validateRetainedSession(f.root,f.id));assert.equal(cryptoCalls,0);}
+  finally{t.mock.restoreAll();syncBuiltinESMExports();}
+  assert.deepEqual(readFileSync(f.path),before);assert.deepEqual(readFileSync(join(f.dir,'master.key')),key);
+ }
 });

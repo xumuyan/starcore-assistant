@@ -65,19 +65,23 @@ export async function validateRetainedSession(root, id, { signal } = {}) {
     key.fill(0);
     // The guarded projection returns NULL, not a truncated/allocated bad blob.
     // budget.row still checks count, total bytes and time before authentication.
-    for (const row of db.prepare(RESTORE_ROW_QUERY).iterate(32, RESTORE_LIMITS.rowBytes)) {
+    // Fixed projection order avoids constructing a named-property object for
+    // each row. This is statement-local; schema/metadata reads remain objects.
+    const rows = db.prepare(RESTORE_ROW_QUERY);
+    rows.setReturnArrays(true);
+    for (const [rowId, size, kind, bytes] of rows.iterate(32, RESTORE_LIMITS.rowBytes)) {
       signal?.throwIfAborted();
-      if (!Number.isSafeInteger(row.id) || row.id < 1) throw new Error('invalid retained session');
-      if (row.kind !== 'blob') throw new Error('invalid retained session');
-      const shouldYield = budget.row(row.size);
-      if (!(row.data instanceof Uint8Array) || row.data.byteLength !== row.size) throw new Error('invalid retained session');
+      if (!Number.isSafeInteger(rowId) || rowId < 1) throw new Error('invalid retained session');
+      if (kind !== 'blob') throw new Error('invalid retained session');
+      const shouldYield = budget.row(size);
+      if (!(bytes instanceof Uint8Array) || bytes.byteLength !== size) throw new Error('invalid retained session');
       // SQLite owns this row's Uint8Array. Keep a bounded view of exactly its
       // byte range instead of copying the whole ciphertext again. Nothing in
       // authentication mutates it; all GCM calls finish before the next row.
-      const data = Buffer.from(row.data.buffer, row.data.byteOffset, row.data.byteLength);
+      const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (data.length < 32 || data.subarray(0, 4).toString() !== 'JRV1') throw new Error('invalid retained session');
       const cipher = createDecipheriv('aes-256-gcm', secret, data.subarray(4, 16));
-      cipher.setAAD(Buffer.from(`jarvis/v1/message/${row.id}`)); cipher.setAuthTag(data.subarray(-16));
+      cipher.setAAD(Buffer.from(`jarvis/v1/message/${rowId}`)); cipher.setAuthTag(data.subarray(-16));
       const plaintext = cipher.update(data.subarray(16, -16));
       // Authenticate before parsing or exposing update()'s provisional plaintext.
       // GCM normally returns an empty tail: avoid copying the complete plaintext

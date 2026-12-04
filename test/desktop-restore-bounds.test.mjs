@@ -101,6 +101,11 @@ test('guarded SQLite projection preserves every ID and never returns invalid-siz
    else assert.equal(row.data,null);
   }
   assert.deepEqual(rows.map(row=>row.kind),['blob','blob','blob','blob','blob','text','integer']);
+  const arrayQuery=db.prepare(RESTORE_ROW_QUERY);arrayQuery.setReturnArrays(true);
+  const arrays=[...arrayQuery.iterate(32,262144)];
+  assert.deepEqual(arrays,rows.map(({id,size,kind,data})=>[id,size,kind,data]));
+  // Setting this flag must not alter the default shape of a different statement.
+  assert.equal(Array.isArray(db.prepare(RESTORE_ROW_QUERY).get(32,262144)),false);
   const plan=db.prepare('EXPLAIN QUERY PLAN '+RESTORE_ROW_QUERY).all(32,262144);
   assert.equal(plan.length,1);assert.match(plan[0].detail,/SCAN sealed_messages/);
   const source=readFileSync(new URL('../desktop/sidecar/retained-session.mjs',import.meta.url),'utf8');

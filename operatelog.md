@@ -2481,3 +2481,18 @@
 - 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-025] reduce restore diagnostic wrapper allocation`。
 
 - 最终验证：完整默认并发回归1290/1290、123262.089875ms、exit0、无失败/取消/跳过（/tmp/moss-r57-full.log/exit）。该次启动时新增文档用例尚未写入，因此另外执行最终文档121/121、2413.118958ms（/tmp/moss-r57-docs.log），不把两者冒充同一次1291项完整执行。最大行14804.705959ms，worker receipt9744/exit9778ms，sqlite50012/1280、crypto250000/1843、yield927/4242；接近原期限，诊断优化未消除稳定性风险，r56失败不撤销。git diff --check通过。
+
+## SC-20261204-026 恢复固定列序扫描
+
+- 北京时间：2026-12-04 08:44:48 +08:00，第59轮接续检查时刻；第58轮开始时间未核实，不回填猜测。
+- 修改或新增：retained-session固定投影statement启用数组返回，全部验证与独立schema查询保持；测试覆盖数组/对象逐值一致、默认shape隔离、错位/类型/size/null拒绝、真实GCM和密文偏移。
+- 遇到的难题：SC025独立完整1291项1290通过/1取消，15秒用例超时15109.318625ms，worker9762ms已退出，不能误报为10秒supervisor超时。SC025两次push低速失败，远端仍d5249a6。第58轮执行中断。
+- 处理方式：先核对三文件diff/已成功专项与无相关残留，复用34/34；保留原期限默认并发全部认证，减少取行命名属性构造，未宣称根因或全面性能改善。
+- 验证结果：同库合成object/array/array/object取行129.444125/69.480959/70.010833/163.706667ms，均50000行/4000000字节，仅取行观察；专项34/34、3836.922708ms。native/构建/完整结果另记。
+- 遗留问题：历史超时稳定性/WAL/播放/ENOENT/ACK保留；21许可全文及完整版权来源/持久分发/构建产物对应/签名release/迁移回滚/真实语音听写B1–B8/原工作流桌面付款手机/macOSWindows完整交付未验收。release关闭，T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-array-rows.md；/tmp/moss-r58-{scan.json,related2.log,remote-initial.json}；/tmp/moss-r57-audit-{summary.json,full.log}。未动.local/、真实数据、安装应用或源码镜像。
+- 对应 Git 提交：本条所在提交，主题 `perf: [SC-20261204-026] scan retained rows as fixed arrays`；SC025已知本地哈希0b61d1a278017ef275060901e16fba83cbd618b2，提交后普通push核对远端。
+
+- 第59轮构建与链路验证：原生真实child/桥接测试68/68、6.73秒、exit0（/tmp/moss-r59-native.log/exit）；Tauri dev构建1m24s、exit0（build.log/exit）；实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS、exit0（webview.log/exit）。npm run build:mac:check得到APP_BUILT、exit0（mac.log/exit），仅dist构建未安装；其后ps查询已退出PID返回1仅表示无该进程，不是构建失败。文档122/122、2878.158209ms（docs.log）。完整回归另记。
+
+- 最终完整验证：完整npm test默认并发1293/1293、119932.959959ms、exit0，无失败/取消/跳过（/tmp/moss-r59-full.log/exit）。最大行13342.033ms、worker receipt7847/exit7890ms，sqlite50012/981、crypto250000/1673、yield895/3477；50,001及损坏超量拒绝和源字节保持通过。单次耗时较历史改善不证明因果或长期稳定，历史第56轮supervisor与第57轮15秒用例失败仍保留。git diff --check通过；没有降低并发、扩大预算、重跑未改变完整套件获取PASS。
