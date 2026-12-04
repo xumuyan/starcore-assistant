@@ -3017,3 +3017,17 @@
 ### 第93轮最终实际结果
 
 北京时间2026-12-04 18:55:59 +08:00读取最终结果。相关28/28（744.430125ms/0），实际host1/1（154.173917ms/0，预期子进程1），文档155/155（486.600625ms/0），完整默认并发npm test 1477/1477（59643.373917ms/exit0），无失败取消跳过。原始/private/tmp/moss-r93-repro.log/.exit的5失败保留，related/host/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档及本批提交普通push另报。未安装，原配置/.local/未读未改。清理尝试不是原生free完成，T1未整体验收，完整新版未交付、未安装，release关闭；历史74与76根因及完整产品缺项仍待验收。
+
+## SC-20261204-059 host退出等待stdout完成
+
+- 北京时间：2026-12-04 19:09:10 +08:00读取专项结果。起点06df025dd58faa12d05626cf5295c8ddd9aea66f跟踪干净/原.local/；规则计划日志/嵌套规则及选定进程核对，93轮28/1/1477/155原始exit0复用，失败push128保留。实时远端最初1eb6693，普通补推退出0，独立ls-remote精确06df025dd58faa12d05626cf5295c8ddd9aea66f，SC058已发布，无重复成功push/测试/构建。
+- 修改或新增：host资源清理后等待stdout完成，keepalive保留到结束；stdout error记录失败、停止emit，不跳过资源清理，最后exit1。新增assistant-output finished/end helper、四项单位测试和实际host延迟写入成功/失败场景、证据、计划和文档检查。
+- 遇到的难题：process.exit在资源释放后仍可能截断排队输出，Promise本身不保活；write返回/资源close/界面收到是不同边界。
+- 处理方式：先注册finished观察再end，在完成/错误/提前close后返回，清理监听；不把finish当父ACK/paint/reading。child-only钩子延迟实际stdout._write 30ms并unref，无IPC，用实际host和SQLite验证完整行或写入错误后失败退出。
+- 验证结果：原实现1/1失败162.133542ms/1（child0但合成行缺失）；修复相关19/19、1110.149ms/0；补充错误路径后的host2/2、281.270375ms/0，预期child0/1、signalnull，实际memory.close marker各一次。原始r94-repro/related/host-final.log/.exit保留。完整回归/文档后记；无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。
+- 遗留问题：受控底层写入延迟/EPIPE非自然拥堵/真实供应商/整壳验收，无IPC证据只覆盖此等待，不证明所有异步保活。stderr未加入等待、仍process.exit，输出无限等待/外部deadline/总量控制/先坏管道时stdin不EOF与历史74/76根因未解决。未读取.local/，真实配置/安装不动。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计/goal_verdict为历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-059] finish host protocol output before exit`。
+
+### 第94轮最终实际结果
+
+北京时间2026-12-04 19:11:27 +08:00读取最终结果。相关19/19（1110.149ms/0），补充后host2/2（281.270375ms/0，预期子进程0/1），文档156/156（413.848458ms/0），完整默认并发npm test 1484/1484（58047.201542ms/exit0），无失败取消跳过。原始/private/tmp/moss-r94-repro.log/.exit的1失败保留，related/host-final/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。SC058普通补推0且独立远端精确06df025已确认；本批发布不可预写成功。未安装，原配置/.local/未读未改。stdout完成不是ACK/绘制/已读，T1未整体验收，完整新版未交付、未安装，release关闭；外部deadline与历史74/76根因及完整产品缺项仍待验收。

@@ -1,3 +1,4 @@
+import {finishAssistantOutput} from './assistant-output.mjs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {CodexTaskStatus} from './codex-task-status.mjs';
@@ -9,7 +10,10 @@ import { AssistantDictationHost } from './assistant-dictation-host.mjs';
 import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 
 process.umask(0o077);
-const emit = event => process.stdout.write(JSON.stringify(event) + '\n');
+let outputFailed = false;
+// Keep broken-pipe errors from skipping owned work/resource cleanup.
+process.stdout.on('error', () => { outputFailed = true; });
+const emit = event => { if (!outputFailed) process.stdout.write(JSON.stringify(event) + '\n'); };
 const taskStatus = new CodexTaskStatus(join(homedir(), '.codex/state_5.sqlite'));
 const asr = new LocalASR();
 const assistant = new AssistantService({ emit, asr });
@@ -70,6 +74,8 @@ input.on('close', () => {
     await dictation.drain();
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
+    try { await finishAssistantOutput(process.stdout); } catch { code = 1; }
+    if (outputFailed) code = 1;
     clearInterval(draining);
     process.exit(code);
   })();
