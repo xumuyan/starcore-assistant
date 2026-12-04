@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, realpathSync, readdirSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, realpathSync, readdirSync, rmSync, chmodSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bundleSidecar } from '../desktop/build-sidecar.mjs';
@@ -174,4 +174,16 @@ test('real bundled inventory is explicit metadata-only and keeps wire identity a
  do {reply=await send('poll');if(!reply.activeRequest)break;if(Date.now()>=deadline)assert.fail('inventory deadline');await new Promise(r=>setTimeout(r,5));}while(true);
  assert.equal(reply.completion.outcome,'completed');assert.equal(reply.event.type,'inventory');assert.equal(reply.event.authenticated,false);assert.deepEqual(reply.event.candidates.map(x=>x.id),before);for(const row of reply.event.candidates){assert.equal(row.authenticated,false);assert.equal(row.layout,'database');}
  assert.deepEqual((await send('poll')).event,reply.event);await send('ack',{request:reply.event.request,revision:reply.event.revision});assert.equal((await send('poll')).queued,0);assert.deepEqual(readdirSync(h.root).sort(),before);h.child.stdin.end();const [code,signal]=await h.exited;assert.equal(code,0);assert.equal(signal,null);
+});
+
+test('bundled inventory rejects delimiter aliases and inherited names without losing other candidates',async t=>{
+ const h=await harness(t),send=await openSession(h);
+ for(const [id,name] of [['service-Alias1','conversations.sqlite,master.key'],['service-Proto1','constructor']]){
+  const dir=join(h.root,id,'assistant');mkdirSync(dir,{recursive:true,mode:0o700});writeFileSync(join(dir,name),'synthetic',{mode:0o600});
+ }
+ const events=await drainRequest(send,await send('inventory'));assert.equal(events.length,1);assert.equal(events[0].type,'inventory');
+ for(const id of ['service-Alias1','service-Proto1'])assert.deepEqual(events[0].candidates.find(row=>row.id===id),{id,layout:'unsupported',authenticated:false});
+ assert.equal(events[0].candidates.filter(row=>row.layout==='database').length,1);
+ assert.equal(readFileSync(join(h.root,'service-Alias1','assistant','conversations.sqlite,master.key'),'utf8'),'synthetic');
+ h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
 });

@@ -30,13 +30,16 @@ async function layout(root, id, signal) {
   if ((await names(dir, INVENTORY_LIMITS.childEntries, signal)).join(',') !== 'assistant') return 'unsupported';
   await privateNode(assistant, true);
   const files = await names(assistant, INVENTORY_LIMITS.childEntries, signal);
-  const layouts = {
-    'conversations.sqlite,master.key': 'database',
-    'conversations.sqlite,conversations.sqlite-journal,master.key': 'journal',
-    'conversations.sqlite,conversations.sqlite-wal,master.key': 'wal',
-    'conversations.sqlite,conversations.sqlite-shm,conversations.sqlite-wal,master.key': 'wal',
-  };
-  const kind = layouts[files.join(',')];
+  // Compare array membership, never a delimiter-joined key: commas are legal
+  // filename bytes. Array lookup also has no inherited object-key fallback.
+  const layouts = [
+    [['conversations.sqlite', 'master.key'], 'database'],
+    [['conversations.sqlite', 'conversations.sqlite-journal', 'master.key'], 'journal'],
+    [['conversations.sqlite', 'conversations.sqlite-wal', 'master.key'], 'wal'],
+    [['conversations.sqlite', 'conversations.sqlite-shm', 'conversations.sqlite-wal', 'master.key'], 'wal'],
+  ];
+  const kind = layouts.find(([expected]) => files.length === expected.length
+    && files.every((file, i) => file === expected[i]))?.[1];
   if (!kind) return 'unsupported';
   for (const file of files) { signal?.throwIfAborted(); await privateNode(join(assistant, file), false); }
   return kind;

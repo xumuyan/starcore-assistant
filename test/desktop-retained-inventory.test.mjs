@@ -51,3 +51,32 @@ test('closed real isolated service is discoverable without reopening its databas
  assert.deepEqual(await inventoryRetainedSessions(root),{candidates:[{id,layout:'database',authenticated:false}],authenticated:false});
  assert.deepEqual(readdirSync(dir).sort(),files);files.forEach((f,i)=>assert.deepEqual(readFileSync(join(dir,f)),before[i]));
 });
+
+test('layout compares exact filename membership, not comma-joined or inherited object keys',async t=>{
+ const root=fixture(t);
+ const layouts=[
+  ['conversations.sqlite','master.key'],
+  ['conversations.sqlite','conversations.sqlite-journal','master.key'],
+  ['conversations.sqlite','conversations.sqlite-wal','master.key'],
+  ['conversations.sqlite','conversations.sqlite-shm','conversations.sqlite-wal','master.key'],
+ ];
+ const expected=[],snapshots=[];
+ function add(files,layout){
+  const id=`service-${String(expected.length).padStart(6,'0')}`,dir=join(root,id,'assistant');
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  for(const name of files)writeFileSync(join(dir,name),'synthetic only',{mode:0o600});
+  expected.push({id,layout,authenticated:false});snapshots.push({dir,files:[...files].sort()});
+ }
+ // Every partition that merges adjacent names has the same old join(',') key.
+ for(const [i,files] of layouts.entries()){
+  add(files,['database','journal','wal','wal'][i]);
+  for(let mask=0;mask<(1<<(files.length-1))-1;mask++){
+   const groups=[files[0]];
+   for(let n=1;n<files.length;n++){if(mask&(1<<(n-1)))groups.push(files[n]);else groups[groups.length-1]+=','+files[n];}
+   add(groups,'unsupported');
+  }
+ }
+ for(const name of ['__proto__','constructor','toString','hasOwnProperty'])add([name],'unsupported');
+ assert.deepEqual(await inventoryRetainedSessions(root),{candidates:expected,authenticated:false});
+ for(const {dir,files} of snapshots){assert.deepEqual(readdirSync(dir).sort(),files);for(const file of files)assert.equal(readFileSync(join(dir,file),'utf8'),'synthetic only');}
+});

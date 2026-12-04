@@ -2699,3 +2699,22 @@
 证据：/private/tmp/moss-r73-related3.log/exit、native.log/exit、build.log/exit；/private/tmp/moss-r74-webview.log/exit、mac.log/exit、full.log/exit、processes-after.txt。原始完整日志仅本地保留，不提交可能含夹具载荷的输出。本批接线开发提交不等于验收或部署；解除条件为定位失败、保留原预算及断言下修正并取得完整回归与实际验收证据。T1未整体验收，完整新版未交付、未安装，release关闭。
 
 最终文档检查136/136、580.853417ms（/private/tmp/moss-r74-final-docs.log），git diff --check通过。提交包含本批19文件，不含.local/与原始运行日志；完整回归失败使本批保持未验收。提交后按规则普通push并核对远端，不将开发分支发布写成产品交付。
+
+## SC-20261204-040 清单精确成员分类
+
+- 北京时间：2026-12-04 12:58:30 +08:00记录。第75轮核对已提交cfd3029a7c2dd8189efe4f6433073eaef9efa652，跟踪干净/原.local/未读未动，无相关构建/探针/git-remote残留；规则计划日志已读，无嵌套规则。
+- 修改或新增：清单四种布局使用长度和逐项文件名比较；新增22候选全合并分区/继承名称/文件不变测试及真实bundle不阻塞正常候选测试。计划及证据同步。
+- 遇到的难题：逗号拼接不单射，普通对象键可命中继承属性；误分类可能令整个请求投影失败，但不是恢复认证绕过或历史超时已确认根因。
+- 处理方式：固定数组成员比较，无任意属性查找，无payload读取或源修改；全部身份ACK/实际settlement/原期限默认并发保持。
+- 验证结果：新增用例在旧实现实际失败（repro.log/exit1），修正专项29/29、4456.768292ms、exit0；sidecar变更后debug重嵌入6.23s/exit0。本批无原生源码改动，既有Rust69/mac非安装成功复用；新WebView/full另记。上轮完整1361项1349通过11失败1取消exit1与push128实查保持；用户独立4/4和goal_verdict拒绝仅作为提供记录，不伪造本轮审计调用。
+- 遗留问题：历史稳定性保留fsync/20全文422审查持久源码分发/最终来源签名公证更新信任release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows完整目标仍未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-inventory-membership.md；/private/tmp/moss-r75-repro.log/exit、related.log/exit、build.log/exit。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-040] compare exact retained inventory members`；普通push及远端核对另报，不视为部署。
+
+### 第75轮最终验证记录
+
+北京时间2026-12-04 13:10:44 +08:00记录。新debug嵌入后两轮WKWebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS、exit0；仍为合成隔离UI，非物理输入/视觉/业务验收。完整默认并发npm test 1365/1365、79405.518625ms、exit0；最大行10198.931625ms，complete10196/closed2ms，worker receipt6385/exit6413、250000crypto。本轮没有mac构建并行运行，但一次通过及时间差不证明上轮失败根因，不消除第74轮11失败1取消与更早稳定性失败。未添加重试、放宽期限或降低并发。文档137/137、614.442833ms及git diff --check通过。未重跑成功Rust/mac或重制私有源码包。最终进程检查未见cargo/rustc/探针/git-remote，不代表所有系统进程清理证明。
+
+旧提交补推低速25秒超时exit128，GitHub API实际远端仍dedafee530f923f3387acdd7f6c110cdce3b34ef（remote-before.json）；不能把本地cfd3029及本批写成线上已同步。本批提交后普通push及精确核对另报。原始测试日志保留本机，不提交载荷。证据/private/tmp/moss-r75-webview.log/exit、full.log/exit、docs.log/exit、push-existing.log/exit、remote-before.json。
+
+本批精确成员分类修正及受控检查通过；历史超时根因未解决，完整业务/分发/平台仍未验收。完整新版未交付、未安装，release关闭。
