@@ -3650,3 +3650,19 @@ debug6.99s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug7.57s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1842/1842、191142.175083ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改变，复用115原生成功记录。实际源码音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。提交后普通push和独立远端精确查询，不预填线上成功。
 
 提交前文档192/192、539.929208ms/0（r130-docs）及git diff --check通过。追加本记录后最终文档重检，不提交临时SQLite/合成任务与原.local/。
+
+## SC-20261205-019 Codex派发前归属
+
+- 北京时间：2026-12-05 04:53:36 +08:00。
+- 修改或新增：metadata/context后和record/message/executing后校验归属；派发前回调进入try/finally，未调用submit的submitting记录标failed并明确未投递，busy仅释放本代。新增16项临时SQLite/合成submit测试。
+- 遇到的难题：取消后仍派发旧任务，回调抛错留下busy/submitting；同步submit抛错不能证明未产生外部副作用。
+- 处理方式：dispatched在调用前置true，未派发与未知结果分开；finally保证通知再抛错仍清理，已写历史不回滚。检索remote-worker.mjs路径不存在，改读实际remote-store.mjs，不当作产品失败。
+- 验证结果：旧13项12失败/1通过279.460834ms/1；相关118/118、732.007959ms/0，最终121/121、860.16775ms/0，3000ms不放宽。130原118/1842/192/build/WebView/push精确远端成功复用。本轮remote-before128低速10秒RPC failed无哈希，不重复补推130。构建/完整后记。
+- 遗留问题：取消不撤回已派发任务；同步日志不是跨进程事务，清理写盘失败可能留submitting；任意getter/直接并发/复合错误首因与派发后异常分类/完整drain未完成。完整T0–T4/B1–B8真实设备生产迁移许可签名Windows未验收，audio:false/codex:false/正式运行时拒绝保留，完整新版未交付未安装。原.local/未读未改。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-019] guard Codex dispatch after admission callbacks`。
+
+### SC-20261205-019 最终结果（北京时间2026-12-05 05:05:45 +08:00）
+
+debug7.33s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0。默认并发完整1859/1859、190895.255709ms/0，0失败/取消/跳过/todo，一次全量未放宽预算。全量后仅文档/计划结果文字更新；无原生源码改变，复用115原生成功记录。实际源码音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。提交后普通push和独立远端精确查询，不预填线上成功。
+
+提交前文档193/193、530.744875ms/0（r131-docs）及git diff --check通过。追加本记录后最终文档重检，不提交临时SQLite/合成任务与原.local/。

@@ -272,21 +272,28 @@ export class AssistantService {
     if (!threadId) { this.error('请先选择一个原 Codex 聊天'); return; }
     let thread;
     try { thread = this.getThread(this.codexDatabase, threadId); } catch {}
+    if (!owned()) return;
     if (!thread) { this.error('目标聊天不可用，请重新选择'); return; }
     let runtime;
     try { runtime = JSON.parse(readFileSync(join(this.dir, 'runtime-settings.json'), 'utf8')); } catch {}
     if (!runtime?.codex) { this.error('没有找到 Codex 本机接口配置'); return; }
     const context = this.memory.context(12, 10000);
+    if (!owned()) return;
     if (/^(?:刚才|上面|之前|这个|那个)/.test(text) && !hasDiscussedPlan(context)) { this.error('没有可引用的讨论，请先说明具体要求'); return; }
     const submittedText = handoffText(text, context);
     const jobId = randomUUID(); const id = createHash('sha256').update(jobId).digest('hex');
     const request = { id, clientUserMessageId: jobId, threadId, text: submittedText, userText: text, project: basename(thread.cwd), receivedAt: new Date().toISOString(), status: 'submitting', source: 'mac-assistant' };
     // Persist before submission: never leave an accepted but unrecorded job.
     saveRequest(request, this.dir); this.busy = true;
-    this.record('user', text, 'codex');
-    this.emit({ type: 'message', role: 'user', content: `→ Codex · ${request.project}\n${text}` });
-    this.state('executing', `正在投递到 ${request.project}`);
+    let dispatched = false;
     try {
+      this.record('user', text, 'codex');
+      if (!owned()) return;
+      this.emit({ type: 'message', role: 'user', content: `→ Codex · ${request.project}\n${text}` });
+      if (!owned()) return;
+      this.state('executing', `正在投递到 ${request.project}`);
+      if (!owned()) return;
+      dispatched = true;
       const result = await this.submit(runtime.codex, thread, submittedText, { clientUserMessageId: jobId });
       // The watcher may already have advanced the record to running/completed.
       const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
@@ -299,10 +306,19 @@ export class AssistantService {
       if (!owned()) return;
       this.state(result.status === 'submitted' ? 'idle' : 'error', message);
     } catch {
-      const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
-      if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, status: 'uncertain', detail: '投递异常，结果未知，不自动重试' }, this.dir);
-      if (owned()) this.error('投递结果未知，请先检查原聊天；未自动重发');
-    } finally { if (owned()) this.busy = false; }
+      if (dispatched) {
+        const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
+        if (!['running', 'completed', 'failed'].includes(current.status)) saveRequest({ ...current, status: 'uncertain', detail: '投递异常，结果未知，不自动重试' }, this.dir);
+      }
+      if (owned()) this.error(dispatched ? '投递结果未知，请先检查原聊天；未自动重发' : '投递前处理失败，未投递到 Codex；未自动重试');
+    } finally {
+      try {
+        if (!dispatched) {
+          const current = JSON.parse(readFileSync(join(this.dir, 'remote-requests', id + '.json'), 'utf8'));
+          if (current.status === 'submitting') saveRequest({ ...current, status: 'failed', detail: '投递前处理结束，未投递到 Codex；未自动重试' }, this.dir);
+        }
+      } finally { if (owned()) this.busy = false; }
+    }
   }
   latest() {
     const event = events(this.dir).at(-1);
