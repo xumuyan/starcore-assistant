@@ -3031,3 +3031,17 @@
 ### 第94轮最终实际结果
 
 北京时间2026-12-04 19:11:27 +08:00读取最终结果。相关19/19（1110.149ms/0），补充后host2/2（281.270375ms/0，预期子进程0/1），文档156/156（413.848458ms/0），完整默认并发npm test 1484/1484（58047.201542ms/exit0），无失败取消跳过。原始/private/tmp/moss-r94-repro.log/.exit的1失败保留，related/host-final/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。SC058普通补推0且独立远端精确06df025已确认；本批发布不可预写成功。未安装，原配置/.local/未读未改。stdout完成不是ACK/绘制/已读，T1未整体验收，完整新版未交付、未安装，release关闭；外部deadline与历史74/76根因及完整产品缺项仍待验收。
+
+## SC-20261204-060 stdout断连触发host退休
+
+- 北京时间：2026-12-04 19:16:01 +08:00读取专项结果。起点732fb529c0b5918549c226a58f69376227339195跟踪干净/原.local/；规则计划日志/嵌套规则及选定进程核对，94轮19/2/1484/156原始exit0与push0复用，实时ls-remote精确732fb529，无重复成功测试/构建/push。
+- 修改或新增：host原EOF关闭提取为幂等shutdown，stdout error记录outputFailed后同样进入；closing停准入，仍按原顺序等待实际资源settlement。新增真实管道EPIPE两场景与child-only门控load钩子、证据/计划/文档检查。
+- 遇到的难题：上一轮输出error只停止emit，stdin未EOF时仍接收工作；不能通过直接exit假装已drain，也不能用合成error冒充真实断管道。
+- 处理方式：父端销毁自己stdout读端，真实host activate写产生EPIPE；stderr/setImmediate观察点验证取消和后续configure拒绝，IPC释放合成ASR门控，实际dispose/memory close再错误退出。EOF/error共用closing守卫，不改变旧预算/默认并发。
+- 验证结果：旧实现2/2失败244.87175ms/1（cancel实际1期望2，非timeout）；修复相关22/22、1127.142333ms/0，child1/signalnull，settled→ASR dispose→memory close顺序。原始r95-repro/related.log/.exit保留。完整回归/文档后记；无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。
+- 遗留问题：真实EPIPE不等于真实ASR/供应商/整壳验收；IPC保活，无noIPC声明。未观察到error的断连、永不settle、输入缓冲/总资源上限、外部截止/强杀、stderr排空及同步pre-drain异常和历史74/76根因未闭环。未读取.local/、私人模型或真实配置，未安装。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计/goal_verdict属历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-060] retire host on broken protocol output`。
+
+### 第95轮最终实际结果
+
+北京时间2026-12-04 19:18:21 +08:00读取最终结果。相关22/22（1127.142333ms/0），文档157/157（415.862916ms/0），完整默认并发npm test 1487/1487（61017.769166ms/exit0），无失败取消跳过。原始/private/tmp/moss-r95-repro.log/.exit的2失败保留，related/docs/full.log/.exit原始记录保留。无原生源或T1嵌入依赖变化，复用89轮debug/WebView及既有native检查不重复构建。diff check通过，最终文档和本批提交普通push另报。起点远端精确732fb529已确认，无重复既有成功push。未安装，原配置/.local/未读未改。真实EPIPE与合成ASR门控分层记录，不证明整壳退出/原生释放；T1未整体验收，完整新版未交付、未安装，release关闭。外部deadline与历史74/76根因及完整产品缺项仍待验收。

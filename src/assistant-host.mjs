@@ -12,7 +12,7 @@ import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 process.umask(0o077);
 let outputFailed = false;
 // Keep broken-pipe errors from skipping owned work/resource cleanup.
-process.stdout.on('error', () => { outputFailed = true; });
+process.stdout.on('error', () => { outputFailed = true; shutdown(); });
 const emit = event => { if (!outputFailed) process.stdout.write(JSON.stringify(event) + '\n'); };
 const taskStatus = new CodexTaskStatus(join(homedir(), '.codex/state_5.sqlite'));
 const asr = new LocalASR();
@@ -58,7 +58,9 @@ input.on('line', line => {
 });
 const timer = setInterval(() => { assistant.tick(); track(reminder.tick()); }, 1000);
 timer.unref();
-input.on('close', () => {
+// A lost response channel retires the host even while stdin remains open.
+// EOF and output failure share one idempotent cancellation/drain path.
+function shutdown() {
   if (closing) return;
   closing = true;
   clearInterval(timer);
@@ -79,4 +81,5 @@ input.on('close', () => {
     clearInterval(draining);
     process.exit(code);
   })();
-});
+}
+input.on('close', shutdown);
