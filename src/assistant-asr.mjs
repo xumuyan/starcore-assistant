@@ -8,7 +8,7 @@ export class LocalASR {
   }
   load(path) { return this.exclusive(async () => {
     if (this.path === path && this.session) return this.model.backend;
-    this.dispose();
+    this.#disposeNow();
     const { TranscribeModel } = await import('transcribe-cpp');
     this.model = await TranscribeModel.load(path, { backend: 'auto' });
     this.session = this.model.createSession({ nThreads: 4 });
@@ -25,5 +25,8 @@ export class LocalASR {
     const result = await this.session.run(pcm, { timestamps: 'none', vocabulary: [wakeWord, 'Codex'] });
     return String(result.text ?? '').trim();
   }); }
-  dispose() { this.session?.dispose(); this.model?.dispose(); this.session = this.model = this.path = null; }
+  // Native run() borrows PCM and session state until its promise settles.
+  // Queue external disposal; load already owns this queue and uses the helper.
+  dispose() { return this.exclusive(() => this.#disposeNow()); }
+  #disposeNow() { this.session?.dispose(); this.model?.dispose(); this.session = this.model = this.path = null; }
 }

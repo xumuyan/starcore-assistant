@@ -2860,3 +2860,24 @@
 北京时间2026-12-04 16:52:23 +08:00记录。文档145/145、436.564959ms/exit0；完整默认并发npm test 1418/1418、61279.235042ms/exit0，无失败取消跳过。最大行setup6/populate19/authenticate2313/over-limit6766/corrupt-over-limit6961/complete7055ms，worker online64/receipt4380/exit4416ms；仅本次运行结果，不闭环历史超时。新五项真实HTTP测试在完整回归中也通过，不重跑成功构建/WebView。
 
 原始证据/private/tmp/moss-r83-related.log/exit、docs.log/exit、full.log/exit。补推失败后实时GitHub API精确f0e237179908cb26aa69941996c51a4d9ee08c1f（moss-r83-remote-existing.json），6953c31/d096f96仍未同步；新提交普通push及精确远端另报。原生产/.local/不动，完整目标未缩减，T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-049 ASR释放与推理串行
+
+- 北京时间：2026-12-04 17:05:46 +08:00记录。起点6a7c945跟踪干净/原.local/，规则计划日志及相关嵌套规则和进程已查。原83轮18/1418/145及exit0复核，不重跑；用户八组审计与错误路径/匹配/登记拒绝为历史报告。
+- 线上同步：普通push exit0，独立ls-remote exit0精确6a7c94547a844bc14ea70854f5ccbb075331781b，第81–83轮同步完成。HEAD探测405只代表方法不支持；不把推送当安装。本批提交推送另报。
+- 修改或新增：LocalASR外部dispose返回同队列Promise，load内部私有#disposeNow保留同步释放，避免与未settle推理重叠/漏掉晚加载对象/递归排队死锁；原PCM/配置/默认行为不变。既有host退出仍process.exit(0)，未声称已drain。无原生改动/真实数据或权限操作。
+- 遇到的难题：原dispose不等待未settle推理或加载。
+- 处理方式：受控原生替身调用真实LocalASR，原4项1通过3失败、70.681833ms/exit1，非实际native崩溃。成功/失败gate期间不释放，settle后一次释放；真实load借测试独占模块hook验证旧释放/加载/新释放顺序，不加载模型或麦克风。原native dispose抛错清理语义未改。
+- 验证结果：初次命令误写不存在assistant-service.test.mjs，仅实际4/4、103.753792ms/exit0，不记服务通过；ls不存在证据保留。正确assistant.test及dictation-controller与新增load测试28/28、4747.153625ms/exit0。完整回归/文档后记。Tauri未导入LocalASR，既有debug/WebView与Rust/mac成功复用，不重建无关壳。
+- 遗留问题：T0–T4/B1–B8/历史74与76轮失败/长期保留断电/真实迁移备份回滚生产单消费者/完整许可持久源码最终来源签名公证更新信任/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。新壳audio/Codex仍关闭，T1未整体验收，完整新版未交付、未安装，release关闭。无新goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-049] serialize ASR disposal with active inference`。
+
+### 首次完整检查与日志格式修正
+
+首次文档146项145通过1失败（日志缺少规则要求的“遇到的难题”字段），随后已启动的完整回归1424项1423通过1失败、58899.729042ms/exit1，同一日志字段断言失败，无取消。此失败保留，不写成首次全绿；修正日志为独立“遇到的难题”“处理方式”字段，不改断言或产品代码。确认原回归实际结束后验证修订文件并运行修订后的完整回归，不以专项替代完整检查。
+
+### 第84轮修订后实际结果
+
+北京时间2026-12-04 17:10:09 +08:00记录。修订日志后的文档146/146、364.002334ms/exit0；完整默认并发npm test 1424/1424、58539.75075ms/exit0，无失败取消跳过。此前1423/1424失败保留，不将后次通过写成历史稳定性根因闭环。相关28/28与完整检查包含本机受控宿主测试，仍不是实际语音/物理桌面或跨平台验收。
+
+原始证据/private/tmp/moss-r84-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、docs2.log/exit、full.log/exit、full2.log/exit；普通补推与独立ls-remote记录push-existing.log/exit及remote-existing.txt/err。新提交普通push/远端精确核对另报。现有生产应用/真实配置/.local/未动，T1未整体验收，完整新版未交付、未安装，release关闭。
