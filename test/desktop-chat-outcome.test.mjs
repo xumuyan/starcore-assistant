@@ -63,3 +63,60 @@ test('nonfatal error notice without error state does not fail a successful opera
  t.mock.method(AssistantService.prototype,'text',async function(){this.error('synthetic fallback notice');this.state('idle','synthetic success');});
  const f=await fixture(t);f.send('text',{text:'synthetic fallback'});assert.equal((await f.drain()).completion.outcome,'completed');
 });
+
+for(const mode of ['http','json','reset','short-length','unicode'])test(`loopback HTTP ${mode} settles through actual reader, request ACK and encrypted history`,{timeout:5000},async t=>{
+ const {createServer}=await import('node:http');
+ const {once}=await import('node:events');
+ const sockets=new Set(),served=Promise.withResolvers();let requests=0,readCalls=0,bodySettled=false;
+ const server=createServer((req,res)=>{
+  requests++;assert.equal(req.method,'POST');assert.equal(req.url,'/responses');req.resume();
+  if(mode==='http'){res.writeHead(401);res.end('synthetic private provider detail');served.resolve();return;}
+  if(mode==='json'){res.end('not JSON');served.resolve();return;}
+  res.writeHead(200,{'Content-Type':'application/json',...(mode==='short-length'?{'Content-Length':'1000'}:{})});
+  if(mode==='reset'||mode==='short-length'){
+   res.write('{"output_text":"synthetic',()=>served.resolve());return;
+  }
+  const bytes=Buffer.from('{"output_text":"合成🙂回复"}');
+  // Server writes intentionally split a UTF8 codepoint. TCP may coalesce them;
+  // correctness is asserted at the real fetch/reader boundary, not OS segmentation.
+  const split=bytes.indexOf(Buffer.from('合'))+1;
+  res.write(bytes.subarray(0,split),()=>{res.end(bytes.subarray(split));served.resolve();});
+ });
+ server.on('connection',s=>{sockets.add(s);s.once('close',()=>sockets.delete(s));});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const realFetch=globalThis.fetch,endpoint=`http://127.0.0.1:${server.address().port}/responses`;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(url,'https://api.yunqiao.me/v1/responses');assert.equal(options.redirect,'error');
+  assert.equal(options.headers.Authorization,'Bearer synthetic-loopback-only');
+  const response=await realFetch(endpoint,options);
+  if(mode==='reset'||mode==='short-length'){
+   const getReader=response.body.getReader.bind(response.body);
+   response.body.getReader=()=>{
+    const reader=getReader(),read=reader.read.bind(reader);
+    reader.read=async()=>{
+     readCalls++;
+     if(readCalls===2){await served.promise;for(const s of sockets)mode==='reset'?s.destroy():s.end();}
+     try{return await read();}catch(error){bodySettled=true;throw error;}
+    };return reader;
+   };
+  }
+  return response;
+ });
+ // Register network cleanup before session cleanup: failure must not strand a
+ // pending reader and its private DB. Only this test's sockets are destroyed.
+ t.after(async()=>{for(const s of sockets)s.destroy();await new Promise(resolve=>server.close(resolve));});
+ const f=await fixture(t);
+ f.send('configure',{enabled:true,key:'synthetic-loopback-only',model:'synthetic'});await f.drain();
+ f.send('text',{text:'synthetic loopback request'});const result=await f.drain();
+ assert.equal(result.completion.outcome,mode==='unicode'?'completed':'failed');assert.equal(requests,1);
+ assert.equal(result.queued,0);assert.equal(result.activeRequest,null);
+ if(mode==='reset'||mode==='short-length'){assert.ok(readCalls>=2);assert.equal(bodySettled,true);}
+ const errors=result.events.filter(e=>e.type==='error');assert.equal(errors.length,mode==='unicode'?0:1);
+ for(const e of errors)assert.deepEqual(Object.keys(e).sort(),['code','request','revision','session','type']);
+ assert.equal(JSON.stringify(result).includes('synthetic private provider detail'),false);
+ f.send('configure',{enabled:false,key:'',model:'synthetic'});await f.drain();
+ f.send('history',{before:Number.MAX_SAFE_INTEGER});const history=(await f.drain()).events.find(e=>e.type==='history');
+ assert.deepEqual(history.messages.map(m=>m.role),mode==='unicode'?['user','assistant']:['user']);
+ if(mode==='unicode')assert.equal(history.messages.at(-1).content,'合成🙂回复');
+ assert.equal(requests,1);assert.equal((await f.session.close()).phase,'closed');
+});

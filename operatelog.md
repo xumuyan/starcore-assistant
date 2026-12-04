@@ -2843,3 +2843,20 @@
 北京时间2026-12-04 16:43:22 +08:00之后记录（该时间是前次采样，不冒充完整回归结束时间）。新debug4.52s/exit0、实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。文档144/144、528.803375ms/exit0。完整默认并发npm test 1412/1412、59151.875375ms/exit0，无失败取消跳过；最大行setup0/populate24/authenticate2215/over-limit5322/corrupt-over-limit5441/complete5581ms，worker online99/receipt3015/exit3048ms。仅本次观察，不闭环历史失败。
 
 原始证据/private/tmp/moss-r82-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。实际供应商和真实语音/桌面/签名双平台等完整门槛不以这些检查替代。原生产应用/真实配置/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。新提交普通push/精确远端另报，不把本地提交称为线上同步或部署。
+
+## SC-20261204-048 真实回环HTTP聊天结果
+
+- 北京时间：2026-12-04 16:50:02 +08:00记录。起点d096f968bfd8068c16a74da62c89461978083812跟踪干净/原.local/，规则计划日志/相关嵌套规则和进程已查；第82轮原始48/1412/144、debug4.52s/两轮WKWebView源不变和各exit0复核，不重复。用户八组审计及解析/PATH失误、登记拒绝为历史报告。
+- 修改或新增：只追加五项真实node:http→fetch reader→有界聊天→服务→请求ACK→隔离加密SQLite测试，HTTP401/JSON/部分响应socket终止/Content-Length不足/中文emoji成功。生产/原生/renderer及真实数据未动。
+- 遇到的难题：既有结果测试是合成Response，不证明真实HTTP中途断开能正确收尾；本批先读到部分body再在第二次read终止本测试socket，确认read拒绝实际settlement，再验证failed。socket.destroy不冒充指定TCP RST包；服务器分块不保证OS分块。
+- 处理方式：只在测试进程映射固定HTTPS到回环随机端口/合成凭据；逐个ACK清队列、错误字段固定、失败仅user历史、成功完整中文user+assistant、禁网读历史/实际close；先回收本测试server/socket再session/root。原5秒test/3秒drain和默认并发不变。
+- 验证结果：专项18/18、537.632917ms/exit0。无新生产修正，不编造失败复现。完整回归/文档后记；无嵌入/原生变化，既有debug/WebView/Rust69/mac成功复用。只读查找src/*voice*及src/*browser*不存在的ls失败保留，不记通过。
+- 线上同步：ls-remote低速10秒失败，普通补推低速25秒失败exit128，实际已结束，保留本地提交。新批普通push与精确远端后报，不强推。
+- 遗留问题：T0–T4/B1–B8/历史74轮11失败1取消与76轮3超时/长期保留断电/真实迁移备份回滚生产单消费者/许可持久源码最终来源签名公证更新信任/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。T1未整体验收，完整新版未交付、未安装，release关闭。无新goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-048] verify chat outcomes through real HTTP readers`。
+
+### 第83轮实际结果
+
+北京时间2026-12-04 16:52:23 +08:00记录。文档145/145、436.564959ms/exit0；完整默认并发npm test 1418/1418、61279.235042ms/exit0，无失败取消跳过。最大行setup6/populate19/authenticate2313/over-limit6766/corrupt-over-limit6961/complete7055ms，worker online64/receipt4380/exit4416ms；仅本次运行结果，不闭环历史超时。新五项真实HTTP测试在完整回归中也通过，不重跑成功构建/WebView。
+
+原始证据/private/tmp/moss-r83-related.log/exit、docs.log/exit、full.log/exit。补推失败后实时GitHub API精确f0e237179908cb26aa69941996c51a4d9ee08c1f（moss-r83-remote-existing.json），6953c31/d096f96仍未同步；新提交普通push及精确远端另报。原生产/.local/不动，完整目标未缩减，T1未整体验收，完整新版未交付、未安装，release关闭。
