@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import { Button } from './beui.jsx';
 import { createRendererTrace } from './request-renderer-trace.mjs';
+import { validChatOptions } from '../chat-configuration.mjs';
 import { createHistoryNavigation } from './history-navigation.mjs';
 import { createRequestController } from './request-controller.mjs';
 
@@ -61,6 +62,8 @@ export function RequestControls({ onOpen }) {
     }
   }, [state.event]);
   async function open() { onOpen(); await controller.current?.open(); }
+  const validConfiguration = validChatOptions({ enabled: true, key, model });
+  const validModel = validChatOptions({ enabled: false, key: '', model });
   const event = state.event;
   const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
@@ -99,9 +102,10 @@ export function RequestControls({ onOpen }) {
     <details><summary>会话联网设置（默认关闭）</summary>
       <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>
       <label>云桥密钥<input data-request-key type="password" autoComplete="off" maxLength={4096} value={key} onChange={event => setKey(event.target.value)} /></label>
-      <label>聊天模型<input data-request-model maxLength={100} value={model} onChange={event => setModel(event.target.value)} /></label>
-      <Button size="sm" data-request-enable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !key} onClick={() => { const value = key; setKey(''); void controller.current?.configure({ enabled: true, key: value, model }); }}>启用本会话联网</Button>
-      <Button size="sm" data-request-disable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { setKey(''); void controller.current?.configure({ enabled: false, key: '', model }); }}>关闭本会话联网</Button>
+      <label>聊天模型<input data-request-model aria-invalid={!validModel} maxLength={100} value={model} onChange={event => setModel(event.target.value)} /></label>
+      <p data-request-config-validation role="status">{!validModel ? '模型须为1–100个英文字母、数字或 . _ : / -；仍可关闭联网。' : key && !validConfiguration ? '密钥须为1–4096个可见ASCII字符，不含空格或换行。' : '密钥仅用于本会话，不自动修剪或保存。'}</p>
+      <Button size="sm" data-request-enable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !validConfiguration} onClick={() => { const value = key; setKey(''); void controller.current?.configure({ enabled: true, key: value, model }); }}>启用本会话联网</Button>
+      <Button size="sm" data-request-disable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { setKey(''); void controller.current?.configure({ enabled: false, key: '', model: validModel ? model : 'gpt-6-astra' }); }}>关闭本会话联网</Button>
     </details>
     <form onSubmit={event => { event.preventDefault(); void controller.current?.text(text); }}>
       <label>测试文字<textarea data-request-text maxLength={8000} value={text} onChange={event => setText(event.target.value)} disabled={state.phase !== 'ready'} /></label>

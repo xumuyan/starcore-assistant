@@ -1,3 +1,4 @@
+import { validChatOptions } from '../chat-configuration.mjs';
 import { scheduleRequest, unscheduleRequest } from './request-scheduler.mjs';
 // One IPC in flight and one committed event awaiting ACK. No unbounded queue.
 export function createRequestController(invoke, publish, {
@@ -79,7 +80,7 @@ export function createRequestController(invoke, publish, {
     cancelled = false; return command({ type: recover ? 'recover' : 'restore', id });
   }
   function configure(options) {
-    if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    if (!validChatOptions(options) || busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
     cancelled = false;
     return command({ type: 'configure', ...options });
   }

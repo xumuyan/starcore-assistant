@@ -26,7 +26,18 @@ export async function runRequestSelfCheck(document) {
   if (key.value !== '') throw new Error('credential input retained');
   });
   await requestCheckStage('disable', async () => {
+  // An unfinished model draft must not block turning an enabled network off.
+  const model = document.querySelector('[data-request-model]');
+  const before = document.querySelector('[data-request-phase]').dataset.requestCompletionId;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(model, 'bad model');
+  model.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(() => model.getAttribute('aria-invalid') === 'true');
+  if (!document.querySelector('[data-request-enable]').disabled
+    || document.querySelector('[data-request-phase]').dataset.requestCompletionId !== before) throw new Error('unexpected text completion');
   await checkConfiguration(document, wait, false);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(model, 'gpt-6-astra');
+  model.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(() => model.getAttribute('aria-invalid') === 'false');
   });
   async function readHistory(expected) {
     return requestCheckStage('history', async () => {
