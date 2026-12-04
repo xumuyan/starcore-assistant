@@ -7,7 +7,7 @@ export const assistantDefaults = Object.freeze({
   petEnabled: false, dictationEnabled: false, dictationHotkey: 'right-option', dictationPolish: false,
   liquidGlass: false,
   thinkingOrb: true,
-  codexVoiceReminder: false,
+  codexVoiceReminder: false, browserVoiceEnabled: false,
   polishModel: 'deepseek-flash', polishEnabled: false, reducedMotion: false,
   voice: 'system', fishModel: 's2.1-pro-free', voiceId: '', target: ''
 });
@@ -38,6 +38,8 @@ export function validateSettings(input = {}) {
     if (input[field] !== undefined && typeof input[field] !== 'boolean') throw new Error('听写开关必须为布尔值');
     if (typeof input[field] === 'boolean') value[field] = input[field];
   }
+  if (input.browserVoiceEnabled !== undefined && typeof input.browserVoiceEnabled !== 'boolean') throw new Error('浏览器语音开关必须为布尔值');
+  if (typeof input.browserVoiceEnabled === 'boolean') value.browserVoiceEnabled = input.browserVoiceEnabled;
   if (input.dictationHotkey !== undefined) {
     if (!['right-option', 'right-control', 'f8', 'f9'].includes(input.dictationHotkey)) throw new Error('听写快捷键无效');
     value.dictationHotkey = input.dictationHotkey;

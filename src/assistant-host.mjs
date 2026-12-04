@@ -1,3 +1,4 @@
+import { openBrowserURL } from './assistant-browser-open.mjs';
 import {createAssistantOutputBudget} from './assistant-output-budget.mjs';
 import {createAssistantPending} from './assistant-pending.mjs';
 import {finishAssistantOutput} from './assistant-output.mjs';
@@ -27,7 +28,7 @@ const output = createAssistantOutputBudget(process.stdout, {
 const emit = event => { if (!outputFailed) output.emit(event); };
 const taskStatus = new CodexTaskStatus(join(homedir(), '.codex/state_5.sqlite'));
 const asr = new LocalASR();
-const assistant = new AssistantService({ emit, asr });
+const assistant = new AssistantService({ emit, asr, openBrowser: openBrowserURL });
 const dictation = new AssistantDictationHost({ assistant, asr, emit });
 const reminder = new CompletionVoiceReminder({ service: assistant, isBusy: () => dictation.active });
 // Each operation handles its own concurrency. Abort/listen/stop must be able to

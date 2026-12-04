@@ -3739,3 +3739,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 最终结果：完整npm test一次/default并发和原截止，1941/1941、190276.176083ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r138-full.log/.exit。上轮补推后独立recovery-remote status0精确6254accb82dc143317625665e446f8d753ee574b，137发布已恢复。git diff --check及本批3个JS语法检查通过。全量后仅回填文档结果，不重跑未变实现。
 
 文档198/198、684.000667ms/0，差异检查通过；本条所在提交 fix: [SC-20261205-024] retain host cleanup after dictation drain failure。最终文档复核、普通push及独立remote按实际结果报告，不预写线上成功。
+
+## SC-20261205-025 默认关闭的浏览器语音网址执行入口
+
+- 北京时间：2026-12-05 06:27:46 +08:00。
+- 修改或新增：严格布尔browserVoiceEnabled、显式HTTP/HTTPS语音指令解析、macOS host固定/usr/bin/open接线、独立在途保留及close确认；隔离sidecar不注入启动能力。
+- 遇到的难题：指令换行被正则遗漏，初次相关87中1失败；系统启动结果不等于页面加载，取消也不撤销已发请求。查询两个不存在的旧测试/设置路径已修正，不是产品测试失败。
+- 处理方式：完整匹配后集中URL校验，无Shell/凭据/协议猜测；等待真实close，无重试；陈旧结果不影响新owner；语音执行不调用润色或聊天服务、不写原URL历史。
+- 验证结果：首86/87、619.448875ms/1；89/89、534.8615ms/0；最终90/90、528.57325ms/0。debug5.85s/0、实际WebView两轮与source unchanged通过；没有原生改动，复用115原生检查。完整回归待结果。实时远端366c4e7精确匹配，上轮53/1941/198与发布复用。
+- 遗留问题：仅说打开浏览器/指定浏览器/新壳设置及真实语音未接通，不能视为B7完成；LaunchServices实际行为和默认处理器身份、页面重定向未验收，永久不close仍等待。完整T0–T4/B1–B8保留，生产迁移真实音频Codex浏览器提醒许可签名macOS/Windows仍未完成；完整新版未交付未安装，.local/未读未改。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-025] add opt-in browser voice URL dispatch。
+
+最终完整回归：npm test一次/default并发/原截止，1972/1972、196265.810875ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r139-full.log/.exit。git diff --check、六个本批JS语法检查通过。无真实网页启动、生产数据/应用修改。全量后仅回填结果，不重跑未变实现。
+
+文档199/199、632.549584ms/0；本条所在提交 feat: [SC-20261205-025] add opt-in browser voice URL dispatch。最终文档、普通推送和独立远端按实际输出核对，不预填成功。

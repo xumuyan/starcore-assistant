@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openBrowserURL} from '../src/assistant-browser-open.mjs';
+import {browserIntent,browserURL} from '../src/assistant-browser.mjs';
+import {assistantDefaults,validateSettings} from '../src/assistant-core.mjs';
+import {AssistantService} from '../src/assistant-service.mjs';
+
+test('browser opt-in defaults off and rejects non-boolean values',()=>{
+ assert.equal(assistantDefaults.browserVoiceEnabled,false);assert.equal(validateSettings({}).browserVoiceEnabled,false);
+ assert.equal(validateSettings({browserVoiceEnabled:true}).browserVoiceEnabled,true);
+ for(const value of [1,'true',null,{},[]])assert.throws(()=>validateSettings({browserVoiceEnabled:value}));
+});
+for(const value of ['file:///tmp/a','javascript:alert(1)','https://user:pass@example.org','https:///example.org','https://example.org\\x','https://example.org/\n','https://example.org/%0a','https://example.org/\u200b','--help','https://example.org/'+ 'a'.repeat(2048),'https://@example.org'])test(`browser rejects unsafe URL ${JSON.stringify(value.slice(0,50))}`,()=>{assert.throws(()=>browserURL(value));assert.ok(browserIntent('打开浏览器进入'+value).error);});
+test('literal intent preserves explicit URL and does not infer from conversation',()=>{
+ assert.deepEqual(browserIntent('请打开浏览器进入https://example.org/a?q=你好#x'),{url:'https://example.org/a?q=%E4%BD%A0%E5%A5%BD#x'});
+ for(const text of ['你能打开浏览器吗','不要打开浏览器','他说打开浏览器进入https://example.org','访问https://example.org'])assert.equal(browserIntent(text),null);
+ assert.ok(browserIntent('打开浏览器').error);assert.ok(browserIntent('打开浏览器进入example.org').error);
+});
+for(const outcome of ['ok','error','nonzero','signal'])test(`launcher waits actual close ${outcome}`,async()=>{
+ const child=new EventEmitter();let args,done=false;
+ const p=openBrowserURL('https://example.org',{platform:'darwin',launch:(...a)=>{args=a;return child;}});p.then(()=>{done=true;},()=>{done=true;});
+ assert.deepEqual(args,['/usr/bin/open',['https://example.org/'],{shell:false,stdio:'ignore'}]);
+ if(outcome==='error')child.emit('error',new Error('synthetic'));
+ await Promise.resolve();assert.equal(done,false);
+ child.emit('close',outcome==='nonzero'?1:0,outcome==='signal'?'SIGTERM':null);
+ if(outcome==='ok')await p;else await assert.rejects(p,/unconfirmed/);
+});
+test('unsupported, aborted and synchronous spawn failure never retry',async()=>{
+ let calls=0;const launch=()=>{calls++;throw undefined;};
+ await assert.rejects(openBrowserURL('https://example.org',{platform:'win32',launch}));
+ await assert.rejects(openBrowserURL('https://example.org',{platform:'darwin',signal:AbortSignal.abort(),launch}));assert.equal(calls,0);
+ await assert.rejects(openBrowserURL('https://example.org',{platform:'darwin',launch}));assert.equal(calls,1);
+});
+function fixture(t){
+ const dir=mkdtempSync(join(tmpdir(),'moss-browser-')),events=[],calls=[];
+ const service=new AssistantService({dir,asr:{},emit:e=>events.push(e),openBrowser:async(...args)=>{calls.push(args);},getLatest:()=>null,getProjectThread:()=>null,getTargets:()=>[],migrateRequests:false});
+ service.config={...service.config,browserVoiceEnabled:true,speak:false};
+ t.after(()=>{service.memory.close();rmSync(dir,{recursive:true,force:true});});return{service,events,calls};
+}
+for(const enabled of [false,true])for(const voice of [false,true])test(`browser requires opt-in and voice enabled=${enabled} voice=${voice}`,{timeout:3000},async t=>{
+ const {service,events,calls}=fixture(t);service.config.browserVoiceEnabled=enabled;
+ await service.text('打开浏览器进入https://example.org','chat',{voice});assert.equal(calls.length,Number(enabled&&voice));
+ if(enabled&&voice){assert.deepEqual(service.memory.context(),[]);assert.match(events.at(-2).content,/尚未确认页面加载/);}
+});
+for(const boundary of ['stopAudio','executing'])test(`cancellation before ${boundary} prevents browser dispatch`,{timeout:3000},async t=>{
+ const {service,events,calls}=fixture(t);let once=false;service.emit=e=>{events.push(e);if(!once&&(e.type===boundary||e.name===boundary)){once=true;service.cancel();}};
+ await service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.equal(calls.length,0);assert.equal(service.browserPending,false);
+});
+test('cancelled dispatch remains reserved until actual settlement and cannot clear newer owner',{timeout:3000},async t=>{
+ const {service,events}=fixture(t),gate=Promise.withResolvers();let calls=0;service.openBrowser=()=>{calls++;return gate.promise;};
+ const old=service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.equal(service.browserPending,true);service.cancel();
+ await service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.equal(calls,1);
+ service.busy=true;const controller=service.controller=new AbortController();const boundary=events.length;gate.resolve();await old;
+ assert.equal(service.browserPending,false);assert.equal(service.controller,controller);assert.equal(service.busy,true);assert.equal(events.length,boundary);
+});
+test('dispatch failure reports uncertainty once without retry or raw URL history',{timeout:3000},async t=>{
+ const {service,events}=fixture(t);let calls=0;service.openBrowser=async()=>{calls++;throw undefined;};
+ await service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.equal(calls,1);assert.equal(service.busy,false);assert.equal(service.browserPending,false);
+ assert.match(events.at(-1).message,/未自动重试/);assert.deepEqual(service.memory.context(),[]);
+});
+test('unwired isolated service and invalid instruction never dispatch',{timeout:3000},async t=>{
+ const {service,events,calls}=fixture(t);await service.text('打开浏览器进入file:///tmp/a','chat',{voice:true});assert.equal(calls.length,0);
+ service.openBrowser=undefined;await service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.match(events.at(-1).message,/尚未接通/);
+});
+test('wake-admitted synthetic audio routes to browser without chat or polish request',{timeout:3000},async t=>{
+ const {service,calls}=fixture(t);service.listening=true;service.prepareASR=async()=>true;
+ service.asr.transcribe=async()=> '沐言，打开浏览器进入https://example.org';
+ service.fetch=()=>{assert.fail('browser command must not reach chat provider');};
+ service.keys={yunqiao:'synthetic',deepseek:'synthetic'};service.config.polishEnabled=true;
+ await service.audio('synthetic');assert.equal(calls.length,1);assert.equal(service.asrBusy,false);
+ service.wake.sleep();service.asr.transcribe=async()=> '打开浏览器进入https://example.org';await service.audio('synthetic');assert.equal(calls.length,1);
+});
+test('executing callback failure retires browser reservation without launching',{timeout:3000},async t=>{
+ const {service,calls}=fixture(t);service.emit=e=>{if(e.name==='executing')throw undefined;};
+ await service.text('打开浏览器进入https://example.org','chat',{voice:true});assert.equal(calls.length,0);assert.equal(service.browserPending,false);assert.equal(service.busy,false);
+});
+test('launcher owns real child until close even after cancellation',{timeout:3000},async()=>{
+ const {spawn}=await import('node:child_process');const controller=new AbortController();let child,done=false;
+ const p=openBrowserURL('https://example.org',{platform:'darwin',signal:controller.signal,launch:()=>{
+  child=spawn(process.execPath,['-e',"process.on('message',()=>process.exit(0));process.send('ready');"],{stdio:['ignore','ignore','ignore','ipc']});return child;
+ }});p.then(()=>{done=true;},()=>{done=true;});
+ const closed=new Promise(resolve=>child.once('close',resolve));const timer=setTimeout(()=>child.kill('SIGKILL'),2000);
+ try{await new Promise((resolve,reject)=>{child.once('message',resolve);child.once('error',reject);});controller.abort();await Promise.resolve();assert.equal(done,false);child.send('finish');await p;await closed;assert.equal(child.exitCode,0);}
+ finally{clearTimeout(timer);if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await closed;}
+});

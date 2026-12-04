@@ -1,3 +1,4 @@
+import { browserIntent } from './assistant-browser.mjs';
 import { InitializationCleanupError } from './initialization-cleanup.mjs';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -33,7 +34,8 @@ function hasDiscussedPlan(context) {
 }
 
 export class AssistantService {
-  constructor({ emit, fetchRequest = fetch, asr, dir = stateDir, submit = runExistingThread, getThread = threadInfo, getLatest = latestTarget, getProjectThread = projectThread, getTargets = listTargets, codexDatabase = join(homedir(), '.codex/state_5.sqlite'), migrateRequests = true } = {}) {
+  constructor({ emit, openBrowser, fetchRequest = fetch, asr, dir = stateDir, submit = runExistingThread, getThread = threadInfo, getLatest = latestTarget, getProjectThread = projectThread, getTargets = listTargets, codexDatabase = join(homedir(), '.codex/state_5.sqlite'), migrateRequests = true } = {}) {
+    this.openBrowser = openBrowser; this.browserPending = false;
     this.emit = emit; this.fetch = fetchRequest; this.asr = asr; this.dir = dir; this.submit = submit;
     this.getThread = getThread; this.getLatest = getLatest; this.config = assistantDefaults; this.keys = {};
     this.getProjectThread=getProjectThread; this.getTargets = getTargets; this.codexDatabase = codexDatabase;
@@ -149,6 +151,10 @@ export class AssistantService {
     if (/^(?:结束对话|休眠|退下吧)[。！!\s]*$/.test(text)) { this.sleep(); return; }
     const explicit = explicitCodex(text);
     if (mode === 'codex' || explicit !== null) { await this.codex(mode === 'codex' ? text : explicit); return; }
+    if (source.voice === true && this.config.browserVoiceEnabled === true) {
+      const intent = browserIntent(text);
+      if (intent) { await this.browser(intent, generation); return; }
+    }
     const project=selectedProject({target:this.config.target,latest:()=>this.getLatest(this.dir),database:this.codexDatabase,getThread:this.getProjectThread});
     if (generation !== this.generation) return;
     this.emit({ type: 'message', role: 'user', content: text });
@@ -200,6 +206,26 @@ export class AssistantService {
     } catch (error) {
       if (generation === this.generation) { this.error(error.name === 'AbortError' ? '对话已超时或取消' : error.message); this.state('error', '对话未完成'); }
     } finally { clearTimeout(timeout); if (generation === this.generation) { this.busy = false; this.controller = null; } }
+  }
+  async browser(intent, generation) {
+    if (intent.error) { this.error(intent.error); return; }
+    if (!this.openBrowser) { this.error('当前运行环境尚未接通浏览器操作'); return; }
+    if (this.browserPending) { this.error('上一条浏览器请求仍在结束，请稍后再试'); return; }
+    const controller = this.controller = new AbortController();
+    const current = () => generation === this.generation && !controller.signal.aborted;
+    this.busy = true; this.browserPending = true;
+    try {
+      this.state('executing', '正在请求系统默认浏览器打开网页');
+      if (!current()) return;
+      await this.openBrowser(intent.url, { signal: controller.signal });
+      if (!current()) return;
+      this.answer('打开网页的请求已交给系统默认浏览器；尚未确认页面加载。', false);
+    } catch {
+      if (current()) this.error('浏览器请求结果未确认，请检查浏览器；未自动重试');
+    } finally {
+      this.browserPending = false;
+      if (current()) { this.busy = false; this.controller = null; }
+    }
   }
   answer(content, save = true) {
     const generation = this.generation, controller = this.controller;
