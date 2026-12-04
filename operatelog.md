@@ -3506,3 +3506,19 @@ debug7.80s/0；两轮实际合成WebView start/service/ping/stop、恢复源未�
 debug8.69s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1707/1707、215276.433375ms/0，0失败/取消/跳过/todo，本轮一次全量未放宽预算。无Swift/Rust源码修改，复用115原生成功记录，受影响嵌入JS本轮重建/实际WebView；未安装。全量后仅文档/当前计划结果文字更新。live remote-before低速10s失败status128无当前哈希，不把120历史成功冒充本次查询成功；提交后普通push/独立查询另据实际结果。
 
 提交前文档183/183、559.225166ms/0（r121-docs）与git diff --check通过；追加记录后最终重检。未提交临时HTTP/SQLite运行数据或原.local/。
+
+## SC-20261205-010 Fish响应流限额与读取器清理
+
+- 北京时间：2026-12-05 02:45:59 +08:00（96项相关测试后时间；其后新增HTTP测试结果单独记录）。
+- 修改或新增：新增readSpeechBody，真实服务流式读取限制20MiB，复制到固定有界累积缓冲，超限停止后续read；非EOF失败await cancel并release一次，主错误包括undefined优先；HTTP错误也清理body。新增19项测试，既有speech fixtures升级stream contract。
+- 遇到的难题：旧arrayBuffer全量分配后才校验；HTTP错误body未消费或取消；任意块数量不能简单chunks数组累积作为总对象上限。
+- 处理方式：首非空块惰性固定20MiB缓冲与offset复制，不依赖Content-Length，不提供无界fallback；真实本机HTTP成功/超限/429与受控read/cancel/release失败测试。
+- 验证结果：red3/3失败109.701959ms/1；相关61/61、435.836125ms/0，96/96、1235.889875ms/0，最终99/99、1340.515791ms/0。新增HTTP5s/其余3s，原45s/20MiB不变。121原1707/debug/WebView/docs成功记录复用，121push失败保留；本轮remote-before成功exact7b102b1，确认e921c03未上线。构建完整后记。
+- 遗留问题：固定累积缓冲非总RSS/底层chunk上限，小响应也占20MiB；read/cancel永久未结算不假报释放，cancel仍同步；cleanup主因优先非全资源故障账本。真实供应商声音设备/生产迁移/桌面视觉/许可签名Windows等完整T0–T4/B1–B8未验收，audio:false/codex:false/正式运行时拒绝仍在，完整新版未交付未安装，原.local/未读。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-010] bound streamed speech responses and drain cleanup`。
+
+### SC-20261205-010 最终执行（北京时间 2026-12-05 02:50:00 +08:00 后核对）
+
+debug7.79s/0，两轮实际合成WebView start/service/ping/stop、恢复源未变、PASS/0；默认并发完整1727/1727、182918.866959ms/0，0失败/取消/跳过/todo，本轮一次全量未放宽预算。无Swift/Rust源码修改，复用115原生成功记录；嵌入JS本轮重建/实际WebView，未安装。全量后仅文档/当前计划结果文字更新。121本地e921c03保留，提交后普通push一并补齐，线上结果另据实际输出，不提前声称成功。
+
+提交前文档184/184、617.700958ms/0（r122-docs）及git diff --check通过；追加本记录后最终重检。测试音频为合成字节，不提交临时运行数据或原.local/。

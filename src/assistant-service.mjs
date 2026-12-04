@@ -6,6 +6,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { assistantDefaults, validateSettings, explicitCodex, speechText, WakeSession } from './assistant-core.mjs';
 import { ConversationMemory, handoffText } from './assistant-memory.mjs';
+import { readSpeechBody } from './assistant-speech-body.mjs';
 import { relayChat, polishSpeech } from './assistant-chat.mjs';
 import { stateDir, events } from './store.mjs';
 import { reminderSpeech } from './assistant-reminder.mjs';
@@ -187,9 +188,7 @@ export class AssistantService {
         headers: { Authorization: `Bearer ${this.keys.fish}`, 'Content-Type': 'application/json', model: this.config.fishModel },
         body: JSON.stringify({ text, format: 'mp3', ...(this.config.voiceId ? { reference_id: this.config.voiceId } : {}) })
       });
-      if (!response.ok) throw new Error(`Fish Audio 请求失败（HTTP ${response.status}）`);
-      const data = Buffer.from(await response.arrayBuffer());
-      if (data.length > 20 * 1024 * 1024 || !data.length) throw new Error('语音响应大小异常');
+      const data = await readSpeechBody(response, signal);
       if (current()) { this.playing = true; this.emit({ type: 'play', audio: data.toString('base64') }); }
     } catch (error) {
       if (current() && error.name !== 'AbortError') { this.error(error.message + '，本次使用系统声音'); if (!current()) return; this.playing = true; this.emit({ type: 'speak', text }); }

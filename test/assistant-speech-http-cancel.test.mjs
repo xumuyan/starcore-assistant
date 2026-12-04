@@ -17,9 +17,10 @@ for(const phase of ['headers','body'])test(`real Fish-shaped HTTP ${phase} cance
  async function hold(error){assert.equal(error.name,'AbortError');aborted.resolve();await release.promise;throw error;}
  service=new AssistantService({dir:root,emit:e=>events.push(e),asr:{},migrateRequests:false,getLatest:()=>null,getTargets:()=>[],getProjectThread:()=>null,fetchRequest:async(url,options)=>{
   assert.equal(url,'https://api.fish.audio/v1/tts');assert.equal(options.headers.Authorization,'Bearer synthetic-fish');assert.equal(options.method,'POST');calls++;
-  if(calls>1)return{ok:true,arrayBuffer:()=>next.promise};
+  if(calls>1)return{ok:true,body:new ReadableStream({async start(c){c.enqueue(new Uint8Array(await next.promise));c.close();}})};
   let response;try{response=await fetch(endpoint,options);}catch(error){return hold(error);}
-  return{ok:response.ok,arrayBuffer:async()=>{try{return await response.arrayBuffer();}catch(error){return hold(error);}}};
+  const reader=response.body.getReader();
+  return{ok:response.ok,body:{getReader:()=>({read:async()=>{try{return await reader.read();}catch(error){return hold(error);}},cancel:()=>reader.cancel(),releaseLock:()=>reader.releaseLock()})}};
  }});
  service.config={...service.config,voice:'fish',speak:true};service.keys={fish:'synthetic-fish'};
  old=service.previewVoice();await arrived.promise;service.cancel();await aborted.promise;await closed.promise;
