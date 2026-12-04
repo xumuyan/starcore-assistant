@@ -3109,3 +3109,19 @@
 北京时间2026-12-04 20:09:21 +08:00读取完整回归结果。相关29/29（81128.999042ms/0），失败路径5/5（345.647459ms/0），文档161/161（723.508667ms/0）。完整默认并发npm test 1510/1510、141644.904667ms/exit0，无失败取消跳过；/private/tmp/moss-r99-full.log/.exit保留。未增加业务/构建预算或降低并发。旧harness3s ETIMEDOUT负向结果及nested上下文首轮失败均保留；不能用本轮绿色确证97轮ENOENT来源或74/76根因。
 
 无生产Rust/Swift/T1嵌入变化，实际Rust冷构建包含在相关/完整检查，未重复macOS应用构建/安装。未读.local/或真实配置，完整目标未验收、release关闭。diff check通过，最终文档检查及本批普通push/独立远端另报；用户历史goal_verdict非本轮工具调用，不编造验收登记。
+
+## SC-20261204-065 生产输入故障退休与drain
+
+- 北京时间：2026-12-04 20:20:21 +08:00读取专项结果，起点979b68f6d6a4a72dac9ea793663064350838db04/实时远端一致/跟踪干净。99轮原始29/5/1510/161及push0复用，最终文档678.687958ms区别正文较早723.508667ms，无重复成功操作。
+- 修改或新增：input分帧单次finish监听error/提前close，故障清片段、不分派未完成命令，正常EOF兼容；host failure沿用shutdown/drain并exit1。新增四项真实host受控故障、四项分帧测试及hook/证据/计划/文档检查。
+- 遇到的难题：旧input无error/close处理，error使host提前退出，单独close不能取消或drain；正常EOF和异常截断必须区别。
+- 处理方式：停止准入/清片段后发failure+close且只一次，终止后error仍受观察防止清理被中断；等待原pending/dictation/ASR/存储/stdout，不增加预算、重试或强杀。
+- 验证结果：旧实现4/4失败、479.957917ms/exit1，两个error提前exit1/两个close cancel1≠2；修复相关23/23、1205.62225ms/0。r100-repro/related.log/.exit保留；实际host+真实ASR队列+SQLite，但输入destroy故障/ASR门控为合成、IPC保活，不是自然EIO或有效模型验收。完整回归/文档后记。无原生/T1嵌入源变化，复用89轮构建未安装。
+- 遗留问题：永不settle/总资源/外部截止/整壳退出与历史97/74/76未闭环；第一terminal决定状态，正常EOF后error不追溯改写；未读.local/真实配置。T0–T4/B1–B8完整桌面参考视觉/真实唤醒连续对话声音字幕听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false，release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-065] drain host after input transport failure`。
+
+### 第100轮最终实际结果
+
+北京时间2026-12-04 20:23:37 +08:00读取完整回归结果。相关23/23（1205.62225ms/0）、文档162/162（483.596833ms/0）。完整默认并发npm test 1519/1519、110197.440041ms/exit0，无失败取消跳过；/private/tmp/moss-r100-full.log/.exit保留。旧实现4/4失败、479.957917ms/1保留，未通过重试/增预算/串行化掩盖。完整回归包含Rust独占target构建，未单独重复应用构建/安装。
+
+本批是Node host输入故障处理，不是整壳真实语音/业务验收。无原生/T1嵌入源变化，复用既有构建证据；历史97/74/76及全目标缺项继续保留。diff check通过，最终文档与普通push/独立远端另报；用户历史goal_verdict非本轮工具调用，不编造验收登记。

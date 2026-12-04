@@ -10,7 +10,7 @@ import { AssistantDictationHost } from './assistant-dictation-host.mjs';
 import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 
 process.umask(0o077);
-let outputFailed = false;
+let outputFailed = false, inputFailed = false;
 // Keep broken-pipe errors from skipping owned work/resource cleanup.
 process.stdout.on('error', () => { outputFailed = true; shutdown(); });
 const emit = event => { if (!outputFailed) process.stdout.write(JSON.stringify(event) + '\n'); };
@@ -31,6 +31,7 @@ function track(operation) {
   settled.then(() => pending.delete(settled));
 }
 const input = createAssistantInput(process.stdin);
+input.on('failure', () => { inputFailed = true; shutdown(); });
 input.on('line', line => {
   if (closing || line.length > 3 * 1024 * 1024) return;
   track((async () => {
@@ -82,7 +83,7 @@ function shutdown() {
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
     try { await finishAssistantOutput(process.stdout); } catch { code = 1; }
-    if (outputFailed) code = 1;
+    if (outputFailed || inputFailed) code = 1;
     clearInterval(draining);
     process.exit(code);
   })();

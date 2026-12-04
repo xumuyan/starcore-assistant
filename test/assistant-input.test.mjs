@@ -42,3 +42,26 @@ test('invalid and incomplete UTF8 preserve readline replacement behavior',async(
  const chunks=[Buffer.from([0xff,0x0a,0xf0,0x9f])];
  assert.deepEqual(await collect(createAssistantInput,chunks),await collect(stream=>createInterface({input:stream,crlfDelay:Infinity}),chunks));
 });
+
+for (const failure of [false, true]) test(`premature input close discards pending command and terminates once error=${failure}`, async () => {
+ const stream=new PassThrough(),input=createAssistantInput(stream),lines=[],terminal=[];
+ input.on('line',line=>lines.push(line));input.on('failure',()=>terminal.push('failure'));input.on('close',()=>terminal.push('close'));
+ stream.write('complete\n{"type":"configure"}');stream.write(Buffer.from([0xf0,0x9f]));
+ const closed=new Promise(resolve=>stream.once('close',resolve));stream.destroy(failure?new Error('synthetic'):undefined);await closed;
+ assert.deepEqual(lines,['complete']);assert.deepEqual(terminal,['failure','close']);
+ assert.equal(input.bufferedLength,0);assert.equal(input.bufferedSegments,0);assert.equal(stream.listenerCount('data'),0);
+ stream.emit('error',new Error('synthetic late error'));stream.emit('end');stream.emit('close');
+ assert.deepEqual(terminal,['failure','close']);assert.deepEqual(lines,['complete']);
+});
+test('normal EOF then close retains final fragment and never reports failure',async()=>{
+ const stream=new PassThrough(),input=createAssistantInput(stream),lines=[];let failures=0,closes=0;
+ input.on('line',line=>lines.push(line));input.on('failure',()=>failures++);input.on('close',()=>closes++);
+ const closed=new Promise(resolve=>stream.once('close',resolve));stream.end('final');await closed;
+ assert.deepEqual(lines,['final']);assert.equal(closes,1);assert.equal(failures,0);
+});
+test('stopped framing still reports subsequent input loss without retaining text',async()=>{
+ const stream=new PassThrough(),input=createAssistantInput(stream);let failures=0,closes=0;
+ input.on('failure',()=>failures++);input.on('close',()=>closes++);stream.write('partial');input.stop();
+ const closed=new Promise(resolve=>stream.once('close',resolve));stream.destroy(new Error('synthetic'));await closed;
+ assert.equal(input.bufferedLength,0);assert.equal(failures,1);assert.equal(closes,1);
+});

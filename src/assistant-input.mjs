@@ -7,7 +7,7 @@ const SLICE = 4096;
 export function createAssistantInput(stream, {limit = 3 * 1024 * 1024} = {}) {
   if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('invalid input limit');
   const input = new EventEmitter(), decoder = new StringDecoder('utf8');
-  let parts = [], tail = '', length = 0, dropping = false, skipLF = false, stopped = false;
+  let parts = [], tail = '', length = 0, dropping = false, skipLF = false, stopped = false, ended = false;
   const clear = () => { parts = []; tail = ''; length = 0; };
   Object.defineProperties(input, {
     bufferedLength: {get: () => length},
@@ -45,15 +45,27 @@ export function createAssistantInput(stream, {limit = 3 * 1024 * 1024} = {}) {
       consume(decoder.write(slice));
     }
   }
+  function finish(failed = false) {
+    if (ended) return;
+    ended = true;
+    input.stop();
+    stream.off('data', data);
+    if (failed) input.emit('failure');
+    input.emit('close');
+  }
   function end() {
+    if (ended) return;
     // readline discards an incomplete UTF8 suffix at EOF (not invalid bytes
     // already decoded). Keep that compatibility rather than fabricate a line.
     decoder.end();
     if (!stopped && length) line();
-    clear(); stopped = true;
-    stream.off('data', data);
-    input.emit('close');
+    finish();
   }
   stream.on('data', data); stream.once('end', end);
+  // A transport failure is not EOF: never dispatch its unterminated fragment.
+  // Keep the error observer through close so late transport errors cannot crash
+  // the owner while it is draining. Only the first terminal event is published.
+  stream.on('error', () => finish(true));
+  stream.once('close', () => finish(true));
   return input;
 }
