@@ -105,14 +105,14 @@ test('cleanup I/O failure cannot replace validation failure or cancellation afte
 test('recovery flushes copied files before rename and destination/source parents before success',{timeout:5000},async t=>{
  const {syncRecoveryNode}=await import('../desktop/sidecar/recovery-sync.mjs');
  const f=await fixture(t),before=f.snapshot(),calls=[];
- const recovered=await recoverSession(f.root,f.id,{sync(path){calls.push(path);syncRecoveryNode(path);}});
+ const recovered=await recoverSession(f.root,f.id,{sync(path){calls.push(path);return syncRecoveryNode(path);}});
  const stage=calls[0].slice(0,-`/${f.id}/assistant/conversations.sqlite`.length);
  assert.deepEqual(calls,[join(stage,f.id,'assistant','conversations.sqlite'),join(stage,f.id,'assistant','master.key'),join(stage,f.id,'assistant'),join(f.root,recovered),join(stage,f.id),f.root]);
  assert.deepEqual(f.snapshot(),before);await validateInWorker(f.root,recovered);
 });
 for(const point of [1,2,3,4,5,6])test(`sync failure at step ${point} preserves original and respects rename publication`,{timeout:5000},async t=>{
  const f=await fixture(t),before=f.snapshot(),failure=new Error('synthetic sync failure');let count=0;
- await assert.rejects(recoverSession(f.root,f.id,{sync(){if(++count===point)throw failure;}}),e=>e===failure);
+ await assert.rejects(recoverSession(f.root,f.id,{async sync(){await new Promise(r=>setImmediate(r));if(++count===point)throw failure;}}),e=>e===failure);
  assert.equal(count,point);assert.deepEqual(f.snapshot(),before);
  const published=readdirSync(f.root).filter(n=>n.startsWith('service-')&&n!==f.id);
  assert.equal(published.length,point<=3?0:1);
@@ -125,4 +125,20 @@ test('cancel during pre-publication sync removes owned copy, late cancel leaves 
  assert.deepEqual(readdirSync(f.root),[f.id]);
  const id=await recoverSession(f.root,f.id,{signal:late.signal,sync(){if(++count===4)late.abort();}});
  assert.equal(count,6);await validateInWorker(f.root,id);assert.deepEqual(f.snapshot(),before);
+});
+
+for(const point of [1,4])test(`pending asynchronous sync ${point} holds recovery through cancellation and actual settlement`,{timeout:5000},async t=>{
+ const f=await fixture(t),before=f.snapshot(),c=new AbortController();let release,entered,count=0,settled=false;
+ const reached=new Promise(r=>entered=r),blocked=new Promise(r=>release=r);
+ const work=recoverSession(f.root,f.id,{signal:c.signal,async sync(){if(++count===point){entered();await blocked;}}});
+ void work.then(()=>settled=true,()=>settled=true);
+ const outcome=point===1?assert.rejects(work,{name:'AbortError'}):work;
+ try {
+  await reached;c.abort();await new Promise(r=>setImmediate(r));assert.equal(settled,false);
+  assert.equal(readdirSync(f.root).filter(n=>n.startsWith('recovery-')).length,1);
+  assert.equal(readdirSync(f.root).filter(n=>n.startsWith('service-')).length,point===1?1:2);
+ } finally {release();}
+ const id=await outcome;assert.equal(settled,true);assert.deepEqual(f.snapshot(),before);
+ assert.equal(readdirSync(f.root).some(n=>n.startsWith('recovery-')),false);
+ if(point===4){assert.equal(count,6);await validateInWorker(f.root,id);}else assert.equal(count,1);
 });

@@ -18,9 +18,10 @@ export async function recoverSession(root, id, { signal, remove = rmSync, sync =
     const copied = join(stage, id, 'assistant');
     // Worker has exited and SQLite is closed. Flush only the authenticated copy.
     for (const name of ['conversations.sqlite', 'master.key']) {
-      signal?.throwIfAborted(); sync(join(copied, name));
+      signal?.throwIfAborted(); await sync(join(copied, name));
     }
-    sync(copied);
+    signal?.throwIfAborted();
+    await sync(copied);
     signal?.throwIfAborted();
     destination = mkdtempSync(join(root, 'service-'));
     renameSync(join(stage, id, 'assistant'), join(destination, 'assistant'));
@@ -28,9 +29,9 @@ export async function recoverSession(root, id, { signal, remove = rmSync, sync =
     // fails: failure is not rollback, and another explicit inventory can find it.
     const published = destination, result = basename(destination);
     destination = undefined;
-    sync(published);
-    sync(join(stage, id));
-    sync(root);
+    await sync(published);
+    await sync(join(stage, id));
+    await sync(root);
     // A late cancel is not rollback. Cleanup residuals are not durable promises.
     return result;
   } finally {

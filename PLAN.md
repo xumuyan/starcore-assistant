@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-041）：隔离恢复在worker退出/认证后同步副本数据库密钥及目录，rename后同步目标/源父目录/root才返回，发布后失败保留副本不冒充回滚；六阶段故障与取消专项23/23、debug13.23s通过，新两轮WKWebView源不变/exit0；完整1376项1373通过3超时取消、221807.744791ms、exit1（request3秒/最大行15秒/WAL5秒），本批未整体验收，不重跑覆盖。普通fsync不是F_FULLFSYNC或断电保证，阻塞I/O与残留/保留策略及历史超时未闭环。完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows目标保留；T1未整体验收，完整新版未交付、未安装。见[恢复同步边界](docs/verification/2026-12-04-tauri-recovery-sync.md)。
+当前下一步（SC-20261204-042）：恢复fsync改为异步句柄open/sync/close且逐步await实际settlement，发布前取消不提前清理，发布后取消不回滚。专项初26/26、异步拒绝修订后含文档165/165，新嵌入4.24s/两轮WKWebView源不变/exit0，完整默认并发1380/1380、46966.686625ms、exit0；不是历史超时根因闭环或断电保证。保留第74轮11失败1取消、第76轮3超时与全目标：保留/完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows。T1未整体验收，完整新版未交付、未安装。见[异步同步与收尾](docs/verification/2026-12-04-tauri-recovery-async-sync.md)。
+
+历史恢复同步（SC-20261204-041）：隔离恢复在worker退出/认证后同步副本数据库密钥及目录，rename后同步目标/源父目录/root才返回，发布后失败保留副本不冒充回滚；六阶段故障与取消专项23/23、debug13.23s通过，新两轮WKWebView源不变/exit0；完整1376项1373通过3超时取消、221807.744791ms、exit1（request3秒/最大行15秒/WAL5秒），本批未整体验收，不重跑覆盖。普通fsync不是F_FULLFSYNC或断电保证，阻塞I/O与残留/保留策略及历史超时未闭环。完整许可持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows目标保留；T1未整体验收，完整新版未交付、未安装。见[恢复同步边界](docs/verification/2026-12-04-tauri-recovery-sync.md)。
 
 历史精确成员（SC-20261204-040）：修正清单逗号文件名碰撞及继承属性误分类，四种布局按数组长度/成员逐项比较；22候选旧实现复现失败，修正专项29/29及debug重嵌入6.23s通过，新两轮WKWebView源不变/exit0、完整默认并发1365/1365、79405.518625ms、exit0；本批受控修正通过，非整体验收。不将此修正作为第74轮1349通过11失败1取消的根因闭环，保留原期限/默认并发。继续历史稳定性保留fsync/20全文422审查持久分发最终来源签名release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[精确成员分类](docs/verification/2026-12-04-tauri-inventory-membership.md)。
 

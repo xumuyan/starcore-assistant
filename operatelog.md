@@ -2739,3 +2739,22 @@
 未调大预算、降低并发或重跑刷PASS；未证明共同根因是调度、I/O、父线程同步或新增fsync。原第74轮11失败1取消及历史故障继续保留。本批有受控检查但完整回归未通过，未整体验收；解除条件是保留现有认证/预算/并发定位修复并通过完整回归及实际断电/业务/平台验收。开发提交及普通推送另核对，不能当成产品交付。完整新版未交付、未安装，release关闭。
 
 证据/private/tmp/moss-r76-webview.log/exit、docs.log/exit、full.log/exit；原始日志仅本地保留，不提交夹具载荷。旧成功Rust/mac非安装与第75轮推送核对复用。
+
+## SC-20261204-042 异步恢复同步与收尾
+
+- 北京时间：2026-12-04 15:26:29 +08:00记录。起点6915d63f1efa14da11ed270625aceea156d0655e，跟踪干净、原.local/未读未动；规则计划日志已读，无相关残留进程快照/嵌套规则。第76轮原始临时日志现已不可用，仅保留提交/会话历史结果，不伪造重新审计；用户5/5及登记失败为历史提供记录。
+- 修改或新增：FileHandle异步open/sync/close逐步await替代父线程同步fsync；恢复取消检查和实际settlement清理顺序保留；pending sync/close及发布前后取消、六步异步故障、真实文件目录同步测试和文档计划更新。
+- 遇到的难题：同步fsync阻塞父事件循环，异步后取消不能提前清理仍在I/O的路径；post-rename失败不能回滚。
+- 处理方式：promise覆盖实际open/sync/close，关闭一次且保留首错误；发布前只在步骤间检查取消，发布后继续同步并保留副本。不是硬取消、F_FULLFSYNC或历史超时根因修复，其他同步元数据/清理仍可能阻塞。
+- 验证结果：初专项26/26、1366.773167ms、exit0；异步六步拒绝修订后专项、新debug/WebView/完整回归另记。无原生源码变化复用既有Rust/mac成功，旧成功操作不重跑。
+- 遗留问题：第74轮11失败1取消及第76轮3超时继续保留；完整保留断电恢复/20全文422审查SDK/MPL持久分发、最终来源签名公证更新信任release/真实迁移回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全目标未验收。T1未整体验收，完整新版未交付、未安装。
+- 推送：第76轮连接重置为会话历史，本轮补推实际低速25秒exit128（/private/tmp/moss-r77-push-existing.log/exit），最终普通push与精确远端核对另报，不是部署。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-042] await asynchronous recovery sync settlement`。
+
+### 第77轮完成的检查（非完整产品验收）
+
+北京时间2026-12-04 15:29:20 +08:00记录。六步改成异步拒绝后的专项+文档165/165、1679.209583ms、exit0；新debug嵌入4.24s/exit0；两轮实际WKWebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。非物理输入/慢磁盘/断电或真实业务验收。
+
+本次新代码完整默认并发npm test 1380/1380、46966.686625ms、exit0，无失败取消跳过；最大行setup1/populate15/authenticate1059/over-limit3399/corrupt-over-limit3529/complete3650ms，worker online34/receipt2185/exit2200ms。未重试刷PASS、未调大期限、未降低并发。此通过不能证明第74/76轮超时由同步fsync导致，尤其最大行认证不经过本批恢复fsync；历史失败仍未闭环。新功能/构建/受控测试不等于全目标完成。
+
+本地证据/private/tmp/moss-r77-related.log/exit、related2.log/exit、build.log/exit、webview.log/exit、full.log/exit，原始载荷日志不提交。本批无生产安装和真实数据使用。提交后普通push及远端精确核对另报；T1未整体验收，完整新版未交付、未安装，release关闭。
