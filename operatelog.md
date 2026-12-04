@@ -2945,3 +2945,19 @@
 北京时间2026-12-04 18:04:54 +08:00记录。第二次不必要重复full1446/1446、61084.598541ms/exit0，如实保留执行失误。文档成功更新后150/150、533.768083ms/exit0，包含新文档检查的完整默认并发npm test 1447/1447、84385.65175ms/exit0，无失败取消跳过。没有关闭历史74/76失败或把合成ASR写成真实语音验收。
 
 原始证据/private/tmp/moss-r88-related.log/exit、docs.log/exit、docs2.log/exit、docs3.log/exit、full.log/exit、full2.log/exit、full3.log/exit。仅测试/文档变化，既有debug/WebView/Rust/mac成功复用。SC051/052普通补推和独立远端已确认；本条新提交推送另报。旧产品/真实配置/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-054 host EOF等待操作settlement
+
+- 北京时间：2026-12-04 18:16:43 +08:00为初步结果记录时间，文档落盘稍后。起点9fcb5d9跟踪干净/原.local/；规则计划日志/相关嵌套规则/选定进程已查，88轮20/1447/150原始exit0复用不重跑。
+- 修改或新增：host并发接收操作加入pending，EOF停止入口/tick、取消后await已接收操作与提醒，await ASR dispose后memory.close再退出；失败dispose仍关存储并exit1。引用timer保持等待，保留输入同步所有权，不串行输入。提醒tick返回既有Promise链以追踪settlement。新增实际host EOF进程3场景与提醒2场景；SC053替身补dispose。
+- 遇到的难题：旧host取消后直接process.exit(0)，取消不代表加载/识别结束；Promise本身不能维持Node运行。提醒tick原先隐藏Promise导致host无法等待。
+- 处理方式：跟踪实际返回Promise，停止新工作后等待快照，无内部drain超时/重试/提前释放；EOF使generation失效防迟到效果。ASR释放后才关闭SQLite，失败保留非零码。子进程受控load/transcribe/dispose及实际memory.close后marker验证顺序。
+- 验证结果：原实现3/3失败、464.460042ms/1，实际早退code0；修复初步41/41、1320.891542ms/0，补保活与提醒测试后43/43、1137.450208ms/0。起始API7369a5e，普通push7369a5e..9fcb5d9成功0；ls-remote10s低速128，随后API精确9fcb5d9b009f690962148672da4ff0f0aa1d25a7，SC053已上线。新debug/WebView/完整回归后记，无原生源变化复用既有Rust/mac。
+- 遗留问题：ASR替身非真实推理/native free/mic；永不settle会一直等待，外部Swift/Rust强杀与活动HTTP/Codex/提醒host EOF未验收。现有process.exit保留在收尾末端，不保证stdout全flush。T0–T4/B1–B8/历史74与76轮失败/保留断电/真实迁移备份回滚生产单消费者/许可持久源码最终来源签名release/真实唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留，新壳audio/Codex仍关闭。T1未整体验收，完整新版未交付、未安装。release关闭，旧应用真实配置不动。用户独立审计/登记拒绝为历史，本轮无goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-054] drain accepted host work before ASR disposal and exit`。
+
+### 第89轮实际最终结果
+
+北京时间2026-12-04 18:20:49 +08:00记录。相关43/43（1137.450208ms/0）、文档151/151（549.820667ms/0），完整默认并发npm test 1453/1453（80761.21625ms/exit0），无失败取消跳过。新npm run build:desktop:check debug5.97s/exit0；真实WKWebView两次start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。这是嵌入提醒模块变化后的回归，不是新壳真实音频或本次host EOF原生推理验收。未改Rust/Swift源，复用原生检查，不重复既有成功操作。
+
+原始/private/tmp/moss-r89-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、build.log/exit、webview.log/exit、full.log/exit均保留。原3失败不覆盖；debug/模拟/子进程证据分别记录。diff check通过。SC053补推普通成功/API精确已确认；新批提交及推送另报。旧应用/.local/与真实配置未改，T1未整体验收，完整新版未交付、未安装，release关闭。

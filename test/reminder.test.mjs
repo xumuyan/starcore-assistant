@@ -290,3 +290,16 @@ test('the host gates announcements on active dictation rounds', t => {
   assert.match(source, /new CompletionVoiceReminder\(\{ service: assistant, isBusy: \(\) => dictation\.active \}\)/,
     'reminder waits while a global dictation round owns the microphone');
 });
+
+for(const fails of [false,true])test(`reminder returns actual announcement settlement including failure=${fails}`,async t=>{
+  const h=stubHarness(t),gate=Promise.withResolvers();
+  h.reminder.service.announceReminder=()=>gate.promise;
+  h.write('synthetic','drain');
+  let settled=false;
+  const operation=h.reminder.tick();
+  assert.ok(operation instanceof Promise);
+  operation.then(()=>{settled=true;});
+  await Promise.resolve();assert.equal(settled,false);assert.equal(h.reminder.announcing,true);
+  if(fails)gate.reject(new Error('synthetic reminder failure'));else gate.resolve();
+  await operation;assert.equal(settled,true);assert.equal(h.reminder.announcing,false);
+});

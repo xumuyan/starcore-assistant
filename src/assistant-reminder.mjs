@@ -74,7 +74,7 @@ export class CompletionVoiceReminder {
     if (!this.service.reminderEnabled()) { this.pending = null; return; }
     const event = this.pending; this.pending = null; this.announcing = true;
     try {
-      Promise.resolve(this.service.announceReminder(event))
+      return Promise.resolve(this.service.announceReminder(event))
         .catch(() => {})
         .finally(() => { this.announcing = false; });
     } catch { this.announcing = false; }

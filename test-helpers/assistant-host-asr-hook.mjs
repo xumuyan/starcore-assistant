@@ -10,6 +10,7 @@ globalThis.__syntheticHostASR=class {
   emit({type:'fixture-load',id});return gate.promise;
  }
  transcribe(){throw new Error('unexpected synthetic inference');}
+ dispose(){}
 };
 registerHooks({resolve(specifier,context,next){
  if(specifier==='./assistant-asr.mjs'&&new URL(specifier,context.parentURL).href===target)
