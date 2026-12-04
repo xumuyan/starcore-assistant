@@ -61,17 +61,24 @@ export function acceptRemote(text, owner, dir = stateDir) {
 export function observeRemoteRecord(threadId, record, dir = stateDir) {
   const payload = record.payload;
   if (!(record.type === 'response_item' && payload?.role === 'user') && !(record.type === 'event_msg' && payload?.type === 'task_complete')) return;
-  const pending = requests(dir).filter(r => r.threadId === threadId && ['submitting', 'submitted', 'running'].includes(r.status));
+  const turnId = record.type === 'response_item' ? payload.internal_chat_message_metadata_passthrough?.turn_id : payload.turn_id;
+  if (typeof turnId !== 'string' || turnId.length === 0) return;
+  const sameThread = requests(dir).filter(r => r.threadId === threadId);
+  const pending = sameThread.filter(r => ['submitting', 'submitted', 'running'].includes(r.status));
   if (!pending.length) return;
   if (record.type === 'response_item' && payload?.role === 'user') {
     const text = (payload.content ?? []).map(c => c.text ?? '').join('');
     const digest = createHash('sha256').update(text).digest('hex');
-    const request = pending.find(r => r.text === text || r.textDigest === digest);
-    const turnId = payload.internal_chat_message_metadata_passthrough?.turn_id;
-    if (request && turnId) { request.status = 'running'; request.turnId = turnId; saveRequest(request, dir); }
+    // A duplicate event must not claim another task, even after completion.
+    if (sameThread.some(r => r.turnId === turnId)) return;
+    const matches = pending.filter(r => r.status !== 'running' && r.turnId == null && (r.text === text || r.textDigest === digest));
+    // Identical queued inputs are ambiguous: do not guess which was accepted.
+    if (matches.length !== 1) return;
+    const request = matches[0];
+    request.status = 'running'; request.turnId = turnId; saveRequest(request, dir);
   }
   if (record.type === 'event_msg' && payload?.type === 'task_complete') {
-    for (const request of pending.filter(r => r.turnId === payload.turn_id)) {
+    for (const request of pending.filter(r => r.turnId === turnId)) {
       request.status = payload.error ? 'failed' : 'completed';
       saveRequest(request, dir);
     }
