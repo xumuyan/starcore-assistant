@@ -142,3 +142,27 @@ for(const point of [1,4])test(`pending asynchronous sync ${point} holds recovery
  assert.equal(readdirSync(f.root).some(n=>n.startsWith('recovery-')),false);
  if(point===4){assert.equal(count,6);await validateInWorker(f.root,id);}else assert.equal(count,1);
 });
+
+for(const mode of ['published','invalid','cancelled'])test(`pending async cleanup retains recovery ownership and primary ${mode} result`,{timeout:5000},async t=>{
+ const f=await fixture(t),controller=new AbortController(),reason=Error('synthetic cancel before cleanup');
+ if(mode==='invalid')writeFileSync(join(f.dir,'master.key'),Buffer.alloc(32,42));
+ const before=f.snapshot();let release,entered,settled=false,owned,attempts=0;
+ const gate=new Promise(r=>release=r),reached=new Promise(r=>entered=r);
+ const work=recoverSession(f.root,f.id,{signal:controller.signal,async remove(path,options){
+  attempts++;owned=path;assert.deepEqual(options,{recursive:true,force:true});entered();await gate;
+  if(mode==='invalid')throw Error('synthetic async cleanup failure');
+  const {rm}=await import('node:fs/promises');await rm(path,options);
+ }});
+ const observed=work.then(value=>{settled=true;return {value};},error=>{settled=true;return {error};});
+ if(mode==='cancelled')controller.abort(reason);
+ try {
+  await reached;await new Promise(r=>setImmediate(r));assert.equal(settled,false);
+  assert.ok(owned.startsWith(join(f.root,'recovery-')));assert.ok(readdirSync(f.root).includes(owned.slice(f.root.length+1)));
+  controller.abort(reason);await new Promise(r=>setImmediate(r));assert.equal(settled,false);
+ } finally {release();await observed;}
+ const result=await observed;assert.equal(attempts,1);assert.deepEqual(f.snapshot(),before);
+ if(mode==='published'){assert.equal(result.error,undefined);await validateInWorker(f.root,result.value);}
+ else if(mode==='invalid')assert.equal(result.error.message,'invalid retained session');
+ else assert.equal(result.error,reason);
+ assert.equal(readdirSync(f.root).some(n=>n.startsWith('recovery-')),mode==='invalid');
+});

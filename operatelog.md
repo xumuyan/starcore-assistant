@@ -2758,3 +2758,22 @@
 本次新代码完整默认并发npm test 1380/1380、46966.686625ms、exit0，无失败取消跳过；最大行setup1/populate15/authenticate1059/over-limit3399/corrupt-over-limit3529/complete3650ms，worker online34/receipt2185/exit2200ms。未重试刷PASS、未调大期限、未降低并发。此通过不能证明第74/76轮超时由同步fsync导致，尤其最大行认证不经过本批恢复fsync；历史失败仍未闭环。新功能/构建/受控测试不等于全目标完成。
 
 本地证据/private/tmp/moss-r77-related.log/exit、related2.log/exit、build.log/exit、webview.log/exit、full.log/exit，原始载荷日志不提交。本批无生产安装和真实数据使用。提交后普通push及远端精确核对另报；T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-043 异步恢复清理与实际收尾
+
+- 北京时间：2026-12-04 15:34:36 +08:00记录。起点b419b2b9e86017dc089245ec71a93d6c905c0350跟踪干净，原.local/未读未动；规则计划日志及相关目录无嵌套规则已查，初始快照无相关构建/探针/git-remote。用户6组审计及登记拒绝为历史记录，不伪造调用。
+- 既有结果核对：第77轮原始related2/full/build/webview日志和exit直接核对165/1380/4.24s/两轮源不变PASS均0，不重复成功操作；第76轮原始日志不可用的历史声明不改写。
+- 修改或新增：恢复finally从rmSync改默认异步rm并逐个await remove实际settlement；只清理自有staging/未发布目标，清理错误不覆盖主结果。新增pending成功发布/认证失败/提前取消三个真实隔离夹具测试、计划文档检查。
+- 遇到的难题：同步递归删除阻塞父线程；直接换异步却不await会提前settle且拒绝未处理。旧实现新pending测试实际失败true !== false/exit1，模块注入复现不是原同步调用提前完成的证明。
+- 处理方式：await实际清理，取消不短路finally，逐路径独立一次，默认无重试；删除失败保留残留，post-rename副本永不进入删除集合。不是硬取消/断电保证/历史超时根因结论。
+- 验证结果：专项29/29、4464.668666ms、exit0；变化sidecar新debug/WebView/full另记，无原生源码变化复用既有Rust69/mac非安装构建。
+- 遗留问题：第74轮11失败1取消、第76轮3超时、保留断电恢复/20全文422审查SDK/MPL持久分发、最终来源签名公证更新信任release/真实迁移备份回滚生产单消费者语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全部保留。T1未整体验收，完整新版未交付、未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-043] await asynchronous recovery cleanup`；普通push及远端核对另报，不是部署。
+
+### 第78轮实际结果
+
+北京时间2026-12-04 15:37:19 +08:00记录。新debug嵌入5.99s/exit0；两轮实际WKWebView start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0；文档140/140、423.375292ms/exit0。完整默认并发npm test 1384/1384、56383.123208ms、exit0，无失败取消跳过。最大行setup0/populate20/authenticate2076/over-limit6174/corrupt-over-limit6308/complete6469ms，worker online60/receipt3998/exit4030ms；不是历史超时原因证明。保留原预算和并发，不重试刷PASS。
+
+此前两提交6915d63/b419b2b补推普通push成功8213c70..b419b2b、exit0，git ls-remote精确b419b2b9e86017dc089245ec71a93d6c905c0350，旧同步阻碍已解除（moss-r78-push-existing.log/exit、remote-existing.txt）。本批提交之后的推送/精确核对另报，不预先写通过。
+
+证据/private/tmp/moss-r78-repro.log/exit（旧实现失败）、related.log/exit、build.log/exit、docs.log/exit、webview.log/exit、full.log/exit。仅本地原始日志，不提交载荷。受控检查通过不等于真实磁盘阻塞/断电/物理交互/业务验收，第74/76轮失败保留。T1未整体验收，完整新版未交付、未安装，release关闭；全部迁移/许可分发/签名/业务/macOSWindows交付门槛不缩减。
