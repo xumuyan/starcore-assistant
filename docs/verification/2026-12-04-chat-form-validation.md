@@ -30,3 +30,6 @@
 ## 第108轮首批完整结果
 
 完整默认并发1564项/1563通过/1失败，136681.167542ms/exit1（r108-full），无取消跳过。test/rust-fish.test.mjs cancel during synthesis drops the result silently and frees the assistant 启动共享rust-host/target/debug/moss-host出现ENOENT，23.202417ms；没有unlink/relink时间线，不声称具体Cargo因果。聊天设置相关41/41、debug6.66s和两轮WebView通过，不能覆盖完整失败。原文档170/170、692.703125ms/0。本批保存为未验收实现检查点；随后独立批次修复Fish构建/子进程归属，不把无关实现混入本提交。完整新版仍未交付、未安装。
+
+
+后续独立SC074修复Fish测试套件构建/子进程归属后，包含本设置实现的完整默认并发回归1566/1566、225693.259417ms/exit0。原SC073失败保留，不代表原ENOENT原因已证明，也不等于完整产品验收。详见2026-12-04-fish-suite-ownership.md。

@@ -3,9 +3,9 @@
 // ownership during synthesis. HOME and state dir are isolated; the Fish/relay
 // mocks are local HTTP servers; no real Fish API or paid endpoint is contacted.
 // JSON events only: nothing here proves real AVFoundation playback on a device.
-import test, { before } from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -13,15 +13,23 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { ensureHostBinary } from '../test-helpers/rust-host-bin.mjs';
+import { isolatedRustBuild } from '../test-helpers/isolated-rust-build.mjs';
+import { ownTestChild } from '../test-helpers/owned-test-child.mjs';
 import { randomUUID } from 'node:crypto';
 import { enqueue, prepare } from '../src/store.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cargo = join(homedir(), '.cargo/bin/cargo');
-const host = process.env.MOSS_FISH_TEST_HOST || join(root, 'rust-host/target/debug/moss-host');
+let host = process.env.MOSS_FISH_TEST_HOST;
+let ownedBuild;
 const skip = !existsSync(cargo) ? 'cargo 未安装' : false;
-before(() => { if (!skip && !process.env.MOSS_FISH_TEST_HOST) execFileSync(cargo, ['build', '--quiet'], { cwd: join(root, 'rust-host'), timeout: 300000 }); });
+before(() => {
+  if (!skip && !host) {
+    ownedBuild = isolatedRustBuild({cargo, cwd: join(root, 'rust-host')});
+    host = ownedBuild.host;
+  }
+});
+after(() => ownedBuild?.close());
 
 const AUDIO = Buffer.from('synthetic-fish-audio');
 const REPLY = '**好的**，见[文档](https://x.y)。\n```js\nx=1\n```';
@@ -49,15 +57,26 @@ async function harness(t, { settings = {}, keys = {}, chat = null, fish = null, 
       else { fishRequests.push(hit); handlers.fish(hit, res, held); }
     });
   });
+  let owned;
+  t.after(async () => {
+    if (owned) await owned.close();
+    for (const res of held) res.destroy();
+    server.closeAllConnections();
+    await new Promise((resolve, reject) => server.close(error => {
+      if (error && error.code !== 'ERR_SERVER_NOT_RUNNING') reject(error); else resolve();
+    }));
+    rmSync(home, { recursive: true, force: true });
+  });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
-  await ensureHostBinary(host);
   const proc = spawn(host, ['serve'], {
     env: {
       HOME: home, CODEX_WEIXIN_STATE_DIR: dir,
       MOSS_CHAT_TIMEOUT_MS: chatTimeout, MOSS_FISH_URL: `${base}/fish`, MOSS_FISH_TIMEOUT_MS: fishTimeout,
     },
   });
+  owned = ownTestChild(proc);
+  await owned.ready;
   const events = [];
   let buffer = '';
   proc.stdout.setEncoding('utf8');
@@ -66,15 +85,8 @@ async function harness(t, { settings = {}, keys = {}, chat = null, fish = null, 
     let end;
     while ((end = buffer.indexOf('\n')) !== -1) { events.push(JSON.parse(buffer.slice(0, end))); buffer = buffer.slice(end + 1); }
   });
-  t.after(async () => {
-    if (proc.exitCode === null && proc.signalCode === null) { const exited = once(proc, 'exit'); proc.kill(); await exited; }
-    for (const res of held) res.destroy();
-    server.closeAllConnections();
-    await new Promise(resolve => server.close(resolve));
-    rmSync(home, { recursive: true, force: true });
-  });
-  const send = (...messages) => proc.stdin.write(messages.map(m => JSON.stringify(m)).join('\n') + '\n');
-  const event = (fn, from = 0) => waitFor(() => events.slice(from).find(fn), '宿主事件');
+  const send = (...messages) => { owned.check(); return proc.stdin.write(messages.map(m => JSON.stringify(m)).join('\n') + '\n'); };
+  const event = (fn, from = 0) => waitFor(() => { owned.check(); return events.slice(from).find(fn); }, '宿主事件');
   const from = events.length;
   send({ type: 'configure', settings: { speak: true, voice: 'fish', chatBaseUrl: `${base}/v1`, ...settings }, keys: { yunqiao: 'synthetic-key', fish: 'synthetic-fish-key', ...keys } });
   await event(e => e.type === 'configured', from);

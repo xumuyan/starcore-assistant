@@ -50,3 +50,14 @@ test('actual lifecycle suite reports ENOENT and removes its server fixture befor
  assert.match(result.stdout+result.stderr,/ENOENT/);assert.doesNotMatch(result.stdout+result.stderr,/hookFailed|hook failed|timed out/);
  assert.deepEqual(readdirSync(root),[],'fixture must be removed by suite before runner close');
 });
+
+test('actual Fish suite reports ENOENT and removes its server fixture before exiting',{timeout:5000,skip:!existsSync(join(homedir(),'.cargo/bin/cargo'))?'cargo absent':false},t=>{
+ const root=mkdtempSync(join(tmpdir(),'moss-failed-suite-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const env={...process.env,TMPDIR:root,MOSS_FISH_TEST_HOST:join(root,'absent')};delete env.NODE_TEST_CONTEXT;
+ const result=spawnSync(process.execPath,['--test','--test-name-pattern=^cancel during synthesis drops the result silently and frees the assistant$','test/rust-fish.test.mjs'],{
+  env,encoding:'utf8',timeout:3000,maxBuffer:65536,
+ });
+ assert.equal(result.error,undefined);assert.equal(result.status,1);assert.equal(result.signal,null);
+ assert.match(result.stdout+result.stderr,/ENOENT/);assert.doesNotMatch(result.stdout+result.stderr,/hookFailed|hook failed|timed out/);
+ assert.deepEqual(readdirSync(root),[],'fixture must be removed by suite before runner close');
+});

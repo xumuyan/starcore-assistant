@@ -3266,3 +3266,19 @@
 ## 第108轮首批完整结果
 
 完整默认并发1564项/1563通过/1失败，136681.167542ms/exit1（r108-full），无取消跳过。test/rust-fish.test.mjs cancel during synthesis drops the result silently and frees the assistant 启动共享rust-host/target/debug/moss-host出现ENOENT，23.202417ms；没有unlink/relink时间线，不声称具体Cargo因果。聊天设置相关41/41、debug6.66s和两轮WebView通过，不能覆盖完整失败。原文档170/170、692.703125ms/0。本批保存为未验收实现检查点；随后独立批次修复Fish构建/子进程归属，不把无关实现混入本提交。完整新版仍未交付、未安装。
+
+
+## SC-20261204-074 Fish测试套件构建与子进程归属
+
+- 北京时间：2026-12-04 22:31:29 +08:00读取相关结果。
+- 修改或新增：test/rust-fish复用已有独立locked目标构建与ownTestChild；提前清理注册，真实close后清理HTTP/HOME，新增真实嵌套缺失host退出与清理测试，计划/证据/docs检查同步。
+- 遇到的难题：SC073全回归1564项/1563通过/1失败（136681.167542ms/1），Fish共享路径spawn ENOENT；没有文件移除时间线。旧cleanup在spawn后且只等exit，不能代表stdio闭合。
+- 处理方式：独立生命周期，不轮询等待共享目标/不重试/不加大预算/不降低并发；保留失败和外部host调用者责任；新缺失host演练不冒充旧原因。
+- 验证结果：相关19/19、63937.47325ms/0含实际冷构建及新子测试3000ms/65536bytes；完整另记。SC073最终docs170/170、706.649041ms/0，commit fcc76e0，普通push SSL连接超时128、独立query低速超时128，本批开始时仅本地提交；上批debug/WebView生产代码未再改，不重跑。
+- 遗留问题：外部路径稳定性、后代/kill失败/永久无close、prepare同步失败资源、输出和总资源边界仍未覆盖；97/74/76/106/本次ENOENT没有历史因果闭环。T1未整体验收，完整T0–T4/B1–B8范围、真实语音/Codex/迁移单消费者、历史设置、提醒手机实收、许可来源签名、安装Windows等继续未完成；完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `test: [SC-20261204-074] isolate Fish suite process ownership`。
+
+
+### SC074 完整结果补记
+
+北京时间：2026-12-04 22:35:45 +08:00读取结果。默认并发完整1566/1566、225693.259417ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r108-fish-full.log/.exit）。保留SC073原完整1564项/1563通过/1失败，不以本次通过倒推历史原因。当前包含SC073实现的组合回归通过；不等于完整设置或T1验收。初始文档171/171、744.932584ms/0，最终文档更新后另执行；git diff --check通过。未改生产/原生/前端，复用SC073实际debug/WebView，不重跑未变成功项。对应提交仍以SC-20261204-074完整主题关联本条所在提交。远端发布在提交后执行，未预先记成功。
