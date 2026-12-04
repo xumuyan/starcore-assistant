@@ -16,10 +16,11 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   const startupAbort = new AbortController();
   let network = false, configuring = false;
   const chatFetch = boundedChatFetch();
-  let acceptingEvents = false, generation = 0, activeGeneration;
+  let acceptingEvents = false, generation = 0, activeGeneration, textOutcome;
   const status = () => Object.freeze({ phase, network, audio: false, codex: false });
   const sink = event => {
     if (!acceptingEvents || (activeGeneration !== undefined && activeGeneration !== generation)) return;
+    if (textOutcome && event.type === 'state' && event.name === 'error') textOutcome.failed = true;
     // A broken presentation sink must not skip database cleanup or abort drain.
     try { emit(event); } catch { /* caller owns delivery/ACK; no retry here */ }
   };
@@ -91,8 +92,13 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     pending = Promise.resolve().then(() => {
       if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
       activeGeneration = acceptedGeneration;
-      return service.text(value, 'chat');
-    }).finally(() => { pending = undefined; activeGeneration = undefined; });
+      // Legacy text() reports handled failures as state events, not rejection.
+      // Observe only this operation; a nonfatal error notice alone is not failure.
+      const outcome = textOutcome = { failed: false };
+      return Promise.resolve(service.text(value, 'chat')).then(() => {
+        if (outcome.failed) throw new Error('isolated text failed');
+      });
+    }).finally(() => { textOutcome = undefined; pending = undefined; activeGeneration = undefined; });
     return pending;
   }
   function cancel() {

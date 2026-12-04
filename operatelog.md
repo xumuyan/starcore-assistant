@@ -2826,3 +2826,20 @@
 北京时间2026-12-04 16:27:02 +08:00记录。新debug3.95s/exit0；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。文档143/143、376.995167ms/exit0。完整默认并发npm test 1400/1400、52540.459416ms、exit0，无失败取消跳过。最大行setup0/populate8/authenticate1879/over-limit5141/corrupt-over-limit5398/complete5511ms，worker online63/receipt3219/exit3234ms；仅本次观察，非历史根因闭环。未重试刷PASS/放宽期限/降低并发。
 
 本地原始证据/private/tmp/moss-r81-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。新修正仅sidecar聊天reader错误优先级与测试文档；原生产应用/真实配置及.local/未动。源码提交、普通push与精确远端结果另报；debug/WebView/loopback检查不是服务商、语音、视觉物理或完整产品验收。T1未整体验收，完整新版未交付、未安装，release关闭。
+
+## SC-20261204-047 聊天失败与请求完成状态
+
+- 北京时间：2026-12-04 16:41:05 +08:00记录。起点6953c31dd490a37f66b548f5cef405e1503c7276跟踪干净/仅原.local/，规则计划日志及相关嵌套规则和进程已查。第81轮原始30/1400/143、debug3.95s/两轮WKWebView/源不变与各exit0核对，不重跑。用户34种组合等独立审计及登记拒绝是历史提供报告，不冒充新执行。
+- 修改或新增：仅新service-adapter每次text观察已接受generation的state:error，待实际settlement后固定拒绝，不将已处理失败误标completed。非致命error notice不误判；失败标志在finally清空。旧生产服务/协议/原生源码不变，真实数据/.local/未动。
+- 遇到的难题：旧事件式服务会捕获HTTP/解码/响应错误后resolve，新请求层误报completed。直接真实请求→适配→旧服务→有界fetch→加密SQLite测试，原11项4通过7失败、258.742292ms/exit1，非历史74/76轮超时根因复现。
+- 处理方式：只用state:error记录服务失败，错误事件不提前释放pending；取消仍优先/close等待真实操作，wire仅固定错误，失败不回滚已记录用户历史。六种Response失败、成功、gate取消/close、非致命通知及后续历史/离线请求均验证，无供应商网络/真实凭据。
+- 验证结果：专项48/48、612.292875ms/exit0；新debug4.52s/exit0，实际WebView/完整回归后记。无原生源码改动，旧Rust69/mac成功复用。原3秒drain/其他预算并发不变。
+- 线上同步：ls-remote低速10秒失败，普通补推低速25秒失败exit128；后续API仍精确f0e237179908cb26aa69941996c51a4d9ee08c1f。6953c31保留本地，未同步；本批普通push/精确远端另报，不强推。
+- 遗留问题：T0–T4/B1–B8、历史74轮11失败1取消/76轮3超时、保留断电/真实迁移备份回滚生产单消费者、许可持久源码最终来源签名公证更新信任release、唤醒听写视觉桌面默认Beam受限浏览器原Codex微信付款手机/macOSWindows全目标保留。T1未整体验收，完整新版未交付、未安装，release关闭。无新goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-047] report handled chat failures after settlement`。
+
+### 第82轮实际结果
+
+北京时间2026-12-04 16:43:22 +08:00之后记录（该时间是前次采样，不冒充完整回归结束时间）。新debug4.52s/exit0、实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。文档144/144、528.803375ms/exit0。完整默认并发npm test 1412/1412、59151.875375ms/exit0，无失败取消跳过；最大行setup0/populate24/authenticate2215/over-limit5322/corrupt-over-limit5441/complete5581ms，worker online99/receipt3015/exit3048ms。仅本次观察，不闭环历史失败。
+
+原始证据/private/tmp/moss-r82-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。实际供应商和真实语音/桌面/签名双平台等完整门槛不以这些检查替代。原生产应用/真实配置/.local/未动；T1未整体验收，完整新版未交付、未安装，release关闭。新提交普通push/精确远端另报，不把本地提交称为线上同步或部署。
