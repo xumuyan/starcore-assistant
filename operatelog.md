@@ -3698,3 +3698,16 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 第134/135轮继续要求后先核对副作用：HEAD仍9387e79af1b46086d4a6d2ef7cc4dfe0db57fe7a，原六文件改动，未提交，未见本批push/remote-final结果文件。第133轮后台全量已结束，默认并发1904/1904、188172.146125ms/0，0失败/取消/跳过/todo；相关125/125、715.201792ms/0，debug6.72s/0，两轮实际合成WebView恢复源未变/PASS0，读取原始日志复用，未重跑这些成功操作。全量后仅文档和计划结果文字更新。无原生源码改变，复用115原生成功记录。音频/Codex/正式运行时/非macOS隔离阻塞保留，完整目标未验收。最终文档、diff检查与提交后普通push/独立远端查询按实际输出核对，不预填线上成功。
 
 最终文档195/195、556.276708ms/0（r135-docs）及git diff --check通过。追加本条后最终文档重检，不提交临时合成任务日志或原.local/。
+
+## SC-20261205-022 host退出等待异步取消
+
+- 北京时间：2026-12-05 05:43:05 +08:00。
+- 修改或新增：host退出接管dictation.cancel/taskStatus.close/assistant.cancel返回Promise，立即观察拒绝，等待实际settlement才dispose ASR/关闭存储。新增9项真实host子进程/临时SQLite/合成ASR与取消门控测试。
+- 遇到的难题：只捕获同步throw会遗漏异步拒绝，且工作结束但取消仍在途时提前释放资源。
+- 处理方式：独立调用、立即Promise.resolve和catch，pending及dictation工作drain后等待所有取消；首个或后续失败均exit1，不跳过、不重试。读取不存在dictation-service路径后定位实际assistant-dictation模块，不计为产品失败。
+- 验证结果：旧首批6/6失败742.289083ms/1；相关24/24、1451.772625ms/0，最终46/46、2086.02325ms/0。保留3秒poll/4秒watchdog/5秒test/65536字节，actual close后清理。实时remote-before0精确63dacdb9a5c722b0cfb436f6f00d525843dad36f，不重复旧推送。上批125/1904/195及debug/WebView成功复用，host入口不在sidecar包中，无原生/嵌入服务变化；完整后记。
+- 遗留问题：AssistantService.cancel仍同步，不是全服务async drain；永久阻塞/总量/外部终止/真实供应商与物理释放未验收。完整T0–T4/B1–B8生产迁移视觉语音许可签名Windows仍未完成，新壳audio:false/codex:false/正式运行时拒绝保留。原.local/未读未改，完整新版未交付未安装。
+- 对应 Git 提交：本条所在提交，`fix: [SC-20261205-022] drain asynchronous host cancellation`。
+- 完整回归后记：npm test一次/default并发，1914/1914、183258.511458ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r136-full.log/.exit。仅后续文档结果回填，不重跑未变实现。
+
+最终文档检查196/196、525.463417ms/0，git diff --check通过；本条所在提交 fix: [SC-20261205-022] drain asynchronous host cancellation。提交后普通push和独立精确remote结果以本轮实际输出报告，不预写成功。

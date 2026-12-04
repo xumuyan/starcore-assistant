@@ -82,14 +82,17 @@ function shutdown() {
   let code = 0;
   // A failed cancellation must not skip other owners or release active work.
   // Attempt each independent step once and report failure after draining.
+  const cancellations = [];
   for (const cancel of [() => dictation.cancel(), () => taskStatus.close(), () => assistant.cancel()]) {
-    try { cancel(); } catch { code = 1; }
+    // Observe rejection immediately, before any work drain can yield.
+    try { cancellations.push(Promise.resolve(cancel()).catch(() => { code = 1; })); } catch { code = 1; }
   }
   // Cancellation invalidates effects; it does not settle native/HTTP work.
   // Keep memory and ASR alive until every accepted operation has returned.
   (async () => {
     await pending.drain();
     await dictation.drain();
+    await Promise.all(cancellations);
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
     finishingOutput = true;
