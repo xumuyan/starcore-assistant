@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const noticePackages = ['react', 'react-dom', 'scheduler', 'voice-ring', 'voice-glow', 'border-beam', 'thinking-orbs'];
 // Package license files that are not named LICENSE.
-const licenseFiles = { '@tauri-apps/api': 'LICENSE-MIT', motion: 'LICENSE.md' };
+export const licenseFiles = { '@tauri-apps/api': 'LICENSE-MIT', motion: 'LICENSE.md' };
 export async function buildFrontend(outdir = resolve(root, 'dist/desktop-preview'), { probe = false } = {}) {
   await mkdir(outdir, { recursive: true });
   const result = await build({

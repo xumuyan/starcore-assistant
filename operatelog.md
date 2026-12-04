@@ -2509,3 +2509,18 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-027] bind missing repository license provenance`；已知SC026为bb426ddf2ab57e314772d40da91807ec0e6af72e。发布状态待普通push后核对，不等同部署。
 
 最终相关及文档146/146、998.968416ms；完整默认并发npm test 1296/1296、112616.5155ms、exit0，无失败/取消/跳过（/tmp/moss-r60-related2.log、full.log、full.exit）。最大行13076.08525ms，worker receipt7958/exit8002ms，全部250000次加密调用保持；本批未修改恢复实现，不能据此消除历史稳定性缺口。git diff --check通过。远端提交前API仍d5249a63fbc676415cf2232e2a3954836dbd4732（remote-before.json）。
+
+## SC-20261204-028 JS构建输入与产物观察
+
+- 北京时间：2026-12-04 09:17:17 +08:00记录；第61轮从1790ebf干净跟踪文件续作，原.local/未动，无相关残留。
+- 修改或新增：显式隔离build-javascript-evidence工具，前端/worker/sidecar三图、输入hash/包manifest与锁版本/辅助许可/六产物hash；原sidecar字符串接口保留，新增证据返回接口；前端导出原许可映射，测试/README/PLAN同步。
+- 遇到的难题：旧buildInputStamp不覆盖node_modules，原metafile丢失；事后读取不能证明不可变构建输入或工具/SDK/native完整来源。
+- 处理方式：有界只读白名单/逐层拒链接/size+1读取，固定输出新私有目录，保留各图关系及明确false边界，不扩展为最终构建认证，不读取环境秘密。无安装/真实数据/旧dist更改，无native代码修改。
+- 验证结果：上轮独立16/16及完整1296/1296成功复用；本批初次专项17/17、2068.263292ms，实际CLI exit0；494图输入/22辅助输入/12npm包/6产物，全部输入及产物长度/SHA256独立核对通过；最终专项完整另记。
+- 遗留问题：并发修改/工具二进制/npm归档/SDK/Cargo最终链接与封装对应未证明；20许可全文/源码持久分发/签名release/历史稳定性/迁移回滚/真实语音听写B1–B8原工作流桌面付款手机/macOSWindows全目标保持。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-javascript-inputs.md；/private/tmp/moss-js-build-2tvIIs；/tmp/moss-r61-{related.log,build.log,build.exit,artifact.json}。证据SHA见文档，complete:false。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-028] record isolated JavaScript build inputs`。SC027已知1790ebfe604eea255180938e336d805453bf3948；普通push后核对，不将发布当部署。
+
+- 本轮首次含文档专项140通过/1失败，2535.822ms：日志字段写作“对应Git提交”，未匹配既有规则要求“对应 Git 提交”；仅修正文案，失败日志/tmp/moss-r61-related2.log保留，未放宽断言。
+
+最终默认并发完整npm test 1301/1301、79058.951125ms、exit0，无失败/取消/跳过（/tmp/moss-r61-full.log/exit）。最大行11736.551209ms、worker receipt7466/exit7500ms、crypto250000调用保持；非历史稳定性闭环。含文档专项首次140/141因日志字段空格失败，修正后文档124/124、502.786042ms；失败与修复分别保留。实际隔离JS构建通过，未运行native重建/安装/新真机验收。git diff --check通过。提交前API远端仍d5249a63fbc676415cf2232e2a3954836dbd4732。

@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
-export async function bundleSidecar() {
+export async function bundleSidecarEvidence() {
   const worker = await build({
     absWorkingDir: fileURLToPath(new URL('../', import.meta.url)),
     entryPoints: ['desktop/sidecar/restore-worker-entry.mjs'], bundle: true,
@@ -26,7 +26,10 @@ export async function bundleSidecar() {
   }
   const code = result.outputFiles[0].text;
   if (Buffer.byteLength(code) > 100_000) throw new Error('sidecar eval budget exceeded');
-  return code;
+  return { code, worker, result };
+}
+export async function bundleSidecar() {
+  return (await bundleSidecarEvidence()).code;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!process.argv[2]) throw new Error('build output required');
