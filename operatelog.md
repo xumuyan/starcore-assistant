@@ -3307,3 +3307,19 @@
 ### SC075 最终组合回归
 
 北京时间：2026-12-04 23:29:14 +08:00读取第110轮结果。修正后的默认并发npm test 1574/1574、180380.491709ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r110-full.log/.exit）。不以原1573替代本次结果，也不抹去首次测试SyntaxError失败。当前相关46/46、Rust70/70、debug/WebView及mac构建证据如上；最终文档更新后执行docs检查与git diff --check。未变成功验证不再执行。完整新版仍未交付/未安装/未整体验收。提交主题仍为feat: [SC-20261204-075] add bounded isolated history search，本条所在提交；普通push及独立远端核对在提交后执行，未预先记成功。
+
+
+## SC-20261204-076 启动失败后的单次服务清理
+
+- 北京时间：2026-12-04 23:40:08 +08:00读取结果。
+- 修改或新增：releaseService先退休归属，再独立清keys/关闭memory，保留首个falsy异常；startup统一错误不泄漏原始cleanup，后续稳定close仍报告cleanup失败，不重试不确定关闭。
+- 遇到的难题：startup catch的DB异常跳过引用清理，后续close重复；原四个临时加密SQLite测试4失败/168.432209ms/1，可见2 !== 1。
+- 处理方式：先取引用并清归属，再调用外部cleanup，独立资源尝试；不把closed退休写成释放成功；加入启动/close重叠和非重叠、undefined/Error、重入、keys失败用例。
+- 验证结果：初始相关44/44、515.624167ms/0；最终相关46/46、710.306125ms/0；debug5.33s/0，实际两轮WebView PASS/源未变/0；完整另记。原110成功46/1574/172等未重跑。初始远端02efb6d/0，SC075普通补推02efb6d..ff697d7成功/0，独立remote ff697d7fcd0fd9d0c0de0dc8529f4cc3121cbf97/0，原网络失败保留但SC075发布已恢复。
+- 遗留问题：先真实DBclose后注入异常，不是原生未释放资源验收；异步cancel、startupAbort早期重入、构造失败资源、永久阻塞/总资源仍未闭环。完整T0–T4/B1–B8范围不变：视觉焦点穿透、多屏/DPI、Spaces睡眠、生产单消费者与真实加密配置历史迁移备份回滚、真实唤醒连续对话声音字幕右Ctrl听写跨应用写入、完整历史设置、供应商/Codex原聊天交接/默认Beam/受限浏览器/微信付款手机实收、总资源永久阻塞断电恢复、许可持久源码分发来源签名公证更新信任、macOS安装与Windows独立验收仍未完成。audio: false、codex: false、bundled runtime not available仍存在；T1未整体验收，完整新版未交付/未安装。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-076] retain startup cleanup failure without retry`。
+
+
+### SC076 完整结果
+
+北京时间：2026-12-04 23:44:10 +08:00读取默认并发npm test结果：1581/1581、192228.766ms/exit0，无失败/取消/跳过/todo（/private/tmp/moss-r111-full.log/.exit）。初始文档173/173、633.406125ms/0；最终更新后执行文档测试，git diff --check提交前检查。保留旧实现4失败和历史失败，不以通过证明原生SQLite异常/永久阻塞/真实设备验收。当前相关46/46、debug5.33s与两轮WebView成功；完整新版未交付、未安装，范围和未验收项不变。对应本条所在提交，主题fix: [SC-20261204-076] retain startup cleanup failure without retry；本批发布在提交后执行并独立查询，不预先记成功。

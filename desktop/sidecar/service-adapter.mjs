@@ -14,6 +14,15 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
   if (resume !== undefined && !validRetainedSession(resume)) throw new Error('invalid retained session');
   let retained;
+  let cleanupFailed = false, cleanupFailure;
+  function releaseService() {
+    // Retire ownership before cleanup callbacks; an uncertain close is never retried.
+    const owned = service; service = undefined;
+    if (!owned) return;
+    const failed = error => { if (!cleanupFailed) { cleanupFailed = true; cleanupFailure = error; } };
+    try { owned.keys = {}; } catch (error) { failed(error); }
+    try { owned.memory.close(); } catch (error) { failed(error); }
+  }
   let phase = 'disabled', service, pending, closing, sessionDir, starting;
   const startupAbort = new AbortController();
   let network = false, configuring = false;
@@ -54,7 +63,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         return status();
       } catch {
         acceptingEvents = false;
-        service?.memory.close(); service = undefined;
+        releaseService();
         if (phase !== 'draining' && phase !== 'closed') phase = 'failed';
         throw new Error('isolated service start failed');
       }
@@ -143,9 +152,9 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     (async () => {
       try { await starting; } catch { /* start caller receives failure; drain still waits */ }
       try { await pending; } catch { /* original caller receives operation failure */ }
-      try { if (service) service.keys = {}; service?.memory.close(); }
-      catch (error) { recordFailure(error); }
-      finally { service = undefined; phase = 'closed'; }
+      releaseService();
+      if (cleanupFailed) recordFailure(cleanupFailure);
+      phase = 'closed';
       if (failed) throw failure;
       return status();
     })().then(completion.resolve, completion.reject);

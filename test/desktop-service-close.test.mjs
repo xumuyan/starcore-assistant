@@ -88,3 +88,62 @@ test('database close failure rejects the stable completion without retrying clea
   const close = adapter.close(); await assert.rejects(close, error => error === failure);
   assert.equal(adapter.close(), close); assert.equal(closes, 1); assert.equal(adapter.status().phase, 'closed');
 });
+
+for (const cleanupFailure of [undefined, new Error('synthetic startup database failure')]) {
+  for (const overlapping of [false, true]) test(`failed startup cleanup is attempted once and retained by close; falsy=${cleanupFailure === undefined}, overlap=${overlapping}`, { timeout: 3000 }, async t => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-start-cleanup-')));
+    const entered = Promise.withResolvers(), gate = Promise.withResolvers();
+    let service, closes = 0;
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    t.mock.method(AssistantService.prototype, 'configure', function () {
+      service = this; this.keys = { synthetic: 'session-only' }; entered.resolve(); return gate.promise;
+    });
+    const adapter = createServiceAdapter({ root, emit() {} });
+    const starting = adapter.start();
+    // Observe rejection immediately, even when it precedes close.
+    const started = assert.rejects(starting, error => error?.message === 'isolated service start failed');
+    await entered.promise;
+    const original = service.memory.close.bind(service.memory);
+    t.mock.method(service.memory, 'close', () => { closes++; if (closes === 1) original(); throw cleanupFailure; });
+    let closing, closed;
+    if (overlapping) { closing = adapter.close(); closed = assert.rejects(closing, error => error === cleanupFailure); }
+    gate.reject(new Error('synthetic configure failure'));
+    // allSettled prevents an expected red assertion from leaving rejection unobserved.
+    const startResult = await Promise.allSettled([started]);
+    if (!closing) { closing = adapter.close(); closed = assert.rejects(closing, error => error === cleanupFailure); }
+    await closed;
+    assert.equal(closes, 1);
+    assert.deepEqual(service.keys, {});
+    assert.equal(adapter.close(), closing);
+    assert.equal(adapter.status().phase, 'closed');
+    assert.equal(startResult[0].status, 'fulfilled');
+  });
+}
+
+test('startup rejection with successful database cleanup allows a successful later close', { timeout: 3000 }, async t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-start-clean-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  let service, closes = 0, nested;
+  const adapter = createServiceAdapter({ root, emit() {} });
+  t.mock.method(AssistantService.prototype, 'configure', function () {
+    service = this;
+    const original = service.memory.close.bind(service.memory);
+    t.mock.method(service.memory, 'close', () => { closes++; nested = adapter.close(); original(); });
+    throw new Error('synthetic configure failure');
+  });
+  await assert.rejects(adapter.start(), /isolated service start failed/);
+  const closing = adapter.close(); assert.equal(nested, closing);
+  await closing; assert.equal(closes, 1); assert.deepEqual(service.keys, {});
+  assert.equal(adapter.status().phase, 'closed');
+});
+
+test('key cleanup failure cannot skip the independent database close attempt', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t); let service, closes = 0;
+  t.mock.method(AssistantService.prototype, 'text', function () { service = this; });
+  await adapter.text('synthetic cleanup independence');
+  const original = service.memory.close.bind(service.memory);
+  t.mock.method(service.memory, 'close', () => { closes++; original(); });
+  Object.defineProperty(service, 'keys', { configurable: true, get() { return {}; }, set() { throw undefined; } });
+  const closing = adapter.close(); await assert.rejects(closing, error => error === undefined);
+  assert.equal(adapter.close(), closing); assert.equal(closes, 1);
+});
