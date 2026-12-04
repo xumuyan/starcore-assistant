@@ -2563,3 +2563,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-031] carry frontend notices in application resources`。上轮4c716c292b4f66236bb33ca644dcc16850ba7059未确认线上，提交后普通push核对，不等同部署。
 
 最终默认并发npm test 1312/1312、87424.704166ms、exit0，无失败/取消/跳过（/tmp/moss-r64-full.log/exit）；文档127/127、581.420542ms；非安装npm run build:mac:check exit0/APP_BUILT（/tmp/moss-r64-mac.log/exit），git diff --check通过。最大行11974.940792ms、worker receipt7341/exit7422ms，250000加密调用保持，不关闭历史稳定性故障。API独立查询远端仍e5bff7bc36f6801c3c3900f492a8d673f463391d（/tmp/moss-r64-remote-before.txt），待本批普通push。
+
+## SC-20261204-032 打包指纹排除私人目录
+
+- 北京时间：2026-12-04 10:23:14 +08:00记录，第65轮0d091bcdaf36fb07c4dd2ba2cf5476658bc8ac18续作，原.local/未动、跟踪干净/无相关残留，规则计划日志已读。核实独立147及完整1312原日志并复用。
+- 修改或新增：提取build-input-stamp固定范围，旧sourceStamp委托同一实现并在包manifest声明范围；保留runtime再导出/摘要算法/构建前后稳定检查。逐层拒链接、最终descriptor只读有界64KiB hash，冻结列表。新增测试/README/PLAN/验证文档。
+- 遇到的难题：旧probe指纹无范围会枚举私人.local/；许可调查block2精确树仅有已有声明，不能补假全文。首次专项16通过/1清理ENOTEMPTY，第一次残留删除也因合成不可读目录失败。ls-remote低速退出128。
+- 处理方式：未调用旧全仓指纹，沿用已有runtime范围；合成测试finally先恢复权限再清理，检查后仅chmod/rmdir该owned残留，不动真实配置。缺许可保持20项；远端未确认更新不冒称上线。
+- 验证结果：修正后17/17、2925.254583ms；真实三个入口同一范围内digest、dirty:true（/tmp/moss-r65-stamp.json），未读取真实.local/内容。补独立预期digest后最终专项/文档/完整另记。无native改动，复用上轮构建/包验收，不重复安装或启动。
+- 遗留问题：20全文/SDK/NOTICE/MPL持久分发/最终来源正式签名更新release、历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows仍未验收；T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-scoped-packaging.md；/tmp/moss-r65-{objc-tree.json,related.log,related2.log,stamp.json,remote-before.txt,remote-before.err}。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-032] scope probe fingerprints to build inputs`。前两批4c716c292b4f66236bb33ca644dcc16850ba7059及0d091bcdaf36fb07c4dd2ba2cf5476658bc8ac18线上未确认，当前提交后普通push核对。
+
+最终相关含文档145/145、3645.302708ms（/tmp/moss-r65-related3.log）；完整默认并发npm test 1316/1316、85749.705542ms、exit0，零失败/取消/跳过（/tmp/moss-r65-full.log/exit），git diff --check通过。最大行12949.470416ms、worker receipt8176/exit8253ms、250000加密调用；不关闭历史稳定性问题。API实时核实远端仍e5bff7bc36f6801c3c3900f492a8d673f463391d（/tmp/moss-r65-remote-api-before.json），未上线结论保持至普通push核对。未重打包/原生构建/安装/真机验收。

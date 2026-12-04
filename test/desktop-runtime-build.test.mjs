@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync,readFileSync,chmodSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {buildInputStamp,BUILD_INPUTS} from '../desktop/build-runtime-probe.mjs';
-import {assertStableSource} from '../desktop/package-probe.mjs';
+import {assertStableSource,sourceStamp} from '../desktop/package-probe.mjs';
 function fixture(t){
  const root=mkdtempSync(join(tmpdir(),'runtime-build-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
  function git(args){const r=spawnSync('git',args,{cwd:root,encoding:'utf8',timeout:5000});assert.equal(r.status,0,r.stderr);}
@@ -31,4 +32,38 @@ test('current runtime build checks copy and source stability, retains debug prov
 });
 test('current runtime build CLI requires an explicit runtime before any build',()=>{
  const r=spawnSync(process.execPath,['desktop/build-runtime-probe.mjs'],{encoding:'utf8',timeout:5000});assert.equal(r.error,undefined);assert.equal(r.status,1);assert.equal(r.stdout,'');assert.equal(r.stderr.trim(),'CURRENT_RUNTIME_PROBE_BUILD_FAILED');
+});
+
+test('both packagers use identical scoped stamps without traversing unrelated private inputs',t=>{
+ const {root,git}=fixture(t),before=buildInputStamp(root);
+ assert.deepEqual(sourceStamp(root),before);
+ // A synthetic tracked private path, broken link and unreadable directory must
+ // not be hashed or used for the scoped dirty flag by either entry point.
+ writeFileSync(join(root,'.local','private.txt'),'synthetic-private');git(['add','.local/private.txt']);
+ mkdirSync(join(root,'.local','blocked'));chmodSync(join(root,'.local','blocked'),0o000);
+ try {
+ symlinkSync('/nonexistent-private-input',join(root,'.local','broken'));
+ for(const stamp of [buildInputStamp,sourceStamp])assert.deepEqual(stamp(root),before);
+ writeFileSync(join(root,'desktop','new.mjs'),'new input');
+ assert.equal(sourceStamp(root).dirty,true);assert.deepEqual(sourceStamp(root),buildInputStamp(root));
+ assert.throws(()=>assertStableSource(before,sourceStamp(root)));
+ } finally {chmodSync(join(root,'.local','blocked'),0o700);}
+});
+test('both packagers reject a tracked input redirected through a linked ancestor',t=>{
+ const {root}=fixture(t);mkdirSync(join(root,'outside'));writeFileSync(join(root,'outside','entry.mjs'),'synthetic');
+ rmSync(join(root,'desktop'),{recursive:true});symlinkSync('outside',join(root,'desktop'));
+ for(const stamp of [buildInputStamp,sourceStamp])assert.throws(()=>stamp(root),/unsupported build input/);
+});
+test('scoped input list is immutable and regular-file hashing preserves the old digest format',t=>{
+ const {root}=fixture(t);assert.throws(()=>BUILD_INPUTS.push('.local'));
+ // Include an empty regular file: absence/unsupported types are different.
+ writeFileSync(join(root,'desktop','empty.mjs'),'');
+ const r=sourceStamp(root);assert.match(r.sourceSha256,/^[a-f0-9]{64}$/);assert.equal(r.dirty,true);
+ const hash=createHash('sha256');
+ for(const [path,bytes] of [['desktop/empty.mjs',''],['desktop/entry.mjs','synthetic'],['package.json','{}']]){hash.update(JSON.stringify([path,0o644]));hash.update(createHash('sha256').update(bytes).digest());}
+ // Modes are part of the contract; set fixture modes explicitly.
+ for(const path of ['desktop/empty.mjs','desktop/entry.mjs','package.json'])chmodSync(join(root,path),0o644);
+ assert.equal(sourceStamp(root).sourceSha256,hash.digest('hex'));
+ const text=readFileSync(new URL('../desktop/package-probe.mjs',import.meta.url),'utf8');
+ assert.ok(text.includes('buildInputScope: BUILD_INPUTS'));assert.doesNotMatch(text,/ls-files|--untracked-files/);
 });

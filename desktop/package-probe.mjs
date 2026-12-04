@@ -1,4 +1,5 @@
 // Explicit local T0 build only: no installation, launch, permissions or service changes.
+import { buildInputStamp, BUILD_INPUTS } from './build-input-stamp.mjs';
 import { verifyBundleNotices } from './bundle-notices.mjs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -40,14 +41,7 @@ export function hashTree(base) {
   walk('.');
   return hash.digest('hex');
 }
-export function sourceStamp() {
-  const commit = run('git', ['rev-parse', 'HEAD']).trim();
-  const dirty = run('git', ['status', '--porcelain', '--untracked-files=all']).length > 0;
-  const files = [...new Set(run('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0').filter(Boolean))].sort();
-  const hash = createHash('sha256');
-  for (const file of files) addEntry(hash, root, file);
-  return { commit, dirty, sourceSha256: hash.digest('hex') };
-}
+export function sourceStamp(directory = root) { return buildInputStamp(directory); }
 export function assertStableSource(before, after) {
   if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error('Source changed during build; artifact not accepted');
 }
@@ -86,7 +80,7 @@ export function packageProbe() {
     assertStableSource(before, sourceStamp());
     const manifest = {
       schema: 1, identity: 'dev.starcore.moss.t0-probe', profile: 'debug',
-      ...before, ...hashes, frontendNotices, buildBinarySha256: expected, builtAt: new Date().toISOString(),
+      ...before, ...hashes, buildInputScope: BUILD_INPUTS, frontendNotices, buildBinarySha256: expected, builtAt: new Date().toISOString(),
       acceptance: 'build-and-signature-only', installed: false, launched: false,
       notarized: false,
     };
