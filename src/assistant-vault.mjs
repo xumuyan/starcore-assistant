@@ -1,3 +1,4 @@
+import { historyAllowsNewKey } from './assistant-key-history.mjs';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, renameSync, chmodSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +10,7 @@ export class LocalVault {
     this.root = root; mkdirSync(root, { recursive: true, mode: 0o700 }); chmodSync(root, 0o700);
     const path = join(root, 'master.key');
     if (!existsSync(path)) {
-      if (['credentials.bin', 'preferences.bin'].some(name => existsSync(join(root, name)))) throw new Error('本地解密密钥缺失，请恢复原 master.key；未覆盖加密数据');
+      if (['credentials.bin', 'preferences.bin'].some(name => existsSync(join(root, name))) || !historyAllowsNewKey(root)) throw new Error('本地解密密钥缺失，请恢复原 master.key；未覆盖加密数据');
       try { writeFileSync(path, randomBytes(32), { mode: 0o600, flag: 'wx' }); } catch (error) { if (error.code !== 'EEXIST') throw error; }
     }
     const stat = lstatSync(path);
