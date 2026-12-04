@@ -2810,3 +2810,19 @@
 北京时间2026-12-04 16:08:00 +08:00记录。文档142/142、526.414291ms、exit0；完整默认并发npm test 1391/1391、55891.005ms、exit0，无失败取消跳过。最大行setup17/populate47/authenticate2046/over-limit5372/corrupt-over-limit5522/complete5643ms，worker online59/receipt3269/exit3292ms，仅为本次结果；历史失败根因未闭环。未增加期限/降低并发/重跑刷PASS。原始日志/private/tmp/moss-r80-repro.log/exit、related.log/exit、related2.log/exit、docs.log/exit、full.log/exit。
 
 此前84fcdea补推exit0后ls-remote超时已保留；后续固定GitHub API实际核对远端精确84fcdea334a92c71dc300870b7fec7d147915a53（moss-r80-remote-existing.json），旧提交同步已确认。新提交push与精确远端另报。仅test/helper/docs/计划日志变更，生产实现和真实数据不动，无新native/debug/WebView验收。完整新版未交付、未安装，release关闭。
+
+## SC-20261204-046 聊天响应清理错误优先级
+
+- 北京时间：2026-12-04 16:24:55 +08:00记录。起点f0e237179908cb26aa69941996c51a4d9ee08c1f跟踪干净，规则计划日志/相关嵌套规则/进程已查，原.local/及生产未动。上轮原始20/1391/142退出0核对不重跑；最终文档无单独exit不补造。ls-remote低速失败后API精确f0e2371，无待补推。
+- 修改或新增：boundedChatFetch清理仍await cancel并尝试releaseLock一次，读/解码/解析主错误优先，无主错误时cancel优先于release，仅release失败仍拒绝。默认关闭、固定HTTPS端点/262144上限/原并发取消drain不改。
+- 遇到的难题：清理错误可覆盖真实业务失败；原helper实测9项3通过6失败、99.39875ms、exit1，不是历史超时复现或推定根因。
+- 处理方式：显式失败标志保留原抛出对象/类型；受控pending取消及真实ReadableStream证明锁/返回等待实际清理。无重试或硬I/O取消声明。
+- 验证结果：专项30/30、288.826834ms、exit0，含既有真实loopback HTTP cancel/close、配置与服务回归；新debug嵌入3.95s、exit0。WebView/完整回归后记；无原生源码变化，旧Rust69/mac成功复用。
+- 遗留问题：第74轮11失败1取消、第76轮3超时、保留断电/真实业务B1–B8唤醒听写默认Beam受限浏览器原Codex微信/视觉桌面/真实迁移回滚生产单消费者/完整许可持久源码最终来源签名公证更新信任release/付款手机/macOSWindows全目标未缩减。T1未整体验收，完整新版未交付、未安装，release关闭。用户审计及登记拒绝为历史，无新goal_verdict调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-046] preserve chat failures through reader cleanup`；最终普通push/精确远端另报，不是部署。
+
+### 第81轮实际结果
+
+北京时间2026-12-04 16:27:02 +08:00记录。新debug3.95s/exit0；实际WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0。文档143/143、376.995167ms/exit0。完整默认并发npm test 1400/1400、52540.459416ms、exit0，无失败取消跳过。最大行setup0/populate8/authenticate1879/over-limit5141/corrupt-over-limit5398/complete5511ms，worker online63/receipt3219/exit3234ms；仅本次观察，非历史根因闭环。未重试刷PASS/放宽期限/降低并发。
+
+本地原始证据/private/tmp/moss-r81-repro.log/exit、related.log/exit、build.log/exit、webview.log/exit、docs.log/exit、full.log/exit。新修正仅sidecar聊天reader错误优先级与测试文档；原生产应用/真实配置及.local/未动。源码提交、普通push与精确远端结果另报；debug/WebView/loopback检查不是服务商、语音、视觉物理或完整产品验收。T1未整体验收，完整新版未交付、未安装，release关闭。
