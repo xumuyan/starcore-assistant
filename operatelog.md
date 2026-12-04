@@ -3725,3 +3725,17 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 完整结果：npm test一次、默认并发/原截止，1933/1933、182844.33375ms/0，零失败/取消/跳过/todo。原始/private/tmp/moss-r137-full.log/.exit。本轮live remote-before status0精确ed53b58ec2ff4843cf042b9e25046d9a693b564d；git diff --check及两改动JS语法检查通过。仅回填文档后执行最终文档检查，不重跑未变实现。
 
 文档197/197、626.529167ms/0，差异检查通过；本条所在提交 fix: [SC-20261205-023] preserve dictation ownership across notifications。提交后普通push与独立remote按实际结果报告，不预写成功。
+
+## SC-20261205-024 host工作排空失败后的独立清理
+
+- 北京时间：2026-12-05 06:10:34 +08:00。
+- 修改或新增：捕获dictation.drain同步/then getter/异步失败，保留exit1仍等取消后独立dispose/close/finish；新增7项实际host子进程门控测试。
+- 遇到的难题：旧异步闭包拒绝导致host未等取消直接退出，跳过ASR/存储清理；拒绝不能当成成功释放证明。
+- 处理方式：独立失败记录，原pending实际结束/全部取消settlement顺序不变，每项一次无重试；保留永久等待边界。
+- 验证结果：旧5项4失败/1通过、773.9005ms/1；相关51/51、2681.1115ms/0；最终53/53、2756.849333ms/0，原3s/4s/5s/65536预算不变。起点6254acc跟踪干净，上轮96/1933/197复用。live远端ed53b58确认137未发布，普通补推0 ed53b58..6254acc；独立最终远端另核。无原生/React/sidecar依赖变更，复用133debug/WebView及115原生证据。完整结果后记。
+- 遗留问题：失败drain不证明全部资源释放，先完成dispose/DBclose再throw不是未知句柄释放验收；永久阻塞、全服务异步drain、stderr、总量及完整T0–T4/B1–B8真实语音生产迁移许可签名Windows仍未验收。原.local/未读未改，完整新版未交付未安装。
+- 对应 Git 提交：本条所在提交，fix: [SC-20261205-024] retain host cleanup after dictation drain failure。
+
+最终结果：完整npm test一次/default并发和原截止，1941/1941、190276.176083ms/0，零失败/取消/跳过/todo；原始/private/tmp/moss-r138-full.log/.exit。上轮补推后独立recovery-remote status0精确6254accb82dc143317625665e446f8d753ee574b，137发布已恢复。git diff --check及本批3个JS语法检查通过。全量后仅回填文档结果，不重跑未变实现。
+
+文档198/198、684.000667ms/0，差异检查通过；本条所在提交 fix: [SC-20261205-024] retain host cleanup after dictation drain failure。最终文档复核、普通push及独立remote按实际结果报告，不预写线上成功。

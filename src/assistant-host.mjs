@@ -91,7 +91,9 @@ function shutdown() {
   // Keep memory and ASR alive until every accepted operation has returned.
   (async () => {
     await pending.drain();
-    await dictation.drain();
+    // A rejected work drain is a failed shutdown, not permission to abandon
+    // other cancellation settlements or independent resource cleanup.
+    try { await dictation.drain(); } catch { code = 1; }
     await Promise.all(cancellations);
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
