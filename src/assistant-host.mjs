@@ -1,3 +1,4 @@
+import {createAssistantPending} from './assistant-pending.mjs';
 import {finishAssistantOutput} from './assistant-output.mjs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
@@ -10,7 +11,7 @@ import { AssistantDictationHost } from './assistant-dictation-host.mjs';
 import { CompletionVoiceReminder } from './assistant-reminder.mjs';
 
 process.umask(0o077);
-let outputFailed = false, inputFailed = false;
+let outputFailed = false, inputFailed = false, capacityFailed = false;
 // Keep broken-pipe errors from skipping owned work/resource cleanup.
 process.stdout.on('error', () => { outputFailed = true; shutdown(); });
 const emit = event => { if (!outputFailed) process.stdout.write(JSON.stringify(event) + '\n'); };
@@ -21,20 +22,18 @@ const dictation = new AssistantDictationHost({ assistant, asr, emit });
 const reminder = new CompletionVoiceReminder({ service: assistant, isBusy: () => dictation.active });
 // Each operation handles its own concurrency. Abort/listen/stop must be able to
 // arrive during inference or an HTTP request; do not serialize the input stream.
-const pending = new Set();
 let closing = false;
-function track(operation) {
-  const settled = Promise.resolve(operation).catch(error => {
+const pending = createAssistantPending({
+  onError: error => {
     if (!closing) emit({ type: 'error', message: error?.message || '本机助理操作失败，请检查配置后再试' });
-  });
-  pending.add(settled);
-  settled.then(() => pending.delete(settled));
-}
+  },
+  onOverflow: () => { capacityFailed = true; shutdown(); },
+});
 const input = createAssistantInput(process.stdin);
 input.on('failure', () => { inputFailed = true; shutdown(); });
 input.on('line', line => {
   if (closing || line.length > 3 * 1024 * 1024) return;
-  track((async () => {
+  pending.run(async () => {
     const event = JSON.parse(line);
     // Preserve synchronous ownership of original text/audio before the next line.
     const handled = dictation.handle(event);
@@ -55,15 +54,16 @@ input.on('line', line => {
       case 'activate': assistant.wake.activate(); assistant.state('listening', '请说，我在听'); break;
       case 'playbackEnded': assistant.playing = false; assistant.wake.activate(); assistant.state(assistant.listening ? 'listening' : 'idle', assistant.listening ? '可以继续说' : '播放结束'); break;
     }
-  })());
+  });
 });
-const timer = setInterval(() => { assistant.tick(); track(reminder.tick()); }, 1000);
+const timer = setInterval(() => { assistant.tick(); pending.run(() => reminder.tick()); }, 1000);
 timer.unref();
 // A lost response channel retires the host even while stdin remains open.
 // EOF and output failure share one idempotent cancellation/drain path.
 function shutdown() {
   if (closing) return;
   closing = true;
+  pending.stop();
   input.stop();
   clearInterval(timer);
   // Pending Promises alone do not keep Node alive after stdin EOF.
@@ -78,12 +78,12 @@ function shutdown() {
   // Cancellation invalidates effects; it does not settle native/HTTP work.
   // Keep memory and ASR alive until every accepted operation has returned.
   (async () => {
-    await Promise.allSettled([...pending]);
+    await pending.drain();
     await dictation.drain();
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
     try { await finishAssistantOutput(process.stdout); } catch { code = 1; }
-    if (outputFailed || inputFailed) code = 1;
+    if (outputFailed || inputFailed || capacityFailed) code = 1;
     clearInterval(draining);
     process.exit(code);
   })();
