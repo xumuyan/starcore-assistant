@@ -27,7 +27,7 @@ function audioInfo(audio) {
 
 // Race the entire fetch + body parse against cancellation/timeout. Some injected
 // transports ignore abort; they must not keep the dictation UI busy indefinitely.
-async function abortable(operation, signal) {
+async function abortable(operation, signal, track) {
   signal.throwIfAborted();
   let onAbort;
   const aborted = new Promise((_, reject) => {
@@ -35,7 +35,9 @@ async function abortable(operation, signal) {
     signal.addEventListener('abort', onAbort, { once: true });
   });
   try {
-    return await Promise.race([Promise.resolve().then(() => { signal.throwIfAborted(); return operation(); }), aborted]);
+    const work = Promise.resolve().then(() => { signal.throwIfAborted(); return operation(); });
+    track(work);
+    return await Promise.race([work, aborted]);
   } finally { signal.removeEventListener('abort', onAbort); }
 }
 
@@ -50,8 +52,20 @@ export class DictationService {
       if (isCurrent()) await asr.load(config.modelPath);
     });
     this.session = null;
+    this.background = new Set();
     // Keep model preparation and recognition serialized even after cancellation.
     this.tail = Promise.resolve();
+  }
+  track(operation) {
+    // UI cancellation may win the race while transport/body parsing still runs.
+    const settled = Promise.resolve(operation).catch(() => {});
+    this.background.add(settled);
+    settled.then(() => this.background.delete(settled));
+  }
+  async drain() {
+    // Caller stops admission first. No early release on abort or timeout intent.
+    await this.tail;
+    while (this.background.size) await Promise.all([...this.background]);
   }
   get active() { return this.session !== null; }
   current(session) { return this.session === session; }
@@ -150,7 +164,7 @@ export class DictationService {
             session.keys.deepseek, text, signal, {
               maxTokens: Math.min(16384, Math.max(350, text.length * 2 + 128)),
               rejectTruncated: true, minLengthRatio: .7
-            }), signal);
+            }), signal, work => this.track(work));
           if (!usable(polished)) throw new Error('invalid polish');
           text = polished;
         } catch { notice(); }

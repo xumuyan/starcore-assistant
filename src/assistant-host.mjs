@@ -67,6 +67,7 @@ input.on('close', () => {
   (async () => {
     let code = 0;
     await Promise.allSettled([...pending]);
+    await dictation.drain();
     try { await asr.dispose(); } catch { code = 1; }
     try { assistant.memory.close(); } catch { code = 1; }
     clearInterval(draining);

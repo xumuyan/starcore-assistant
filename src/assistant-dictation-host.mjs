@@ -10,6 +10,7 @@ export class AssistantDictationHost {
   }
   get active(){return this.dictation.active;}
   cancel(){this.dictation.cancel();}
+  drain(){return this.dictation.drain();}
   handle(event){
     if(!event||typeof event!=='object')return false;
     switch(event.type){

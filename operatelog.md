@@ -2975,3 +2975,17 @@
 ### 第90轮最终实际结果
 
 北京时间2026-12-04 18:28:11 +08:00记录。专项9/9（1126.136084ms/0），文档152/152（660.878459ms/0），完整默认并发npm test 1456/1456（79910.942208ms/exit0），无失败取消跳过。原始/private/tmp/moss-r90-related.log/exit、docs.log/exit、full.log/exit保留。仅测试/文档变化，89轮debug/WebView及既有Rust/mac复用，没有重复构建/既有push。diff check通过，最终文档/提交/本批普通push另报。旧应用/.local/和真实配置未动，T1未整体验收，完整新版未交付、未安装，release关闭。本地HTTP成功不关闭74/76历史根因，不替代供应商、原生或整壳真实验收。
+
+## SC-20261204-056 听写底层传输drain
+
+- 北京时间：2026-12-04 18:32:50 +08:00记录专项；负向host变体随后执行，实际顺序见证据。起点5023fd388090da80377e94c8d04374f2c123f60d，跟踪干净/原.local/；规则计划日志及嵌套规则/选定进程已查，90轮9/1456/152原始exit0复用，实时ls-remote精确5023fd3/0，无重复既有push/测试/构建。
+- 修改或新增：DictationService单独追踪完整polishSpeech的fetch/body Promise并提供drain，host在已接收dispatcher结束后等待dictation drain再dispose/close；保持取消/10s超时UI行为和默认关闭。新增四项服务settlement、两个实际host HTTP测试及专用钩子、计划/证据/文档检查。
+- 遇到的难题：Promise.race取消可结束dictationFinish，但底层仍未结束，已有host pending集合看不到这部分。不得通过阻塞UI或延长超时解决。
+- 处理方式：完整work同步登记Set，settlement时移除，drain等待tail与后台工作；正常入口不等待drain，EOF先关入口/取消后等待。真实fetch/loopback AbortError后门控返回区分abort与settlement；ASR使用合成load/transcribe，空实例dispose和实际memory.close后插marker。
+- 验证结果：缺接口红测4/4失败116.786208ms/1；修复相关65/65、1300.501917ms/0。后续仅移除host等待的因果变体2/2失败483.894708ms/1（提前释放断言，不是timeout），finally恢复修复字节；不是整个旧commit复现。实际子进程code0/signalnull、独立加密history为空、单次请求无迟到结果。完整回归/文档后记；无原生源变化，host/dictation不在T1嵌入依赖中，复用89轮debug/WebView及已有native检查。
+- 遗留问题：永不settle将等待，Set资源上限/外部强杀协调未解决；IPC门控保活/ASR替身/本机HTTP不证明供应商TLS/noIPC/native free/整壳真实退出；没有读.local/或真实数据/私有模型，没有安装。T0–T4/B1–B8完整桌面与视觉/真实唤醒连续对话听写/真实迁移备份回滚生产单消费者/Codex原聊天交接默认Beam受限浏览器微信付款手机/历史74与76失败闭环长期稳定性保留断电/完整许可持久源码最终来源签名公证更新信任/macOS安装Windows独立构建封装真机全目标保留。新壳audio: false、codex: false；release仍拒绝bundled runtime not available。T1未整体验收，完整新版未交付、未安装。用户审计/goal_verdict属历史，无新工具调用。
+- 对应 Git 提交：本条所在提交，主题 `fix: [SC-20261204-056] drain cancelled dictation transport before host disposal`。
+
+### 第91轮最终实际结果
+
+北京时间2026-12-04 18:41:14 +08:00读取最终结果。相关65/65（1300.501917ms/0）；文档153/153（440.900167ms/0）；完整默认并发npm test 1463/1463（59563.629166ms/exit0），无失败取消跳过。原始/private/tmp/moss-r91-related.log/.exit、docs.log/.exit、full.log/.exit保留；缺接口4失败及旧host接线变体2失败保留，不覆盖。无原生源及T1嵌入模块变化，复用89轮debug/WebView与既有native检查；没有重跑未变更成功构建。diff check通过，最终文档/本批提交普通推送另报。未安装，真实配置与.local/未动，T1未整体验收，完整新版未交付、未安装，release关闭。真实模型/供应商/桌面/Windows及历史74/76仍待验收。
