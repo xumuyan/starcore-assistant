@@ -1,6 +1,6 @@
-import test, { before } from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -8,16 +8,23 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { ensureHostBinary } from '../test-helpers/rust-host-bin.mjs';
+import {isolatedRustBuild} from '../test-helpers/isolated-rust-build.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { LocalVault } from '../src/assistant-vault.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cargo = join(homedir(), '.cargo/bin/cargo');
 // The same tests can exercise a built release binary without touching the installed app.
-const host = process.env.MOSS_LIFECYCLE_TEST_HOST || join(root, 'rust-host/target/debug/moss-host');
+let host = process.env.MOSS_LIFECYCLE_TEST_HOST;
+let ownedBuild;
 const skip = !existsSync(cargo) ? 'cargo 未安装' : false;
-before(() => { if (!skip && !process.env.MOSS_LIFECYCLE_TEST_HOST) execFileSync(cargo, ['build', '--quiet'], { cwd: join(root, 'rust-host'), timeout: 300000 }); });
+before(() => {
+  if (!skip && !host) {
+    ownedBuild = isolatedRustBuild({cargo, cwd: join(root, 'rust-host')});
+    host = ownedBuild.host;
+  }
+});
+after(() => ownedBuild?.close());
 
 async function waitFor(predicate, label, ms = 5000) {
   const deadline = Date.now() + ms;
@@ -41,7 +48,6 @@ async function harness(t) {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  await ensureHostBinary(host);
   const proc = spawn(host, ['serve'], { env: { HOME: home, CODEX_WEIXIN_STATE_DIR: state, MOSS_CHAT_TIMEOUT_MS: '3000' } });
   let buffer = '';
   proc.stdout.setEncoding('utf8');
