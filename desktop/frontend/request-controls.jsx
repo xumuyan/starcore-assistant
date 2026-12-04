@@ -9,6 +9,10 @@ export function RequestControls({ onOpen }) {
   const [state, setState] = useState({ phase: 'disabled' });
   const [retained, setRetained] = useState('');
   const [storageRevision, setStorageRevision] = useState('');
+  const [inventory, setInventory] = useState(null);
+  const [inventoryStatus, setInventoryStatus] = useState('尚未查询');
+  const inventoryRequest = useRef(null);
+  const inventoryShown = useRef(null);
   const [resume, setResume] = useState('');
   const [text, setText] = useState('');
   const [history, setHistory] = useState(null);
@@ -27,6 +31,11 @@ export function RequestControls({ onOpen }) {
       // ACK remains in the matching layout effect, never before DOM commit.
       flushSync(() => {
       setState(next);
+      if (inventoryRequest.current === 'pending' && next.activeRequest) inventoryRequest.current = next.activeRequest;
+      if (next.event?.type === 'inventory') { setInventory(next.event); setInventoryStatus('仅目录布局，未认证；选择不会恢复'); }
+      if (next.completion?.request === inventoryRequest.current && next.completion.outcome !== 'completed') { setInventory(null); setInventoryStatus('查询未完成，不代表没有记录'); inventoryRequest.current = null; }
+      if (next.phase === 'error') { setInventory(null); setInventoryStatus('通信未确认，不代表没有记录'); }
+
       if (next.event?.type === 'storage') { setRetained(next.event.id); setStorageRevision(String(next.event.revision)); }
       if (next.event?.type === 'history') { setHistory(next.event); setHistoryError(false); }
       if (next.completion?.outcome === 'failed' || next.phase === 'error') setHistoryError(true);
@@ -42,6 +51,7 @@ export function RequestControls({ onOpen }) {
     const event = state.event;
     if (event) trace.current('layout', event.type);
     if (event && shown.current?.dataset.revision === String(event.revision)
+      && (event.type !== 'inventory' || inventoryShown.current?.dataset.inventoryRevision === String(event.revision))
       && (event.type !== 'history' || historyShown.current?.dataset.historyRevision === String(event.revision))) {
       // Runs after React has committed the matching text to our DOM node.
       void controller.current?.commit(event);
@@ -49,7 +59,7 @@ export function RequestControls({ onOpen }) {
   }, [state.event]);
   async function open() { onOpen(); await controller.current?.open(); }
   const event = state.event;
-  const content = event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
+  const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
@@ -57,6 +67,19 @@ export function RequestControls({ onOpen }) {
       <p>仅此验证壳的隔离记录，不扫描旧产品或猜测最近记录。停止通信不删除记录。校验失败不替换当前会话；取消可能发生在切换之后，不保证回滚，请重新查询编号。</p>
       <p>当前隔离编号：<span data-request-storage data-storage-revision={storageRevision}>{retained || '尚未确认'}</span></p>
       <Button size="sm" data-storage-query disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => { void controller.current?.storage(); }}>查询当前编号</Button>
+      <Button size="sm" data-inventory-query disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭'} onClick={() => {
+        inventoryRequest.current = 'pending'; setInventory(null); setResume(''); setInventoryStatus('正在查询；取消仍需等待实际收尾');
+        void controller.current?.inventory();
+      }}>查询此隔离根的候选记录</Button>
+      <section ref={inventoryShown} data-request-inventory data-inventory-revision={inventory?.revision ?? ''} aria-label="未认证恢复候选">
+        <p role="status">{inventoryStatus}{inventory?.candidates.length === 0 ? '；未发现匹配编号' : ''}</p>
+        <label>选择编号（不会自动恢复）<select data-inventory-select value={resume} disabled={!inventory || state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭'} onChange={event => setResume(event.target.value)}>
+          <option value="">请选择；不默认选择最新</option>
+          {resume && !inventory?.candidates.some(row => row.id === resume) && <option value={resume}>{resume}（手工输入）</option>}
+          {inventory?.candidates.map(row => <option key={row.id} value={row.id} disabled={['unsupported', 'unavailable'].includes(row.layout)}>{row.id} · {({database:'数据库布局',journal:'回滚日志布局',wal:'WAL布局',unsupported:'不支持布局',unavailable:'不可检查'})[row.layout]} · 未认证</option>)}
+        </select></label>
+        <p>清单不是实时快照；最多检查256个根目录项、64个候选。只列编号及布局，不读取密钥或聊天，不代表能恢复；失败不是空清单。选定后仍须单独点击恢复并重新完整认证。不扫描生产数据或回收临时残留。</p>
+      </section>
       <label>要恢复的隔离编号<input data-storage-id value={resume} maxLength={14} onChange={event => setResume(event.target.value)} /></label>
       <Button size="sm" data-storage-restore disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || network !== '关闭' || !/^service-[A-Za-z0-9]{6}$/.test(resume)} onClick={() => {
         setRetained(''); setStorageRevision(''); setHistory(null); setMessages([]); setKey(''); setText('');

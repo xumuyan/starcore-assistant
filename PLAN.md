@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-038）：新增显式隔离候选清单，只读有界流式目录/元数据，输出ID/布局/authenticated:false，不读聊天密钥，不自动latest、不恢复删除；未接UI/IPC/启动，必须由租约持有者调用并等待settlement，无硬I/O期限或原子快照承诺。初专项6/6、含文档及真实合成服务141/141、完整1353/1353通过（最大行11.98s/worker7877ms退出）；历史稳定性未关闭。第71轮提交普通push再次网络失败。继续恢复选择接线/保留fsync/历史稳定性，以及完整许可持久分发最终来源签名release迁移回滚生产单消费者真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows；T1未整体验收，完整新版未交付、未安装。见[候选清单](docs/verification/2026-12-04-tauri-retained-inventory.md)。
+当前下一步（SC-20261204-039）：显式候选清单接Node请求/Rust类型/React查询选择，默认不扫描不选latest，authenticated:false、非认证快照，原请求/取消/settlement/ACK与恢复预算不变。初专项25/25、真实bundle等44/44、Rust69/69，第74轮复核续作debug构建1m20s/两轮WKWebView源不变/mac无安装构建通过；完整1361项1349通过11失败1取消、exit1（子进程/恢复/源码检查超时），本批未整体验收，不重跑刷PASS。UI仅隔离探针，未生产安装或物理验收。第72轮dedafee普通push成功且本轮远端精确核对，037/038均线上同步。继续保留fsync历史稳定性与完整许可持久分发/最终来源签名release/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全目标；T1未整体验收，完整新版未交付、未安装。见[候选选择接线](docs/verification/2026-12-04-tauri-inventory-wiring.md)。
+
+历史候选模块（SC-20261204-038）：新增显式隔离候选清单，只读有界流式目录/元数据，输出ID/布局/authenticated:false，不读聊天密钥，不自动latest、不恢复删除；未接UI/IPC/启动，必须由租约持有者调用并等待settlement，无硬I/O期限或原子快照承诺。初专项6/6、含文档及真实合成服务141/141、完整1353/1353通过（最大行11.98s/worker7877ms退出）；历史稳定性未关闭。第71轮提交普通push再次网络失败。继续恢复选择接线/保留fsync/历史稳定性，以及完整许可持久分发最终来源签名release迁移回滚生产单消费者真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows；T1未整体验收，完整新版未交付、未安装。见[候选清单](docs/verification/2026-12-04-tauri-retained-inventory.md)。
 
 历史明文清理（SC-20261204-037）：补恢复临时明文字节清理，update/tail/joined在成功、坏tag、解析/shape失败与取消时finally清零，保留认证先于解析、无新增空tail拷贝、全部预算及源保护。初相关36/36、明文9/9、含文档142/142、Rust真实子进程68/68、debug重嵌入/WebView源不变通过；第71轮检查中断后原完整1345/1345、exit0，最大行12.59s/worker7451ms退出，不重复成功验证。不宣称安全堆擦除或历史稳定性已修复。继续完整许可持久分发/最终来源签名release/历史稳定性迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[临时明文清理](docs/verification/2026-12-04-tauri-plaintext-cleanup.md)。
 

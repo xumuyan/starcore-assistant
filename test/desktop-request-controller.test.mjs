@@ -192,3 +192,11 @@ test('all idle-only business buttons include transport readiness but cancellatio
  }
  assert.match(source,/data-request-cancel disabled=\{!state.activeRequest\}/);
 });
+
+test('inventory keeps single-flight and exact DOM event ACK with no automatic selection',async()=>{
+ const h=fixture();assert.equal(await h.controller.inventory(),false);const open=h.controller.open();h.pending.shift()('s');await open;
+ const p=h.controller.inventory();assert.deepEqual(h.calls.at(-1)[1].command,{type:'inventory'});assert.equal(await h.controller.storage(),false);
+ h.pending.shift()(frame({activeRequest:1}));await p;h.tick();const event={session:'s',request:1,revision:1,type:'inventory',authenticated:false,candidates:[]};h.pending.shift()(frame({queued:1,event}));await turn();
+ assert.equal(await h.controller.inventory(),false);assert.equal(await h.controller.commit({...event}),false);const ack=h.controller.commit(event);h.pending.shift()(frame());await ack;h.controller.dispose();assert.equal(await h.controller.inventory(),false);
+ const ui=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');for(const s of ['data-inventory-query','data-inventory-select','inventoryShown.current?.dataset.inventoryRevision === String(event.revision)','选择编号（不会自动恢复）','失败不是空清单'])assert.ok(ui.includes(s));
+});

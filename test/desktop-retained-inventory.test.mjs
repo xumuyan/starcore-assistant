@@ -8,6 +8,7 @@ function fixture(t){const root=realpathSync(mkdtempSync(join(tmpdir(),'moss-inve
 function candidate(root,id,extra=[]){const dir=join(root,id,'assistant');mkdirSync(dir,{recursive:true,mode:0o700});for(const f of ['master.key','conversations.sqlite',...extra])writeFileSync(join(dir,f),'synthetic invalid payload',{mode:0o600});return dir;}
 test('inventory distinguishes layouts without authenticating invalid payloads or selecting a latest session',async t=>{
  const root=fixture(t);const a=candidate(root,'service-Aaa001'),b=candidate(root,'service-Aaa002',['conversations.sqlite-journal']);candidate(root,'service-Aaa003',['conversations.sqlite-wal']);candidate(root,'service-Aaa004',['conversations.sqlite-shm','conversations.sqlite-wal']);candidate(root,'service-Aaa005',['unexpected']);
+ mkdirSync(join(root,'service-Abc123\n'),{mode:0o700});
  mkdirSync(join(root,'recovery-ignore'),{mode:0o700});writeFileSync(join(root,'not-an-id'),'synthetic');const before=readFileSync(join(a,'conversations.sqlite')),key=readFileSync(join(b,'master.key'));
  const result=await inventoryRetainedSessions(root);assert.equal(result.authenticated,false);assert.deepEqual(result.candidates.map(c=>c.layout),['database','journal','wal','wal','unsupported']);assert.deepEqual(result.candidates.map(c=>c.id),[1,2,3,4,5].map(n=>`service-Aaa00${n}`));
  assert.equal(Object.isFrozen(result),true);assert.equal(Object.isFrozen(result.candidates),true);for(const c of result.candidates){assert.equal(Object.isFrozen(c),true);assert.deepEqual(Object.keys(c),['id','layout','authenticated']);assert.equal(c.authenticated,false);}
@@ -41,7 +42,7 @@ test('oversized child layout is unavailable and pre-abort or in-flight abort pro
 test('discovery has no payload reads, mutators, database or worker startup, and is not wired automatically',()=>{
  const source=readFileSync(new URL('../desktop/sidecar/retained-inventory.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(source,/readFile|writeFile|chmod|unlink|rmSync|DatabaseSync|new Worker|createServiceAdapter/);
- for(const file of ['service-adapter.mjs','bootstrap.cjs','request-session.mjs'])assert.doesNotMatch(readFileSync(new URL(`../desktop/sidecar/${file}`,import.meta.url),'utf8'),/retained-inventory|inventoryRetainedSessions/);
+ for(const file of ['service-adapter.mjs','bootstrap.cjs'])assert.doesNotMatch(readFileSync(new URL(`../desktop/sidecar/${file}`,import.meta.url),'utf8'),/retained-inventory|inventoryRetainedSessions/);
 });
 test('closed real isolated service is discoverable without reopening its database or changing ciphertext',async t=>{
  const {createServiceAdapter}=await import('../desktop/sidecar/service-adapter.mjs');

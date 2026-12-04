@@ -51,6 +51,24 @@ export async function runRequestSelfCheck(document) {
     await readHistory('synthetic WebView request');
   } else await readHistory(null);
   await requestCheckStage('storage', async () => { retainedCheck = await queryStorageCommit(document, wait); });
+  await requestCheckStage('storage', async () => {
+    const button = document.querySelector('[data-inventory-query]');
+    const list = document.querySelector('[data-request-inventory]');
+    if (!button || button.disabled || !list) throw new Error('request control unavailable');
+    const previous = list.dataset.inventoryRevision;
+    button.click();
+    await wait(() => list.dataset.inventoryRevision !== previous && !button.disabled);
+    const select = document.querySelector('[data-inventory-select]');
+    if (select.disabled || select.value !== '') throw new Error('request identity changed');
+    for (const id of [retainedCheck, 'service-Wal123', 'service-Jrn123']) {
+      if (![...select.options].some(option => option.value === id && !option.disabled && option.textContent.includes('未认证'))) throw new Error('history commit mismatch');
+    }
+    const completed = document.querySelector('[data-request-phase]').dataset.requestCompletionId;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, retainedCheck);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(() => document.querySelector('[data-storage-id]').value === retainedCheck);
+    if (document.querySelector('[data-request-phase]').dataset.requestCompletionId !== completed || document.querySelector('[data-request-storage]').textContent !== retainedCheck) throw new Error('request identity changed');
+  });
   // Exercise the typed recovery command through the actual DOM/Rust path.
   // This deliberately missing candidate must fail without changing authority.
   await requestCheckStage('recover-missing', async () => {

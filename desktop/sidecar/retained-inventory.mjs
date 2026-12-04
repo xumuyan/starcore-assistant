@@ -1,11 +1,11 @@
 // Explicit, offline discovery only; not authentication or permission to restore.
 // Caller owns the native root lease and must await settlement before release.
-// Not wired to startup/IPC/UI. Never selects latest, opens payloads or repairs.
+// Explicit request only; never on startup. Never selects latest, opens payloads or repairs.
 import { lstat, realpath, opendir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 export const INVENTORY_LIMITS = Object.freeze({ rootEntries: 256, candidates: 64, childEntries: 8 });
-const validId = name => /^service-[A-Za-z0-9]{6}$/.test(name);
+const validId = name => name.length === 14 && /^service-[A-Za-z0-9]{6}$/.test(name);
 async function privateNode(path, directory) {
   const s = await lstat(path);
   if (s.isSymbolicLink() || (directory ? !s.isDirectory() : !s.isFile()) || s.uid !== process.getuid()

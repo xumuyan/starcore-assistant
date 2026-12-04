@@ -1,6 +1,6 @@
 // Explicit isolated self-check only. Fixed facts, never reply/DOM/error serialization.
 const stages = new Set(['received', 'publishing', 'published', 'layout', 'commit', 'fault']);
-const kinds = new Set(['none', 'message', 'state', 'history', 'storage', 'error']);
+const kinds = new Set(['none', 'message', 'state', 'history', 'storage', 'inventory', 'error']);
 export function createRendererTrace(invoke, enabled) {
   let accepted = 0, pending = false, failed = false;
   const queue = [];

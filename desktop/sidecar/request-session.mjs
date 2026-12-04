@@ -1,4 +1,6 @@
 // Private, bounded request/event protocol. No renderer or production data access.
+import { inventoryRetainedSessions } from './retained-inventory.mjs';
+import { validInventory } from './inventory-event.mjs';
 import { validRetainedSession } from './retained-session.mjs';
 import { validHistoryPage } from './history-page.mjs';
 import { validChatOptions } from './chat-options.mjs';
@@ -8,17 +10,19 @@ import { createServiceAdapter } from './service-adapter.mjs';
 
 const LIMIT = 65_536, EVENT_LIMIT = 32, QUEUE_BYTES = 131_072;
 const positive = n => Number.isSafeInteger(n) && n > 0;
-export function createRequestSession({ root, makeAdapter = createServiceAdapter } = {}) {
+export function createRequestSession({ root, makeAdapter = createServiceAdapter, inventory = inventoryRetainedSessions } = {}) {
   const session = randomUUID();
   let phase = 'starting', command = 0, request = 0, revision = 0;
   let active, operation, closing, delivered, bytes = 0, events = [], failed = false;
   let completion = null;
-  let candidate, recoveryAbort;
+  let candidate, recoveryAbort, inventoryAbort;
   const emit = event => {
     if (phase !== 'ready' || !active || active.cancelled || failed) return;
     // Explicit projection only. Never forward settings, paths, keys or raw errors.
     let value;
-    if (event.type === 'storage' && validRetainedSession(event.id)) {
+    if (event.type === 'inventory' && validInventory(event)) {
+      value = { type: 'inventory', authenticated: false, candidates: event.candidates.map(({ id, layout }) => ({ id, layout, authenticated: false })) };
+    } else if (event.type === 'storage' && validRetainedSession(event.id)) {
       value = { type: 'storage', id: event.id };
     } else if (event.type === 'message' && ['user', 'assistant'].includes(event.role) && typeof event.content === 'string') {
       value = { type: 'message', role: event.role, content: event.content };
@@ -35,6 +39,15 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
     events.push({ frame, size }); bytes += size;
   };
   let adapter = makeAdapter({ root, emit });
+  async function discover(current) {
+    if (adapter.status().network) throw new Error('offline inventory required');
+    inventoryAbort = new AbortController();
+    try {
+      const result = await inventory(root, { signal: inventoryAbort.signal });
+      if (!validInventory(result)) throw new Error('invalid inventory');
+      if (!current.cancelled && phase === 'ready') emit({ ...result, type: 'inventory' });
+    } finally { inventoryAbort = undefined; }
+  }
   async function recover(id, current) {
     if (adapter.status().network || id === adapter.retainedSession()) throw new Error('offline inactive source required');
     recoveryAbort = new AbortController();
@@ -65,7 +78,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function overflow() {
     failed = true; clear();
     if (active) active.cancelled = true;
-    recoveryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {});
+    recoveryAbort?.abort(); inventoryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {});
   }
   function snapshot() {
     return { session, phase, activeRequest: active?.id ?? null, completion, queued: events.length };
@@ -81,29 +94,30 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { storage: [], restore: ['id'], recover: ['id'], history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['text', 'configure', 'history', 'restore', 'recover', 'storage'].includes(input.type)) {
+    if (['text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
       const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
+      const discovering = input.type === 'inventory';
       const history = input.type === 'history';
       if (history && !positive(input.before)) throw new Error('invalid history cursor');
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before) : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
       if (active) {
-        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {}); }
+        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); inventoryAbort?.abort(); adapter.cancel(); void candidate?.close().catch(() => {}); }
       } else if (completion?.request === input.request) {
         // Completion can win the transport race. Retire pending presentation,
         // but never rewrite completed/failed as cancelled or roll back history.
@@ -125,7 +139,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter 
   }
   function close() {
     if (closing) return closing;
-    phase = 'draining'; recoveryAbort?.abort(); clear(); if (active) active.cancelled = true;
+    phase = 'draining'; recoveryAbort?.abort(); inventoryAbort?.abort(); clear(); if (active) active.cancelled = true;
     // Install closing before invoking adapter callbacks, including synchronous ones.
     closing = Promise.resolve().then(async () => {
       const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), Promise.resolve().then(() => candidate?.close()), operation]);

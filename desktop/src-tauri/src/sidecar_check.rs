@@ -180,14 +180,14 @@ mod tests {
 pub enum RendererStage { Received, Publishing, Published, Layout, Commit, Fault }
 #[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all="lowercase")]
-pub enum RendererKind { None, Message, State, History, Storage, Error }
+pub enum RendererKind { None, Message, State, History, Inventory, Storage, Error }
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RendererFact { stage: RendererStage, kind: RendererKind }
 impl RendererFact {
     fn marker(&self) -> String {
         let stage=match self.stage {RendererStage::Received=>"received",RendererStage::Publishing=>"publishing",RendererStage::Published=>"published",RendererStage::Layout=>"layout",RendererStage::Commit=>"commit",RendererStage::Fault=>"fault"};
-        let kind=match self.kind {RendererKind::None=>"none",RendererKind::Message=>"message",RendererKind::State=>"state",RendererKind::History=>"history",RendererKind::Storage=>"storage",RendererKind::Error=>"error"};
+        let kind=match self.kind {RendererKind::None=>"none",RendererKind::Message=>"message",RendererKind::State=>"state",RendererKind::History=>"history",RendererKind::Inventory=>"inventory",RendererKind::Storage=>"storage",RendererKind::Error=>"error"};
         format!("T1_RENDERER_BOUNDARY {stage} {kind}")
     }
 }

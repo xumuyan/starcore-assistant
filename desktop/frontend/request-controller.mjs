@@ -66,6 +66,10 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'history', before });
   }
+  function inventory() {
+    if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    cancelled = false; return command({ type: 'inventory' });
+  }
   function storage() {
     if (busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
     cancelled = false; return command({ type: 'storage' });
@@ -97,5 +101,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, configure, history, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  return { open, text, configure, history, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

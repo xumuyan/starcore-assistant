@@ -2666,3 +2666,36 @@
 候选模块含文档141/141、1233.680833ms（/tmp/moss-r72-related2.log），含真实隔离服务关闭后发现、文件集合及全部字节不变。完整默认并发npm test 1353/1353、88347.515583ms、exit0（full.log/exit）；最大行11983.334375ms、complete11968/closed可见、worker receipt7835/exit7877ms、250000crypto。未改变原15秒/10秒预算与认证断言，本次通过不关闭历史恢复稳定性。实时GitHub API确认远端仍06fcbf5056c5e87bcc26a77d7eda48fe7cf950ce，与本地d3ce902不同（remote-existing.json），已保留push128，不冒充线上更新。无新原生构建/探针启动/生产数据操作；完整目标仍未通过。
 
 最终更新文档134/134、781.878292ms（/tmp/moss-r72-final-docs.log），git diff --check通过；本批仅6文件，无.local/或运行数据提交。提交后普通push并核对远端实际结果，不预填哈希。
+
+## SC-20261204-039 隔离候选请求及选择接线
+
+- 北京时间：2026-12-04 12:33:14 +08:00记录。第73轮起点dedafee530f923f3387acdd7f6c110cdce3b34ef，规则计划日志已读，无嵌套规则；跟踪干净/原.local/未读未动，无相关残留。
+- 修改或新增：Node显式inventory请求/投影及取消收尾，Rust类型/独立上限与排他校验，React单飞查询/空默认选择/清单DOM revision后ACK，WKWebView固定合成清单与选择不触发恢复检查；精确14字符ID拒绝末尾换行；测试与计划文档同步。
+- 遇到的难题：不能将目录发现冒充认证、选latest或取消当完成；无法硬抢占系统I/O，旧清单非快照，失败需区别空成功。
+- 处理方式：已有租约/operation槽覆盖扫描实际settlement，显式离线启用，固定投影authenticated:false，失败取消清结果；选择仅填原输入，再点恢复仍走完整原认证；无生产根扫描/安装。
+- 验证结果：复核第72轮独立141/141、2660.487959ms和原完整1353/1353/exit0；初专项25/25、832.244666ms；协议等44/44、4635.73875ms；新Rust真实子进程69/69、8.80s、exit0。实时ls-remote精确dedafee（/tmp/moss-r73-remote-before.txt），037/038线上同步，保留先前push128历史。
+- 中断核对：写文档复合命令15秒超时后检查，只有ID修正/专项边界和新证据文档完成，PLAN/log/test未改且related3.log不存在，未当成测试已执行；随后读取10秒超时，再检查无相关进程残留，native已完成69/69，不重跑。仅补未执行的文档步骤。
+- 遗留问题：保留fsync历史恢复15秒/WAL/playback configured/ENOENT/ACK稳定性，20全文422审查SDK版权NOTICE/MPL持久分发、最终来源签名公证更新信任release、真实迁移回滚生产单消费者/语音听写B1–B8原Codex微信默认Beam受限浏览器桌面付款手机/macOSWindows全目标未通过。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-inventory-wiring.md；/tmp/moss-r73-related.log、related2.log、native.log/exit、remote-before.txt。
+- 对应 Git 提交：本条所在提交，主题 `feat: [SC-20261204-039] wire isolated inventory selection through typed requests`；普通push与远端核对不等于部署。
+
+## 第74轮中断续作与实际结果
+
+北京时间2026-12-04 12:50:11 +08:00记录。起点仍dedafee，本批未提交，跟踪改动全部为SC039，原.local/不读不动。复核related3为147/147、1956.785542ms、exit0；native69/69、8.80s、exit0。上轮debug构建仍在运行，未重复启动，随后原build.log/exit确认1m20s、exit0。第74轮WKWebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、T1_WEBVIEW_CHECK PASS/exit0，含本批清单/选择合成断言；npm run build:mac:check返回APP_BUILT/exit0，仅dist目录非安装。均不是物理输入/视觉/业务或完整新版验收。
+
+完整默认并发npm test：1361项，1349通过、11失败、1取消，185085.406625ms，exit1。失败如下，全部保留，不调大预算、不改并发、不重跑刷PASS：
+
+- client-control两项注入launcher停止：spawnSync node ETIMEDOUT，原30秒，实际35835/44549ms。
+- native-vendor：合成Cargo篡改拒绝测试的cargo check --locked --offline超过原10秒；6个Python测试1错误。
+- recovery-copy：typed request夹具子进程ETIMEDOUT；cleanup I/O failure用例原5秒超时取消。
+- retained-session：separate Node lifetimes restore encrypted history的node子进程ETIMEDOUT。
+- runtime-build：build fingerprint scoped dirty的Git夹具准备返回status null而非0；未输出具体系统错误，不能断言ETIMEDOUT。
+- service-protocol：dormant service、replay/overlap/payload、late cancel三项protocol response missing。
+- sidecar：real bootstrap handshake/ping/EOF失败。
+- source-comparison：spawnSync python3 ETIMEDOUT。
+
+日志中最大行用例complete4778/closed可见，worker receipt2462/exit2471ms、250000crypto，本项通过不抹去其他失败或历史第67/68轮超时。不能从跨度/耗时判定共同根因为调度、I/O、资源争用或本批回归；mac构建与本次完整测试开始存在时间重叠，记录此事实但不据此免除失败。测试期间一次ps查询10秒超时，随后实际进程快照确认测试子进程仍在工作，未杀无关进程；最终exit1后快照未见cargo/rustc/探针/Swift编译/python3残留，不是全系统或所有孤儿进程清理证明。未重新运行成功专项/native/debug/WebView，也未重新生成私有源码包。
+
+证据：/private/tmp/moss-r73-related3.log/exit、native.log/exit、build.log/exit；/private/tmp/moss-r74-webview.log/exit、mac.log/exit、full.log/exit、processes-after.txt。原始完整日志仅本地保留，不提交可能含夹具载荷的输出。本批接线开发提交不等于验收或部署；解除条件为定位失败、保留原预算及断言下修正并取得完整回归与实际验收证据。T1未整体验收，完整新版未交付、未安装，release关闭。
+
+最终文档检查136/136、580.853417ms（/private/tmp/moss-r74-final-docs.log），git diff --check通过。提交包含本批19文件，不含.local/与原始运行日志；完整回归失败使本批保持未验收。提交后按规则普通push并核对远端，不将开发分支发布写成产品交付。

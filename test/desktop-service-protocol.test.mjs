@@ -167,3 +167,11 @@ for (const mode of ['DELETE','WAL']) test(`bundled child recovers a real ${mode}
  await send('history',{before:Number.MAX_SAFE_INTEGER});const r=await send('poll');assert.equal(r.event.messages[0].content,'synthetic bundled crash');assert.equal(r.event.messages.length,1);
  await send('ack',{request:r.event.request,revision:r.event.revision});h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);assert.deepEqual(snapshot(),original);
 });
+
+test('real bundled inventory is explicit metadata-only and keeps wire identity and ACK',async t=>{
+ const h=await harness(t),send=await openSession(h);const before=readdirSync(h.root).sort();await send('inventory');let reply;
+ const deadline=Date.now()+3000;
+ do {reply=await send('poll');if(!reply.activeRequest)break;if(Date.now()>=deadline)assert.fail('inventory deadline');await new Promise(r=>setTimeout(r,5));}while(true);
+ assert.equal(reply.completion.outcome,'completed');assert.equal(reply.event.type,'inventory');assert.equal(reply.event.authenticated,false);assert.deepEqual(reply.event.candidates.map(x=>x.id),before);for(const row of reply.event.candidates){assert.equal(row.authenticated,false);assert.equal(row.layout,'database');}
+ assert.deepEqual((await send('poll')).event,reply.event);await send('ack',{request:reply.event.request,revision:reply.event.revision});assert.equal((await send('poll')).queued,0);assert.deepEqual(readdirSync(h.root).sort(),before);h.child.stdin.end();const [code,signal]=await h.exited;assert.equal(code,0);assert.equal(signal,null);
+});
