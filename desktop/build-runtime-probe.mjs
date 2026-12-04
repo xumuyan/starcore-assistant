@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {checkedResult,hashFile,assertStableSource,verifyBundle} from './package-probe.mjs';
 import {packageRuntimeProbe,verifyEmbeddedRuntime} from './package-runtime-probe.mjs';
+import {verifyBundleNotices} from './bundle-notices.mjs';
 import {verifyRuntime} from './stage-node-runtime.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const APP='MOSS T0 Probe.app',EXE='Contents/MacOS/moss-desktop-probe';
@@ -41,8 +42,9 @@ export function buildRuntimeProbe(runtime){
   const sealed=verifyBundle(source,hashFile(join(source,EXE)));
   output=packageRuntimeProbe(source,runtime);
   const hashes=verifyEmbeddedRuntime(join(output,APP));
+  const frontendNotices=verifyBundleNotices(join(output,APP),join(ROOT,'dist/desktop-probe/THIRD_PARTY_LICENSES.txt'));
   assertStableSource(before,buildInputStamp());
-  writeFileSync(join(output,'build.json'),JSON.stringify({schema:1,identity:'dev.starcore.moss.t0-probe',profile:'debug',...before,buildInputScope:BUILD_INPUTS,buildBinarySha256,preRuntimeBinarySha256:sealed.binarySha256,...hashes,builtAt:new Date().toISOString(),acceptance:'current-source-debug-build-and-local-seal-only',installed:false,launched:false,notarized:false,releaseRuntimeEnabled:false})+'\n',{flag:'wx',mode:0o600});
+  writeFileSync(join(output,'build.json'),JSON.stringify({schema:1,identity:'dev.starcore.moss.t0-probe',profile:'debug',...before,buildInputScope:BUILD_INPUTS,buildBinarySha256,preRuntimeBinarySha256:sealed.binarySha256,...hashes,frontendNotices,builtAt:new Date().toISOString(),acceptance:'current-source-debug-build-and-local-seal-only',installed:false,launched:false,notarized:false,releaseRuntimeEnabled:false})+'\n',{flag:'wx',mode:0o600});
   return output;
  }catch(error){if(output)try{rmSync(output,{recursive:true,force:true});}catch{/* owned residue possible */}throw error;}
  finally{try{rmSync(intermediate,{recursive:true,force:true});}catch{/* owned residue possible; not source */}}

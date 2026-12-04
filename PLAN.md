@@ -44,7 +44,9 @@ T1 WebView检查点（SC-20261130-003）：实际WKWebView内部按钮→Rust→
 
 T1退出检查点（SC-20261130-004）：存活空闲Node的真实WebView退出按钮→RunEvent::Exit→graceful回收/释放锁已取得自检证据；独立Rust父进程SIGKILL后通过kqueue观察Node退出、独立争锁与重新启动通过。不是整GUI SIGKILL或在途聊天/语音drain验收。两轮完整Rust并发旧锁重取断言失败、后续38/38通过，根因未定位；下一批优先调查并发锁稳定性，保留原断言/超时/并发，再推进业务配置与取消ACK。T1已启动、未验收，本批未安装。见 [退出与失联证据](docs/verification/2026-11-30-tauri-t1-exit.md)。
 
-当前下一步（SC-20261204-030）：前端按实际esbuild图收集包根许可，补framer-motion/motion-dom/motion-utils原文并保留Tauri全部根许可声明；新隔离产物25331字节附件/494图输入31辅助，复用12归档472npm输入字节匹配，旧记录不改。专项24/24、文档126/126、完整1308/1308通过。不等于全产品许可/原子构建/SDK/native来源或发行批准，complete:false。继续20全文/持久分发/签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[前端许可随产物携带](docs/verification/2026-12-04-tauri-frontend-notices.md)。
+当前下一步（SC-20261204-031）：将前端许可映射到独立应用资源并在两条当前源码打包路径签名后逐字节核验。实际隔离runtime包25331字节附件与第63轮一致、严格签名通过；专项20/20、文档127/127、完整1312/1312、非安装mac构建APP_BUILT通过；未安装或启动，无真机验收。仍需20native全文/完整许可与持久源码分发/最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[应用许可资源](docs/verification/2026-12-04-tauri-bundle-notices.md)。
+
+历史前端许可（SC-20261204-030）：前端按实际esbuild图收集包根许可，补framer-motion/motion-dom/motion-utils原文并保留Tauri全部根许可声明；新隔离产物25331字节附件/494图输入31辅助，复用12归档472npm输入字节匹配，旧记录不改。专项24/24、文档126/126、完整1308/1308通过。不等于全产品许可/原子构建/SDK/native来源或发行批准，complete:false。继续20全文/持久分发/签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[前端许可随产物携带](docs/verification/2026-12-04-tauri-frontend-notices.md)。
 
 历史npm归档输入（SC-20261204-029）：复用既有JS构建证据；新增离线npm归档/选定输入核验，实际12精确包5465422压缩字节与原锁SHA512一致、464npm输入及manifest字节匹配；专项含文档127/127、完整1304/1304通过。首次镜像域名不符准备失败保留，官方registry下载后锁hash未改变。不等于全node_modules/不可变构建/工具SDK/native最终应用证明，complete:false。继续20许可全文及持久源码分发、完整来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信桌面付款手机/macOSWindows完整目标；T1未整体验收，完整新版未交付、未安装。见[npm归档输入核验](docs/verification/2026-12-04-tauri-npm-inputs.md)。
 

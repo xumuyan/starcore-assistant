@@ -2550,3 +2550,16 @@
 - 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-030] include frontend graph package notices`。上一批e5bff7bc36f6801c3c3900f492a8d673f463391d远端已核对，当前批提交后普通push核对，不等同部署。
 
 最终默认并发npm test 1308/1308、87767.992167ms、exit0，无失败/取消/跳过（/tmp/moss-r63-full.log/exit）；文档126/126、557.727708ms通过，git diff --check通过。最大行13751.764584ms、worker receipt8692/exit8728ms，全部250000加密调用保持；接近原期限，历史稳定性仍未闭环。本轮未执行native重建或安装/真机验收。
+
+## SC-20261204-031 应用资源携带前端许可
+
+- 北京时间：2026-12-04 10:13:47 +08:00记录，第64轮4c716c292b4f66236bb33ca644dcc16850ba7059续作，干净跟踪文件/原.local/不动，无相关残留。读规则/PLAN/log、核实上轮独立133与完整1308日志，不重复已成功操作。
+- 修改或新增：精确Tauri resources映射；bundle-notices只读有界/拒链接/原字节核验；package-probe及build-runtime-probe签名后核验和写入限定证据。新增相关测试/文档/README/PLAN。
+- 遇到的难题：旧包Resources只有图标，嵌入frontendDist并非独立可读附件。上轮push128，本轮ls-remote20s超时，无git残留；一次等候查看build命令20s超时。
+- 处理方式：添加独立资源映射而不改前端行为或生产安装；检查实际build.log/exit0与进程副作用，不重复已成功构建。保留全部超时/失败结论，远端更新仍待核实。
+- 验证结果：专项20/20、2446.979209ms；显式runtime打包exit0（/private/tmp/moss-runtime-package-6ZI6mg），独立检查25331字节与本次dist和第63轮许可附件完全一致，严格签名通过；复用12归档472输入/14原许可。dirty:true保留，非最终提交来源证明。完整/文档/mac结果另记；未启动/安装/真机验收。
+- 遗留问题：20native全文/SDK版权NOTICE/MPL持久源码分发/完整产品许可审查、最终来源签名release/历史稳定性/迁移回滚生产单消费者/真实语音听写B1–B8原Codex微信浏览器桌面付款手机/macOSWindows完整目标未验收。T1未整体验收，完整新版未交付、未安装。
+- 证据：docs/verification/2026-12-04-tauri-bundle-notices.md；/tmp/moss-r64-related.log、build.log/exit、artifact.json。
+- 对应 Git 提交：本条所在提交，主题 `build: [SC-20261204-031] carry frontend notices in application resources`。上轮4c716c292b4f66236bb33ca644dcc16850ba7059未确认线上，提交后普通push核对，不等同部署。
+
+最终默认并发npm test 1312/1312、87424.704166ms、exit0，无失败/取消/跳过（/tmp/moss-r64-full.log/exit）；文档127/127、581.420542ms；非安装npm run build:mac:check exit0/APP_BUILT（/tmp/moss-r64-mac.log/exit），git diff --check通过。最大行11974.940792ms、worker receipt7341/exit7422ms，250000加密调用保持，不关闭历史稳定性故障。API独立查询远端仍e5bff7bc36f6801c3c3900f492a8d673f463391d（/tmp/moss-r64-remote-before.txt），待本批普通push。

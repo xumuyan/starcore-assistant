@@ -1,4 +1,5 @@
 // Explicit local T0 build only: no installation, launch, permissions or service changes.
+import { verifyBundleNotices } from './bundle-notices.mjs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readlinkSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -81,10 +82,11 @@ export function packageProbe() {
     // Tauri's local bundle can retain an executable-only signature; seal the new copy.
     run('/usr/bin/codesign', ['--force', '--sign', '-', app]);
     const hashes = verifyBundle(app, hashFile(join(app, executable)));
+    const frontendNotices = verifyBundleNotices(app, join(root, 'dist/desktop-probe/THIRD_PARTY_LICENSES.txt'));
     assertStableSource(before, sourceStamp());
     const manifest = {
       schema: 1, identity: 'dev.starcore.moss.t0-probe', profile: 'debug',
-      ...before, ...hashes, buildBinarySha256: expected, builtAt: new Date().toISOString(),
+      ...before, ...hashes, frontendNotices, buildBinarySha256: expected, builtAt: new Date().toISOString(),
       acceptance: 'build-and-signature-only', installed: false, launched: false,
       notarized: false,
     };

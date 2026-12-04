@@ -27,6 +27,9 @@
     "targets": [
       "app"
     ],
-    "category": "public.app-category.utilities"
+    "category": "public.app-category.utilities",
+    "resources": {
+      "../../dist/desktop-probe/THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt"
+    }
   }
 }
