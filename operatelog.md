@@ -3953,3 +3953,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：上轮完整2106/2106、157743.197417ms/0；新增配置确认后相关23/23、2067.139667ms/0单独保留。实际nonPersistent WKWebView组件合成DICTATION_CONTROLS_WEBVIEW PASS/0，默认关闭/准备非收音/HTML转义/外来UUID/错误保留结果；不含真实Node/Rust语音或剪贴板写入。续轮相关+文档238/238、670.640833ms/0；最终完整2108/2108、164668.488708ms/0，无fail/cancel/skip。debug29.79s/0，修正停止映射后最终debug20.87s/0，各重建后既有WebView两轮及T1_RECOVERY_SOURCE_UNCHANGED/PASS/0。mac --ui-only --no-install/0，仅dist未安装。git diff --check通过，原截止/并发/最大行断言未放宽。
 - 遗留问题：入口仍是隔离验证壳，非批准主页面完整绑定；真实采集/ASR工厂/有效模型、右Ctrl/Esc/跨应用安全插入及完整复制回退、唤醒对话/回答/播放/字幕/继续/停止仍待实现和正常授权设备验收。T1未整体验收，两功能未完整交付。历史超时及独立环境失败未闭环。保留用户提供round3完整2102/2102、相关26/26、Rust79/79及首次漏MOSS_T1_NODE24失败为外部记录，不冒充本轮测试。未读.local/或私人模型配置，未替换生产MuYan.app，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-041] render isolated dictation state and results。
+
+## SC-20261205-042 惰性macOS语音辅助基础
+
+- 北京时间：2026-12-05 14:59:05 +08:00。
+- 修改或新增：独立Swift stdio辅助程序及构建API，复用旧Microphone/DictationRecorder/AudioBuffer/DictationHotkey/AssistantPlayback，显式已授权采集/结束/停止、right-control热键事件和AVSpeechSynthesizer文字播放身份确认；输入闭合/64KiB有界，输出32768bytes分片及非阻塞失败退役，EOF停止并退出。增加真实编译/惰性进程/坏输入测试及文档证据/计划检查。
+- 遇到的难题：旧Microphone迟到主队列回调可能污染新会话；stdout背压不能阻塞event tap；首次相关扫描误匹配注释，首次完整原rust-state的正常恢复启动status=null。
+- 处理方式：退役旧对象移除回调且新采集重建对象；stdout O_NONBLOCK/忽略SIGPIPE，部分写即exit2、父方必须拒绝截断；stdin同步提交主线程避免无界命令排队，EOF/close终止tap/录音/播放。注释修正不移除断言；保留完整失败，未改状态测试、截止、并发或原生实现。未调用旧AppDelegate/AssistantBridge或私有配置。
+- 验证结果：首次相关2项1pass/1fail（注释命中），修正后2/2/3534.201584ms/0；新增畸形/截断/65536拒绝进程检查后2/2、3976.735208ms/0；未有效采集/播放/热键/申请权限。旧installTap macOS27弃用警告保留。文档216/216、2139.057792ms/0。首次完整2111/2110pass/1fail/0cancel、163226.144917ms/1，rust-state.test.mjs:71恢复key后start.status null而非0；未记录signal原因，不据此猜测超时或签名竞争。定向6/6、926.445709ms/0，最终完整2111/2111、170138.386333ms/0，无fail/cancel/skip，重跑不证明原因闭环。mac --ui-only --no-install/0，仅dist未安装；独立helper编译与既有mac构建分别记录。git diff --check通过。
+- 遗留问题：尚未Rust拥有/打包/调用此程序，未接ASR音频/页面/自动插入及复制回退，toggle仅事件不是自动录音。正常权限流程和真实麦克风/播放/右Ctrl/Esc/跨应用均未设备验收；显式模型工厂/唤醒回答字幕继续停止仍须接线。完整两功能未完成/T1未整体验收；历史及首次失败根因未闭环。用户提供独立238/238及上轮日志仅外部核实，不重跑成功成果。生产MuYan.app/.local/私人配置模型未读未改、微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-042] add inert macOS voice helper using legacy modules。

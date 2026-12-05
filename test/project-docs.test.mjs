@@ -1498,3 +1498,8 @@ test('dictation page evidence distinguishes synthetic DOM from complete voice de
   const evidence = readFileSync(new URL('../docs/verification/2026-12-05-dictation-page-result.md', import.meta.url), 'utf8');
   for (const phrase of ['SC-20261205-041', '尚未收音', 'T1未整体验收', 'nonPersistent WKWebView', '不含真实Node/Rust', 'clipboard写入验收', '右Ctrl/Esc', '2106/2106']) assert.ok(evidence.includes(phrase), phrase);
 });
+
+test('native voice helper checkpoint preserves unaccepted transport and device scope',()=>{
+ const evidence=read('docs/verification/2026-12-05-managed-voice-helper.md');
+ for(const phrase of ['SC-20261205-042','尚未由Rust拥有/打包/调用','右Ctrl/Esc/真实麦克风/系统播放均未设备验收','T1未整体验收','正常权限流程','exit2','非阻塞']) assert.ok(evidence.includes(phrase),phrase);
+});
