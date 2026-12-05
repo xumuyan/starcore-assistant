@@ -79,10 +79,20 @@ impl Drop for Child {
 
 pub fn spawn(node: &Path, script: &str, lease: Option<&crate::isolation::Lease>) -> io::Result<Child> {
     let _boundary = crate::isolation::spawn_boundary();
+    spawn_arguments(node, &["--eval", script], lease)
+}
+
+/// Fixed native helper, no shell/eval arguments and no inherited environment.
+pub fn spawn_native(executable: &Path) -> io::Result<Child> {
+    let _boundary = crate::isolation::spawn_boundary();
+    spawn_arguments(executable, &[], None)
+}
+fn spawn_arguments(node: &Path, arguments: &[&str], lease: Option<&crate::isolation::Lease>) -> io::Result<Child> {
     let executable = string(node.as_os_str().as_bytes())?;
-    let eval = string(b"--eval")?;
-    let script = string(script.as_bytes())?;
-    let argv = [executable.as_ptr() as *mut _, eval.as_ptr() as *mut _, script.as_ptr() as *mut _, ptr::null_mut()];
+    let arguments: Vec<_> = arguments.iter().map(|s| string(s.as_bytes())).collect::<io::Result<_>>()?;
+    let mut argv = vec![executable.as_ptr() as *mut _];
+    argv.extend(arguments.iter().map(|s| s.as_ptr() as *mut _));
+    argv.push(ptr::null_mut());
     // Empty environment except explicit private storage. Never inherits secrets,
     // NODE_OPTIONS, PATH, DYLD variables or user shell configuration.
     let mut environment = Vec::new();

@@ -3963,3 +3963,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：首次相关2项1pass/1fail（注释命中），修正后2/2/3534.201584ms/0；新增畸形/截断/65536拒绝进程检查后2/2、3976.735208ms/0；未有效采集/播放/热键/申请权限。旧installTap macOS27弃用警告保留。文档216/216、2139.057792ms/0。首次完整2111/2110pass/1fail/0cancel、163226.144917ms/1，rust-state.test.mjs:71恢复key后start.status null而非0；未记录signal原因，不据此猜测超时或签名竞争。定向6/6、926.445709ms/0，最终完整2111/2111、170138.386333ms/0，无fail/cancel/skip，重跑不证明原因闭环。mac --ui-only --no-install/0，仅dist未安装；独立helper编译与既有mac构建分别记录。git diff --check通过。
 - 遗留问题：尚未Rust拥有/打包/调用此程序，未接ASR音频/页面/自动插入及复制回退，toggle仅事件不是自动录音。正常权限流程和真实麦克风/播放/右Ctrl/Esc/跨应用均未设备验收；显式模型工厂/唤醒回答字幕继续停止仍须接线。完整两功能未完成/T1未整体验收；历史及首次失败根因未闭环。用户提供独立238/238及上轮日志仅外部核实，不重跑成功成果。生产MuYan.app/.local/私人配置模型未读未改、微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-042] add inert macOS voice helper using legacy modules。
+
+## SC-20261205-043 Rust拥有原生语音子进程
+
+- 北京时间：2026-12-05 15:12:30 +08:00。
+- 修改或新增：新增macOS条件编译VoiceHelper Rust owner，沿用sidecar_process的posix_spawn与CLOEXEC/描述符白名单，绝对路径启动Swift helper；握手、闭合命令字段、64KiB/3秒读写边界、stdin关闭后waitpid及kill+wait退出兜底、Drop释放；增加开发检查器与原生所有权测试，保留默认不启动。
+- 遇到的难题：首次Rust构建工具窗口35秒超时，日志仅依赖编译且之后无cargo/rustc进程；不能据此判定构建失败。同步读取事件也不能放到UI线程；Swift helper输出或子进程未退出不能提前释放所有权。
+- 处理方式：先检查日志和进程后续跑原native测试；Rust通过真实临时Swift二进制环境变量验收，不读生产路径。read/write设置超时、有界JSON，close轮询实际退出，超时kill后wait；相对路径/未知字段/关闭后send拒绝。开发检查器仅临时编译、测试后删除。
+- 验证结果：带真实helper路径全native81/81、4.81s/0；VOICE_HELPER_OWNERSHIP PASS/0；相关JS11/11、543.792583ms/0；文档217/217、2442.238333ms/0；完整npm test2114/2114、172585.326333ms/0；debug Tauri build --debug --no-bundle/0，mac --ui-only --no-install/0。Swift旧installTap macOS27弃用警告保留。git diff --check通过。首次构建中断和历史状态失败均保留，不用绿重跑推断根因。
+- 遗留问题：Rust owner尚未接入Tauri正式命令/页面生命周期或包内helper资源，尚未将音频业务UUID接入Node ASR/真实模型；事件校验仍为通用type检查，真实收音/播放/右Ctrl/Esc/跨应用插入复制回退及沐言唤醒回答字幕继续停止均未设备验收。完整目标和T1仍未验收。未读取/修改生产MuYan.app、.local/、私人模型配置，微信保持停用。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-043] own voice helper from Rust with bounded lifecycle。

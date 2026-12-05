@@ -11,6 +11,8 @@ mod request_check_trace;
 mod isolation;
 #[cfg(target_os = "macos")]
 mod sidecar_process;
+#[cfg(target_os = "macos")]
+mod voice_helper;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};

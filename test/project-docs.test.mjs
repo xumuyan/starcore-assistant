@@ -1503,3 +1503,8 @@ test('native voice helper checkpoint preserves unaccepted transport and device s
  const evidence=read('docs/verification/2026-12-05-managed-voice-helper.md');
  for(const phrase of ['SC-20261205-042','尚未由Rust拥有/打包/调用','右Ctrl/Esc/真实麦克风/系统播放均未设备验收','T1未整体验收','正常权限流程','exit2','非阻塞']) assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('Rust voice ownership evidence preserves production and real-device gaps',()=>{
+ const evidence=read('docs/verification/2026-12-05-rust-voice-owner.md');
+ for(const phrase of ['SC-20261205-043','MOSS_TEST_VOICE_HELPER','尚未加入Tauri调用/包内helper资源','真实右Ctrl/Esc/麦克风/播放未验收','完整目标未完成','T1未整体验收','不能置于UI线程']) assert.ok(evidence.includes(phrase),phrase);
+});
