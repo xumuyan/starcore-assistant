@@ -3847,3 +3847,15 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-032] validate native audio upload commands。
 
 032最终验证：相关228/228、3555.401167ms/0；debug2m41s/0、两轮实际合成WebView PASS/源未变/0，mac --ui-only --no-install/0。完整npm test默认并发/原截止2062/2062、301913.882209ms/0，零失败/取消/跳过。不是实际麦克风/有效模型或整项验收；历史145失败不抹除。
+
+## SC-20261205-033 页面音频分帧发送协调器
+
+- 北京时间：2026-12-05 09:58:02 +08:00。
+- 修改或新增：现有request controller增加audio(Float32Array)快照、LE转换、32KiB分片串行提交；upload owner禁止其他工作/自动poll抢入，保留事件ACK；开始无ID与在途分片取消正确归属、publish重入取消无重复；新增8项测试及证据/计划。
+- 遇到的难题：开始IPC返回前无法得知request ID；dispose不代表原生取消；begin publish重入取消可与上传续体冲突。
+- 处理方式：预留owner/取消意图，获得ID后一次cancel；沿用原cancelIntent并标记已按ID取消，无重试、无超时放宽、不伪造原生释放。旧6项红灯（audio不存在）；实现6/6，补测最终8/8、326.879334ms/0；相关66/66、1072.831041ms/0。
+- 验证结果：debug8.67s/0；WebView/完整回归待结果；原生不变复用032证据。032先查remote为1db1a4f后普通补推exit0，再独立核实remote b8c42a6569e6bdc67600064d6ad578b9152dd862，历史网络超时保留。032最终文档206/206、785.915166ms/0。
+- 遗留问题：audio true是提交非ASR完成；当前新增方法未实际WebView调用，不是有效模型/麦克风/真实语音验收；没有UI音频启用/采集、受信工厂/模型包；永久阻塞/总RSS、完整T0–T4/B1–B8全目标保持未验收，T1未整体验收/完整新版未交付未安装；145历史失败未闭环；现用/.local/真实数据/微信停用状态不动。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-033] coordinate bounded renderer audio uploads。
+
+033最终验证：完整npm test默认并发/原截止2071/2071、316459.593917ms/exit0，零失败/取消/跳过；实际合成WebView两轮PASS/源未变/0；文档初检207/207、907.587958ms/0。真实新增audio方法WebView调用/模型/麦克风仍未验收；历史失败未闭环。
