@@ -1574,3 +1574,9 @@ test('green regression does not silently resolve undiagnosed chain blockers',()=
  const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
  for(const term of ['SC-20261206-066','2184/2184','根因未定位','第03步仍未完成/受阻','已完成2/24、剩余22'])assert.ok(roadmap.includes(term),term);
 });
+
+
+test('partial resource failure attribution does not claim all historical timeouts fixed',()=>{
+ const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
+ for(const term of ['SC-20261206-067','posix_spawn failed: Resource temporarily unavailable','不能推广为全部','2187/2187','第03步仍未完成'])assert.ok(roadmap.includes(term),term);
+});

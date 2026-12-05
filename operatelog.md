@@ -4203,3 +4203,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：失败4文件原设置54/54，修改后相关32/32；完整2184/2184、221438.649ms/exit0，无fail/cancel/skip，git diff --check通过，日志/private/tmp/moss-r183-*。此前完整失败保留。无业务/原生变更，不重跑构建/mac/Debug；未启应用/读模型/录音播放/权限操作。
 - 遗留问题：完整绿色只代表未复现，根因未定位，第3步仍未完成，不进入4；后续补可复现定位证据。两功能未交付/T1未整体验收，代码后设备验收保留。不读.local/凭据、不替换生产应用、微信停用保持。上批push网络超时，本批普通push含上批核对，失败保留本地不强推。
 - 对应 Git 提交：本条所在提交，test: [SC-20261206-066] diagnose spawn failures without weakening regression gates。
+
+## SC-20261206-067 第3步部分失败原因确认与资源错误诊断
+
+- 北京时间：2026-12-06 02:06:44 +08:00。
+- 修改或新增：spawn诊断补EAGAIN/EMFILE/ENFILE分类，新增分类/真实ENOENT保留错误测试；记录首轮Fish组共同构建失败明确证据，计划保持2/24、剩余22。
+- 遇到的难题：跨模块失败不能笼统归因负载。已有原日志ring构建明确clang posix_spawn Resource temporarily unavailable，可解释该组连带失败但未能解释所有Node/Git/协议超时。
+- 处理方式：区分已确认构建阶段资源不足与尚未定位超时；未耗尽系统资源/杀进程/改并发。真实ENOENT只验证诊断不冒充资源不足复现，保留原error和期限/断言。
+- 验证结果：专项8/8，完整2187/2187、229025.976083ms/exit0，无fail/cancel/skip，git diff --check通过，日志/private/tmp/moss-r184-*。历史失败保留；无业务/原生改动，未重跑mac/Debug/启动应用/读取模型/录音播放/改权限。
+- 遗留问题：第3步仍未完成，已完成2/24、剩余22；其他历史超时根因未定位，下一步针对协议ready/退出失败增加生命周期观测。两功能未交付/T1未整体验收，设备留代码后。上两批push网络超时，本批普通push核对，不强推；不读.local/凭据、不替换生产应用、微信停用保持。
+- 对应 Git 提交：本条所在提交，test: [SC-20261206-067] classify process resource failures and retain partial attribution。

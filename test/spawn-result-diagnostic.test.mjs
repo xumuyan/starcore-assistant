@@ -13,3 +13,18 @@ test('spawn diagnostic whitelists error and signal values without copying unknow
  const line=spawnResultDiagnostic(input,undefined);assert.doesNotMatch(line,/private|unknown/i);assert.equal(JSON.parse(line).timeoutMs,null);
  }
 });
+
+
+test('resource exhaustion diagnostic preserves errno category without inducing exhaustion',()=>{
+ for(const code of ['EAGAIN','EMFILE','ENFILE'])assert.equal(JSON.parse(spawnResultDiagnostic({status:null,error:{code}},5000)).code,code);
+});
+test('real missing executable returns original spawn error and safe diagnostic only',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const {mkdtempSync,rmSync}=await import('node:fs');
+ const {join}=await import('node:path');const {tmpdir}=await import('node:os');
+ const root=mkdtempSync(join(tmpdir(),'moss-spawn-diagnostic-'));
+ try{const result=spawnSync(join(root,'absent-executable'),[],{timeout:3000,encoding:'utf8'});
+ const error=result.error;assert.equal(error?.code,'ENOENT');assert.equal(result.status,null);
+ const context=spawnResultDiagnostic(result,3000);assert.equal(JSON.parse(context).code,'ENOENT');assert.equal(result.error,error);assert.ok(!context.includes(root));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
