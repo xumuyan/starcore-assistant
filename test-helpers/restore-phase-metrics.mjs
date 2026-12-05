@@ -26,3 +26,23 @@ export function createPhaseMetrics(now = () => performance.now()) {
 export function phaseLine(value) {
   return typeof value === 'string' && !value.includes('\n') && /^RESTORE_PHASE_TOTAL sqlite=\d{1,7}\/\d{1,7} crypto=\d{1,7}\/\d{1,7} yield=\d{1,7}\/\d{1,7}$/.test(value) ? value : null;
 }
+
+// Test worker lifetime only: wall and ELU include waiting; thread CPU does not.
+// Optional APIs/reporting must not change validation or actual-exit ownership.
+export function createLifetimeMetrics({now=()=>performance.now(),cpu=()=>process.threadCpuUsage(),loop=()=>performance.eventLoopUtilization()}={}) {
+  const read=fn=>{try{return fn();}catch{return null;}};
+  const start=read(now),usage=read(cpu),elu=read(loop);
+  function delta(value,prior,scale=1) {
+    if(!Number.isFinite(value)||!Number.isFinite(prior))return null;
+    const n=(value-prior)/scale;
+    return n>=0&&n<=9999999?Math.round(n):null;
+  }
+  const pair=(current,previous,fields,scale)=>{
+    const values=fields.map(k=>delta(current?.[k],previous?.[k],scale));
+    return values.every(n=>n!==null)?values.join('/'):'unavailable';
+  };
+  return ()=>`RESTORE_LIFETIME wall=${delta(read(now),start)??'unavailable'} cpu=${pair(read(cpu),usage,['user','system'],1000)} loop=${pair(read(loop),elu,['active','idle'],1)}`;
+}
+export function lifetimeLine(value) {
+  return typeof value==='string' && !value.includes('\n') && /^RESTORE_LIFETIME wall=(?:\d{1,7}|unavailable) cpu=(?:\d{1,7}\/\d{1,7}|unavailable) loop=(?:\d{1,7}\/\d{1,7}|unavailable)$/.test(value)?value:null;
+}
