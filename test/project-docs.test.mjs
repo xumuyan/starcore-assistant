@@ -1533,3 +1533,8 @@ test('voice settings checkpoint preserves uncertain ownership and incomplete dev
  const evidence=read('docs/verification/2026-12-05-voice-settings-controls.md');
  for(const phrase of ['SC-20261205-048','不是真正Tauri invoke','T1未整体验收','uncertain','完整复制回退','未延长30s']) assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('voice business pump checkpoint preserves audio ownership and complete two-feature scope',()=>{
+ const evidence=read('docs/verification/2026-12-05-voice-business-pump.md');
+ for(const phrase of ['SC-20261205-049','最多32事件','不调用take_audio','T1未整体验收','完整复制回退','没有真正Tauri WebView invoke','hotkeys:false'])assert.ok(evidence.includes(phrase),phrase);
+});

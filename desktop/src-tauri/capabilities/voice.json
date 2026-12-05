@@ -5,6 +5,7 @@
     "settings"
   ],
   "permissions": [
-    "allow-inert-voice-lifecycle"
+    "allow-inert-voice-lifecycle",
+    "allow-bounded-voice-actions"
   ]
 }

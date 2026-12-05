@@ -4023,3 +4023,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：专项5/5、110.050541ms/0；相关/文档227/227、3162.706ms/0。完整2128/2128、243998.032291ms/0，无fail/cancel/skip；完整在新增文档断言前启动，该断言另行覆盖。WKWebView前两次失败保留，最终VOICE_CONTROLS_WEBVIEW PASS/0，仅合成transport。debug初15.66s/0、最终1m09s/0；git diff --check通过。本批无原生代码变化，未重复上轮native/mac非安装构建。未真正Tauri invoke/收音播放验收。
 - 遗留问题：完整两功能仍未交付；事件泵/采集播放热键命令、真实ASR模型/Node音频、正式主页面唤醒识别回答播放字幕继续停止、独立听写安全插入与完整复制回退、实际权限及设备验收仍待完成。T1未整体验收，不缩小范围，不以惰性控件或合成测试替代。生产MuYan.app/.local/私人模型配置未读未改、微信停用不变。历史失败根因未自动闭环。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-048] expose explicit native voice lifecycle in settings。
+
+## SC-20261205-049 原生业务命令与有界事件泵
+
+- 北京时间：2026-12-05 16:58:20 +08:00（记录时间，非设备验收）。
+- 修改或新增：debug/settings voice_send/voice_next闭合命令与ACL，后台5ms readiness poll、32事件队列；完整PCM单槽背压暂停read，不消费/丢弃，audioChunk不投影renderer。成功业务动作后拒绝旧同步status防止业务事件插队；close/exit仍join/reap。新增原生hotkeys:false轮询、源码及文档测试/计划；默认关闭，无主动收音/播放/热键。
+- 遇到的难题：等待构建锁的native调用120s工具超时，首次完整2131/2129pass/1fail/1cancel/296744.000459ms/1（最大行恢复15s及许可证空白子进程status null）。初源码检查发现audioChunk会进入事件队列。
+- 处理方式：audioChunk只留helper校验段，不发页面，保持PCM待消费者；通过poll(0)区分闲置静默与帧3s读取截止。检查无存活编译进程后重跑最终native，不将等待日志当通过。不修改原测试时限/并发/断言，首次完整两问题根因未闭环。
+- 验证结果：初原生90/90、4.91s/0，最终明确实际临时helper90/90、5.15s/0（仅热键关闭/status/事件，无录音播放）；相关最终229/229、962.178042ms/0。完整最终2131/2131、191132.12ms/0，无fail/cancel/skip；首次失败保留。Debug3m52s/0；mac --ui-only --no-install/0，RUST_HOST_READY/APP_BUILT，指定实际工具链异常无命中；git diff --check通过。未真正Tauri WebView invoke/设备采集播放，不把accepted当完成。
+- 遗留问题：页面新业务调用、PCM到Node/settlement、真实ASR工厂模型、沐言识别回答播放字幕继续停止与独立右Ctrl/Esc跨应用安全插入及完整复制回退、正常权限设备验收未完成，T1未整体验收，不缩小范围；单PCM背压尚需真实消费者/持续性能验收。生产MuYan.app/.local/私人配置模型未读未改，微信停用不变；历史失败根因继续保留。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-049] bridge bounded native voice actions and event polling。

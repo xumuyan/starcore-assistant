@@ -27,7 +27,7 @@ fn main() {
         "probe_hide",
         "probe_hotkey",
         "probe_quit",
-        "voice_open", "voice_status", "voice_close",
+        "voice_open", "voice_status", "voice_close", "voice_send", "voice_next",
         "sidecar_start",
         "sidecar_ping",
         "sidecar_service_check",

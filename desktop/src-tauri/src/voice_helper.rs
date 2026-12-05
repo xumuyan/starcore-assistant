@@ -39,6 +39,16 @@ impl VoiceHelper {
         if kind=="stop" { self.audio=None; }
         self.stream=next; Ok(())
     }
+    pub fn audio_pending(&self)->bool { self.audio.is_some() }
+    /// Readiness only: idle silence does not consume the bounded 3s frame deadline.
+    pub fn event_ready(&self)->Result<bool,String> {
+        use std::os::fd::AsRawFd;
+        if self.pending.contains(&b'\n') { return Ok(true) }
+        let fd=self.child.stdout.as_ref().ok_or("helper output closed")?.as_raw_fd();
+        let mut poll=libc::pollfd{fd,events:libc::POLLIN,revents:0};
+        let result=unsafe{libc::poll(&mut poll,1,0)};
+        if result<0{return Err("helper readiness failed".into())} Ok(result>0)
+    }
     pub fn take_audio(&mut self)->Option<crate::voice_stream::Audio> { self.audio.take() }
     pub fn read_event(&mut self) -> Result<Value,String> {
         // At most one validated segment is retained: caller must consume before reading.

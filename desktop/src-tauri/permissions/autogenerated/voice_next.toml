@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voice-next"
+description = "Enables the voice_next command without any pre-configured scope."
+commands.allow = ["voice_next"]
+
+[[permission]]
+identifier = "deny-voice-next"
+description = "Denies the voice_next command without any pre-configured scope."
+commands.deny = ["voice_next"]

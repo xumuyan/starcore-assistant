@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-bounded-voice-actions"
+description = "Explicit debug settings-only closed native actions and bounded event polling; no arbitrary process paths."
+commands.allow = ["voice_send", "voice_next"]

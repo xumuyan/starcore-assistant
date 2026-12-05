@@ -456,7 +456,7 @@ fn main() {
             sidecar::sidecar_ping,
             sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
-            voice_bridge::voice_open, voice_bridge::voice_status, voice_bridge::voice_close,
+            voice_bridge::voice_open, voice_bridge::voice_status, voice_bridge::voice_close, voice_bridge::voice_send, voice_bridge::voice_next,
             sidecar::sidecar_session_open,
             sidecar::sidecar_request,
             sidecar_check::sidecar_check_finish,
