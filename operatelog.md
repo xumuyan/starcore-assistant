@@ -3807,3 +3807,15 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-029] dispatch system default browser through native helper。
 
 最终完整回归：npm test一次/default并发/原截止，2028/2028、191262.55825ms/0，零失败/取消/跳过/todo，原始/private/tmp/moss-r143-full.log/.exit。六个改动JS语法及git diff --check通过。文档初检203/203、839.717333ms/0。完整回归后仅回填文档结果，不重复未变产品检查。普通push及独立remote按实际结果核对，不预填线上成功。
+
+## SC-20261205-030 新壳音频适配器生命周期
+
+- 北京时间：2026-12-05 08:08:29 +08:00。
+- 修改或新增：可选ASR工厂、默认关闭音频配置与受限PCM输入、实际settlement前保持槽、关闭和启动失败等待ASR释放后独立关DB；17项实现测试与文档检查。
+- 遇到的难题：新壳尚无音频能力接口；143发布未确认；初次PCM非法样本替换未生效导致相关64项1失败。
+- 处理方式：宿主显式注入/不开放IPC、不读真实模型；实际关闭归属与首错保留；修正测试样本而非放宽校验。远端先确认442aad5后普通补推0，独立远端精确3c512834c9950bc2df5c7d233618e51b9455034d。
+- 验证结果：红灯11/11失败，最终相关87/87、3826.141ms/0。最终Tauri debug5.53s/0与实际合成WebView两轮PASS/source unchanged/0；旧Swift未变复用143mac非安装构建。完整回归待结果；[证据](docs/verification/2026-12-05-tauri-audio-adapter.md)。
+- 遗留问题：合成ASR/临时加密SQLite及实际LocalASR缺失路径非有效模型/麦克风/原生释放验收；默认bootstrap仍audio: false，IPC/原生模块/模型包/权限/采集/播放未接通；永久阻塞未解决。完整T0–T4/B1–B8保留，T1未整体验收，完整新版未交付/未安装，生产/.local/未动。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-030] add opt-in isolated audio adapter lifecycle。
+
+最终完整npm test一次/default并发/原截止：2046/2046、174962.99475ms/0，零失败/取消/跳过/todo。文档初检204/204、567.638416ms/0；三个JS语法与git diff --check通过。结果回填后文档检查及普通push/独立remote按实际结果核对，不预填线上成功。

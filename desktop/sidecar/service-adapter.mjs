@@ -1,3 +1,4 @@
+import { validAudioOptions, validAudioFrame } from './audio-options.mjs';
 import { InitializationCleanupError } from '../../src/initialization-cleanup.mjs';
 // Explicit isolated service integration; network remains opt-in per session.
 // Construction/import performs no disk/network/audio work. The native owner must
@@ -12,11 +13,20 @@ import { readHistoryDetail } from './read-history-detail.mjs';
 import { searchHistory } from './search-history.mjs';
 import { AssistantService } from '../../src/assistant-service.mjs';
 
-export function createServiceAdapter({ root, emit, resume } = {}) {
+export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
   if (resume !== undefined && !validRetainedSession(resume)) throw new Error('invalid retained session');
+  if (createASR !== undefined && typeof createASR !== 'function') throw new Error('invalid audio factory');
+  let asr, audioEnabled = false;
   let retained;
   let cleanupFailed = false, cleanupFailure;
+  async function releaseASR() {
+    const owned = asr; asr = undefined;
+    if (!owned) return;
+    try { await owned.dispose(); } catch (error) {
+      if (!cleanupFailed) { cleanupFailed = true; cleanupFailure = error; }
+    }
+  }
   function releaseService() {
     // Retire ownership before cleanup callbacks; an uncertain close is never retried.
     const owned = service; service = undefined;
@@ -30,7 +40,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   let network = false, configuring = false, cancellation, cancellationFailed = false, cancellationFailure;
   const chatFetch = boundedChatFetch();
   let acceptingEvents = false, generation = 0, activeGeneration, textOutcome;
-  const status = () => Object.freeze({ phase, network, audio: false, codex: false });
+  const status = () => Object.freeze({ phase, network, audio: audioEnabled, codex: false });
   const sink = event => {
     if (!acceptingEvents || (activeGeneration !== undefined && activeGeneration !== generation)) return;
     if (textOutcome && event.type === 'state' && event.name === 'error') textOutcome.failed = true;
@@ -50,13 +60,17 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         // Restore only an explicit isolated ID after read-only validation.
         sessionDir = resume === undefined ? mkdtempSync(join(root, 'service-')) : await validateInWorker(root, resume, { signal: startupAbort.signal });
         startupAbort.signal.throwIfAborted();
+        if (createASR) {
+          asr = createASR();
+          if (!asr || ['load', 'transcribe', 'dispose'].some(name => typeof asr[name] !== 'function')) throw new Error('invalid audio capability');
+        }
         service = new AssistantService({
           dir: sessionDir, emit: sink, migrateRequests: false,
           codexDatabase: join(sessionDir, 'disabled-codex.sqlite'),
           getTargets: () => [], getLatest: () => null, getThread: () => null, getProjectThread: () => null,
           submit: async () => { throw new Error('Codex disabled'); },
           fetchRequest: (...args) => { if (!network) throw new Error('network disabled'); return chatFetch(...args); },
-          asr: Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
+          asr: asr ?? Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
         });
         acceptingEvents = true;
         await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
@@ -69,7 +83,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
         }
         acceptingEvents = false;
         // A close owner must drain its cancellation before releasing this service.
-        if (!closing) releaseService();
+        if (!closing) { await releaseASR(); if (!closing) releaseService(); }
         if (phase !== 'draining' && phase !== 'closed') phase = 'failed';
         throw new Error('isolated service start failed');
       }
@@ -100,6 +114,43 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     }).finally(() => { pending = undefined; activeGeneration = undefined; configuring = false; });
     return pending;
   }
+  async function configureAudio(options) {
+    ready();
+    if (pending || cancellation) throw new Error('operation still draining');
+    if (!validAudioOptions(options)) throw new Error('invalid audio configuration');
+    if (!asr) throw new Error('audio unavailable');
+    const { enabled, modelPath } = options, acceptedGeneration = generation;
+    audioEnabled = false; service.listening = false;
+    pending = Promise.resolve().then(async () => {
+      try {
+        if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+        activeGeneration = acceptedGeneration;
+        await service.configure({ ...service.config, modelPath: enabled ? modelPath : join(sessionDir, 'disabled.gguf') }, service.keys);
+        if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+        if (enabled && await service.prepareASR() === false) throw new Error('audio preparation cancelled');
+        if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+        service.listening = audioEnabled = enabled;
+        sink({ type: 'state', name: enabled ? 'audio-enabled' : 'audio-disabled' });
+        return status();
+      } catch (error) { audioEnabled = false; service.listening = false; throw error; }
+    }).finally(() => { pending = undefined; activeGeneration = undefined; });
+    return pending;
+  }
+  function audio(value) {
+    ready();
+    if (pending || cancellation) throw new Error('operation still draining');
+    if (!audioEnabled) throw new Error('audio disabled');
+    if (!validAudioFrame(value)) throw new Error('invalid audio frame');
+    const acceptedGeneration = generation;
+    pending = Promise.resolve().then(async () => {
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      activeGeneration = acceptedGeneration;
+      const outcome = textOutcome = { failed: false };
+      await service.audio(value);
+      if (outcome.failed) throw new Error('isolated audio failed');
+    }).finally(() => { textOutcome = undefined; pending = undefined; activeGeneration = undefined; });
+    return pending;
+  }
   function text(value) {
     ready();
     if (pending || cancellation) throw new Error('operation still draining');
@@ -121,7 +172,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   function cancel() {
     ready();
     // Cancel invalidates results, but pending stays occupied until completion.
-    generation++; if (configuring) { network = false; service.keys = {}; }
+    generation++; audioEnabled = false; service.listening = false; if (configuring) { network = false; service.keys = {}; }
     return cancelService();
   }
   function cancelService() {
@@ -132,7 +183,8 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
     owned.catch(() => {});
     const fail = error => {
       if (!cancellationFailed) { cancellationFailed = true; cancellationFailure = error; }
-      network = false; acceptingEvents = false;
+      network = false; acceptingEvents = false; audioEnabled = false;
+      if (service) service.listening = false;
       if (phase === 'ready') phase = 'failed';
       completion.reject(error);
     };
@@ -187,7 +239,8 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   function close() {
     if (closing) return closing;
     if (phase === 'closed') return Promise.resolve(status());
-    phase = 'draining'; acceptingEvents = false; network = false;
+    phase = 'draining'; acceptingEvents = false; network = false; audioEnabled = false;
+    if (service) service.listening = false;
     // Publish one completion before abort listeners or cancellation can reenter close.
     const completion = Promise.withResolvers();
     closing = completion.promise;
@@ -201,6 +254,7 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
       try { await pending; } catch { /* original caller receives operation failure */ }
       await cancelled;
       if (cancellationFailed) recordFailure(cancellationFailure);
+      await releaseASR();
       releaseService();
       if (cleanupFailed) recordFailure(cleanupFailure);
       phase = 'closed';
@@ -211,5 +265,5 @@ export function createServiceAdapter({ root, emit, resume } = {}) {
   }
   // Opaque local ID only; never automatically forwarded through event/wire IPC.
   const retainedSession = () => retained ?? null;
-  return Object.freeze({ retainedSession, status, start, configureChat, text, cancel, history, readHistory, historyDetail, clearHistory, close });
+  return Object.freeze({ retainedSession, status, start, configureChat, configureAudio, audio, text, cancel, history, readHistory, historyDetail, clearHistory, close });
 }
