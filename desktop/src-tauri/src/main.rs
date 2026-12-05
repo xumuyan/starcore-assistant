@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[cfg(target_os = "macos")]
+mod asr_resource;
 mod check;
 mod sidecar;
 mod runtime;

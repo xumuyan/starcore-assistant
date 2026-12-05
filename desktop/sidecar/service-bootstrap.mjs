@@ -1,3 +1,4 @@
+import {createBundledASR} from './bundled-asr.mjs';
 // Fixed private entry; explicit upgrade enables isolated text, never paths/keys.
 import { createRequestSession, REQUEST_LINE_LIMIT } from './request-session.mjs';
 import { dispatchRequest } from './request-wire.mjs';
@@ -54,7 +55,7 @@ process.stdin.on('data', chunk => {
       operation = check(sequence).catch(() => { failed = true; }).finally(() => { busy = false; if (failed) retire(); });
     } else if (line === `SESSION_OPEN ${sequence}`) {
       busy = true;
-      requests = createRequestSession({ root: process.cwd() });
+      requests = createRequestSession({ root: process.cwd(), makeAdapter: options=>createServiceAdapter({...options,createASR:process.env.MOSS_ASR_ENTRY ? createBundledASR : undefined}) });
       operation = requests.start().then(() => {
         if (!retiring) process.stdout.write(`SESSION_READY ${sequence} ${requests.session}\n`);
       }).catch(() => { failed = true; }).finally(() => { busy = false; if (failed) retire(); });

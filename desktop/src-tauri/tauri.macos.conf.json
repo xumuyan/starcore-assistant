@@ -4,7 +4,8 @@
   },
   "bundle": {
     "resources": {
-      "../../dist/desktop-probe/voice-helper": "voice/voice-helper"
+      "../../dist/desktop-probe/voice-helper": "voice/voice-helper",
+      "../../dist/desktop-probe/asr/": "asr/"
     }
   }
 }

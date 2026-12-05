@@ -4063,3 +4063,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：初专项25/25、743.530708ms/0；含文档251/251、964.530416ms/0。结束保护后专项文档230/230、3178.394375ms/0，probe前端构建/0。完整2140/2140、220522.596958ms/0，无fail/cancel/skip，此次未复现SQLite警告不代表根因已闭环。Debug3m17s/0（结束保护在构建启动后单独probe build覆盖）。git diff --check通过。仅frontend无native源码改动，未重复native/mac；未执行新WebView/实际Tauri invoke/设备验收。日志/private/tmp/moss-r169-*。
 - 遗留问题：两功能完整目标不变且未交付，T1未整体验收。当前只是隔离settings显式手动听写，非正式主页面自动语音闭环；createASR显式工厂/有效模型/native包装、真实PCM到Node识别、整体取消时延、沐言唤醒对话播放字幕继续停止、右Ctrl/Esc焦点安全插入/完整复制回退与正常权限设备/原功能现场回归待继续。未读.local/私人配置模型、不替换现用MuYan.app、不录音播放/启用热键或权限变更，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-052] bind explicit native dictation actions to request ACK flow。
+
+## SC-20261205-053 固定资源真实ASR惰性接线
+
+- 北京时间：2026-12-05 21:24:04 +08:00（日志记录，非设备验收）。
+- 修改或新增：默认升级request session仅在Rust提供固定MOSS_ASR_ENTRY时注入createBundledASR；无路径保留原禁用行为。新增macOS ARM64 LocalASR/transcribe-cpp/Koffi及dylib打包、版本固定与许可证；Cargo/resources接线、Rust固定资源UID/权限/类型/大小检查和私有子进程环境注入。新增5测试、证据和PLAN，不发现私人模型。
+- 遇到的难题：首build缺许可证路径；首Debug/native模块声明在内层属性前编译失败；首完整2144/2143pass/1fail因无资源仍注入工厂改变禁用事件。第二完整2144/2143pass/1cancel，恢复最大行15014.995959ms超过15秒；第三完整2145/2144pass/1fail为license-whitespace子进程status null。另一次完整中断无结果。初模型拒绝测试过宽，实际package.json缺失，并未到原生模型加载。
+- 处理方式：修正许可证位置/模块顺序，无路径不注入；未修改旧事件断言或原截止/并发。transcribe版本模块从lock生成，模型拒绝断言收紧为loading model/file not found/status 3，现确认到真实原生库。单项license复核通过不代表根因修复。保留历史失败与中断，不终止无关进程、不改全局工具链。
+- 验证结果：初相关14/14，相关文档253/253、5497.792583ms/0；版本修正专项5/5。最终完整2145/2145、224100.871166ms/0，无fail/cancel/skip；修正版native94/94、5.61s/0，显式实际helper=/tmp/moss-r16-audit.W1qO1A/helper；修正版Debug/0。mac非安装/0，RUST_HOST_READY/APP_BUILT；git diff --check通过。日志/private/tmp/moss-r170-*。无有效模型/真实音频识别、打包后invoke、新WebView或设备验收。
+- 遗留问题：两项完整目标不变且未交付，T1未整体验收。有效模型授权和真实PCM→Node→ASR→DOM/ACK、正式主页面沐言唤醒/回答/实际播放/字幕/继续/停止、右Ctrl/Esc焦点安全跨应用插入及完整复制回退、整体取消时延、正常授权设备/原功能现场回归待完成。资源检查不是来源证明；完整build-input/source attestation及分发签名待验收。历史恢复/子进程/SQLite失败未证明根因。未读.local/私人模型配置，未替换现用MuYan.app，未录音播放/启用热键/改权限，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-053] stage fixed ASR resources and inject lazy recognition capability。

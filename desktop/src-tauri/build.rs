@@ -8,6 +8,10 @@ fn main() {
         let status=std::process::Command::new("node").args(["../build-voice-helper.mjs","../../dist/desktop-probe/voice-helper"])
             .status().expect("Node native build runtime required");
         assert!(status.success(), "fixed voice helper build failed");
+        println!("cargo:rerun-if-changed=../build-asr.mjs");
+        let status=std::process::Command::new("node").args(["../build-asr.mjs","../../dist/desktop-probe/asr"])
+            .status().expect("Node ASR build runtime required");
+        assert!(status.success(), "fixed ASR resource build failed");
     }
     println!("cargo:rerun-if-changed=../sidecar");
     println!("cargo:rerun-if-changed=../history-query.mjs");

@@ -13,6 +13,8 @@
 
 本次源码核对与边界见[旧内核两功能接线](docs/verification/2026-12-05-voice-reuse-scope.md)。完整npm test 2080/2080、246005.419916ms/0，本次未复现历史超时但未定位原因；历史失败保留。T1未整体验收，完整新版未交付/未安装。恢复最大行诊断不再作为开发唯一前置，完整回归失败仍必须记录并阻碍发布验收。
 
+053代码检查点：默认请求会话仅在Rust提供固定资源路径时惰性注入LocalASR；新增macOS ARM64 ASR/Koffi/dylib打包和资源检查，无路径保持原禁用行为。修正包内版本查找，收紧测试验证真实原生无效模型错误，非有效识别证据。完整2145/2145、native94/94、Debug及mac非安装通过；本批历史恢复超时/license子进程异常未定位。见[固定ASR资源](docs/verification/2026-12-05-bundled-asr.md)。两功能未交付/T1未整体验收；下一步真实PCM→有效模型→DOM/ACK、正式主页面闭环及独立安全输出/设备验收，范围不缩小。
+
 038代码检查点：现有隔离adapter复用旧AssistantDictationHost，共享ASR与pending，默认关闭/显式启用、听写无聊天memory写入、活跃听写互斥、取消及close等实际settle后dispose。相关71/71、debug/现有WebView通过；尚未接Rust/wire/页面/麦克风/右Ctrl/播放，不勾选整项。见[听写复用](docs/verification/2026-12-05-dictation-reuse-adapter.md)。下一步继续两模式协同及事件运输，再最小受管macOS辅助能力与现有页面绑定，不扩展范围外功能。
 
 039代码检查点：Node请求通道新增旧听写Prepare/分块Chunk/Finish/Stop与显式配置，复用64KiB上传/commit/ACK/取消持槽机制，严格业务UUID与隐私事件投影。相关40/40、debug及既有WebView回归通过；Rust/renderer白名单与页面/真实辅助能力未接，不勾选两功能。见[请求运输证据](docs/verification/2026-12-05-dictation-request-wire.md)。独立验收此前2089/2034pass/55fail保留，rustc ENOENT/stable manifest/SQLite警告未据此全部归因或闭环；完整目标仍按037推进。

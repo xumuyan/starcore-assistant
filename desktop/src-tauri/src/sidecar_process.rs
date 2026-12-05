@@ -102,6 +102,16 @@ fn spawn_arguments(node: &Path, arguments: &[&str], lease: Option<&crate::isolat
             environment.push(string(&value)?);
         }
     }
+    // Only a validated fixed app resource is admitted. Development binaries keep
+    // the capability unavailable; no ambient dependency/model path is forwarded.
+    if lease.is_some() {
+        if let Ok(exe)=std::env::current_exe() {
+            if let Ok(entry)=crate::asr_resource::bundled(&exe) {
+                let mut value=b"MOSS_ASR_ENTRY=".to_vec();value.extend_from_slice(entry.as_os_str().as_bytes());
+                environment.push(string(&value)?);
+            }
+        }
+    }
     let mut envp: Vec<_> = environment.iter().map(|s| s.as_ptr() as *mut _).collect(); envp.push(ptr::null_mut());
     // std creates CLOEXEC socket pairs. Keep each source alive until spawn returns.
     let (input, child_input) = UnixStream::pair()?;
