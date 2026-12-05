@@ -1479,3 +1479,10 @@ test('legacy dictation adapter checkpoint distinguishes module reuse from device
  for(const text of ['SC-20261205-038','AssistantDictationHost','默认关闭','pending','dictationError','未开放Rust/wire/前端按钮/麦克风/右Ctrl','完整新版未交付/未安装'])assert.ok(d.includes(text),text);
  assert.ok(read('PLAN.md').includes('038代码检查点'));
 });
+
+
+test('dictation request checkpoint preserves full goal and failed independent regression',()=>{
+ const d=read('docs/verification/2026-12-05-dictation-request-wire.md');
+ for(const text of ['SC-20261205-039','dictationbegin','dictationstop','ACK','Rust/renderer','fail55','完整新版未交付/未安装','真实模型'])assert.ok(d.includes(text),text);
+ assert.ok(read('PLAN.md').includes('039代码检查点'));
+});

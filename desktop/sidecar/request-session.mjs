@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { createServiceAdapter } from './service-adapter.mjs';
 
 const LIMIT = 65_536, EVENT_LIMIT = 32, QUEUE_BYTES = 131_072;
+const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const positive = n => Number.isSafeInteger(n) && n > 0;
 export function createRequestSession({ root, makeAdapter = createServiceAdapter, inventory = inventoryRetainedSessions } = {}) {
   const session = randomUUID();
@@ -35,7 +36,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       value = { type: 'historydetail', detail: { row, offset, total, role, content, next } };
     } else if (event.type === 'history' && validHistoryPage(event)) {
       value = { type: 'history', messages: event.messages.map(row => ({ id: row.id, role: row.role, content: row.content, truncated: row.truncated })), before: event.before, next: event.next, ...(event.query ? { query: event.query } : {}) };
-    } else if (event.type === 'state' && typeof event.name === 'string') {
+    } else if (['dictationReady', 'dictationState', 'dictationResult', 'dictationError', 'dictationNotice'].includes(event.type)) {
+      if (!uuid(event.id) || event.id !== active.dictationID) return;
+      if (event.type === 'dictationReady') value = { type: event.type, id: event.id };
+      else if (event.type === 'dictationState' && ['loading', 'recording', 'transcribing', 'polishing', 'cancelled'].includes(event.name)) value = { type: event.type, id: event.id, name: event.name };
+      else if (event.type === 'dictationResult' && typeof event.text === 'string' && event.text.length <= 8000 && Buffer.byteLength(event.text) <= 24000) value = { type: event.type, id: event.id, text: event.text };
+      else if (event.type === 'dictationError' || event.type === 'dictationNotice') value = { type: event.type, id: event.id, code: event.type === 'dictationError' ? 'dictation-error' : 'dictation-notice' };
+      else { overflow(); return; }
+    } else if (event.type === 'state'  && typeof event.name === 'string') {
       value = { type: 'state', name: event.name.slice(0, 32) };
     } else if (event.type === 'error') value = { type: 'error', code: 'service-error' };
     else return;
@@ -113,24 +121,27 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { configureaudio: ['enabled', 'modelPath'], audiobegin: ['bytes'], audiochunk: ['request', 'offset', 'data'], audiocommit: ['request'], historydetail: ['row', 'offset'], clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { configuredictation: ['enabled'], dictationprepare: ['id'], dictationbegin: ['id', 'index', 'bytes'], dictationfinish: ['id', 'count'], dictationstop: [], configureaudio: ['enabled', 'modelPath'], audiobegin: ['bytes'], audiochunk: ['request', 'offset', 'data'], audiocommit: ['request'], historydetail: ['row', 'offset'], clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
+    if (['configuredictation', 'dictationprepare', 'dictationfinish', 'dictationbegin'].includes(input.type)) input = { ...input };
     if (input.type === 'audiochunk' || input.type === 'audiocommit') {
       if (!active || active.cancelled || active.id !== input.request || !active.upload) throw new Error('invalid audio request');
       if (input.type === 'audiochunk') active.upload.append(input.offset, input.data);
       else { const value = active.upload.take(); active.upload = undefined; active.uploadReady.resolve(value); }
-    } else if (input.type === 'audiobegin') {
+    } else if (['audiobegin', 'dictationbegin'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
+      const dictating = input.type === 'dictationbegin';
+      if (dictating && (!uuid(input.id) || !Number.isInteger(input.index) || input.index < 0 || input.index >= 8)) throw new Error('invalid dictation chunk');
       if (!validAudioLength(input.bytes)) throw new Error('invalid audio length');
       if (adapter.status().audio !== true) throw new Error('audio unavailable');
       if (!positive(request + 1)) throw new Error('request exhausted');
       const upload = createAudioUpload(input.bytes), uploadReady = Promise.withResolvers();
-      active = { id: ++request, cancelled: false, upload, uploadReady }; completion = null;
+      active = { id: ++request, cancelled: false, upload, uploadReady, ...(dictating ? { dictationID: input.id } : {}) }; completion = null;
       const current = active;
       operation = uploadReady.promise.then(value => {
-        if (!current.cancelled && phase === 'ready') return adapter.audio(value);
+        if (!current.cancelled && phase === 'ready') return dictating ? adapter.dictation({ type: 'dictationChunk', id: input.id, index: input.index, audio: value }) : adapter.audio(value);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
-    } else if (['configureaudio', 'historydetail', 'clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
+    } else if (['configuredictation', 'dictationprepare', 'dictationfinish', 'dictationstop', 'configureaudio', 'historydetail', 'clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
       const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
@@ -142,18 +153,25 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       const history = input.type === 'history';
       if (history && input.query !== undefined && !validHistoryQuery(input.query)) throw new Error('invalid history query');
       if (history && !positive(input.before)) throw new Error('invalid history cursor');
+      const dictationConfig = input.type === 'configuredictation';
+      const preparingDictation = input.type === 'dictationprepare', finishingDictation = input.type === 'dictationfinish';
+      const stoppingDictation = input.type === 'dictationstop';
+      const dictationCommand = dictationConfig || preparingDictation || finishingDictation || stoppingDictation;
+      if (dictationConfig && typeof input.enabled !== 'boolean') throw new Error('invalid dictation configuration');
+      if ((preparingDictation || finishingDictation) && !uuid(input.id)) throw new Error('invalid dictation identity');
+      if (finishingDictation && (!Number.isInteger(input.count) || input.count < 1 || input.count > 8)) throw new Error('invalid dictation count');
       const audioConfig = input.type === 'configureaudio';
       if (audioConfig && !validAudioOptions({ enabled: input.enabled, modelPath: input.modelPath })) throw new Error('invalid audio configuration');
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!audioConfig && !detail && !clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
-      active = { id: ++request, cancelled: false }; completion = null;
+      if (!dictationCommand && !audioConfig && !detail && !clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      active = { id: ++request, cancelled: false, ...((preparingDictation || finishingDictation) ? { dictationID: input.id } : {}) }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return audioConfig ? adapter.configureAudio({ enabled: input.enabled, modelPath: input.modelPath }) : detail ? adapter.historyDetail(input.row, input.offset) : clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return dictationConfig ? adapter.configureDictation(input.enabled) : stoppingDictation ? adapter.cancel() : preparingDictation ? adapter.dictation({ type: 'dictationPrepare', id: input.id }) : finishingDictation ? adapter.dictation({ type: 'dictationFinish', id: input.id, count: input.count }) : audioConfig ? adapter.configureAudio({ enabled: input.enabled, modelPath: input.modelPath }) : detail ? adapter.historyDetail(input.row, input.offset) : clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');

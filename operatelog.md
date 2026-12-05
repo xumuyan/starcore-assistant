@@ -3923,3 +3923,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：首2文件21/21、270.976709ms/0，最终相关5文件71/71、504.873583ms/0；默认完整npm test2088/2088、198407.755333ms/0，无fail/cancel/skip。后追加文档检查212/212、1501.549916ms/0（与该完整运行分开记录，不冒称新增检查已计入完整计数）。debug含嵌入sidecar构建7.95s/0；实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、PASS/0，覆盖旧受管链路，不是新dictation经过Rust/WebView的证据。git diff --check通过。无原生源码修改，不重复旧mac构建或已成功push。
 - 遗留问题：本批仅宿主模块接线，Rust/wire/现有页面/麦克风/右Ctrl/播放与真实模型尚未接入，不是两个功能交付；旧dictationError/Result必须消费，Promise完成不等于识别成功，单ID取消尚未开放。下一步继续两模式协同和事件运输，再最小受管macOS辅助能力与现有页面。T1未整体验收、完整新版未交付/未安装，历史恢复/native/145失败不因本轮通过自动闭环。现用应用/私人配置模型音频/.local/未读未动、微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-038] reuse legacy dictation in isolated adapter。
+
+## SC-20261205-039 旧听写请求与事件运输
+
+- 北京时间：2026-12-05 13:59:03 +08:00。
+- 修改或新增：request-session新增显式configuredictation/prepare/begin/finish/stop命令；独立听写块复用原64KiB分块audiochunk/commit，旧dictation事件按当前业务UUID、外层session/request/revision投影并ACK；新增7项测试、证据与计划/文档检查。不扩展视觉或另建ASR。
+- 遇到的难题：独立听写跨多个请求，事件需同时绑定业务UUID和当前请求身份；idle录音取消不能误用仅支持在途请求的cancel；原始听写错误可能含路径。
+- 处理方式：prepare/begin/finish携带已验证UUID，异步输入快照；stop独立请求复用adapter.cancel且不自动重开音频；仅允许旧loading/recording/transcribing/polishing状态，Result限8000UTF16/24000byte，错误/通知只给固定code，异ID丢弃、超限fail-closed。旧单槽/ACK/截止/队列与实际settle清槽不变。
+- 验证结果：最初3文件31/31、694.348542ms/0；最终相关4文件40/40、865.060417ms/0。完整npm test2096/2096、205742.614667ms/0，无fail/cancel/skip；后新增文档检查初212pass/1fail/3331.632209ms，原因证据段未写精确Rust/renderer字样，补充缺口描述后213/213、1824.700333ms/0，与完整运行分开记录。debug构建9.00s/0；现有实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED/PASS/0；git diff --check通过。无原生源码改动，本批未重新做mac构建或真实设备验收。
+- 遗留问题：Rust/renderer白名单、页面/真实采集/右Ctrl/Esc/粘贴复制回退/播放尚未接，关键词沐言→回答播放字幕/继续/停止、独立听写与真实模型跨应用均未验收；完整目标不缩小，T1未整体验收/新版未交付未安装。上轮独立验收日志已核对：2089/2034pass/55fail/cancel0/82724.607625ms，rustc ENOENT、stable missing manifest、SQLite实验性stderr问题保留，本批显式Node24.15/Rust1.100通过不代表根因已修复。历史失败不删除。生产MuYan.app/.local/真实配置模型未读未动，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-039] transport legacy dictation requests and events。

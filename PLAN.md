@@ -15,6 +15,8 @@
 
 038代码检查点：现有隔离adapter复用旧AssistantDictationHost，共享ASR与pending，默认关闭/显式启用、听写无聊天memory写入、活跃听写互斥、取消及close等实际settle后dispose。相关71/71、debug/现有WebView通过；尚未接Rust/wire/页面/麦克风/右Ctrl/播放，不勾选整项。见[听写复用](docs/verification/2026-12-05-dictation-reuse-adapter.md)。下一步继续两模式协同及事件运输，再最小受管macOS辅助能力与现有页面绑定，不扩展范围外功能。
 
+039代码检查点：Node请求通道新增旧听写Prepare/分块Chunk/Finish/Stop与显式配置，复用64KiB上传/commit/ACK/取消持槽机制，严格业务UUID与隐私事件投影。相关40/40、debug及既有WebView回归通过；Rust/renderer白名单与页面/真实辅助能力未接，不勾选两功能。见[请求运输证据](docs/verification/2026-12-05-dictation-request-wire.md)。独立验收此前2089/2034pass/55fail保留，rustc ENOENT/stable manifest/SQLite警告未据此全部归因或闭环；完整目标仍按037推进。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。
