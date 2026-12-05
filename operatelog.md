@@ -4003,3 +4003,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：初版cargo失败保留；最终真实helper路径原生87/87、5.06s/0；相关含文档225/225、2426.094208ms/0；完整2122/2122、228642.062333ms/0，无fail/cancel/skip（启动早于新增文档断言，该断言单独覆盖）。debug最终--no-bundle/0（3m23s）、mac --ui-only --no-install/0且无工具链异常。实际tauri bundle --debug --bundles app/0，包内helper290304bytes与构建源逐字节相同，直接status+EOF子进程BUNDLED_VOICE_INERT PASS/0。未启动整app/不收音播放/不申请权限不安装。git diff --check通过。原生dead_code/旧Swift弃用警告保留，历史失败不因绿闭环。
 - 遗留问题：Tauri worker命令/页面调用、ASR工厂和模型/Node音频、正式页面两模式、跨应用插入完整复制回退和实际设备验收仍未完成；沐言完整闭环/T1未整体验收，不以包内惰性测试替代。build输入旧client模块需纳入后续完整打包来源证明，当前不是分发验收。生产MuYan.app/.local/私人配置模型未读未改、微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-046] package native voice helper as a fixed app resource。045已普通补推并精确核实远端28a48837bdfd3af3871809be763d23d2e552a3e8。
+
+## SC-20261205-047 Tauri受管惰性语音生命周期
+
+- 北京时间：2026-12-05 16:19:40 +08:00（日志记录，非设备验收）。
+- 修改或新增：VoiceBridge专用线程持有包内VoiceHelper、容量1队列，debug/settings专属voice_open/status/close命令、独立voice capability；spawn_blocking后台调用，应用退出/Drop及close实际join后释放，默认不启动。未支持平台明确拒绝。新增真实惰性worker和合成失败测试、JS/文档/计划。
+- 遇到的难题：首次JS源码扫描误把cfg(test)环境变量当生产路径；首次完整2124/2121pass/2fail/1cancel/271424.033208ms/exit1，host EOF取消/最大行恢复15s和旧sidecar权限精确集合失败。
+- 处理方式：扫描限生产代码仍禁止私有路径环境发现；语音权限拆独立capability，保留旧sidecar集合/断言。取消/超时原限未调整，前两项根因未闭环；close及退出等待原生退出不拿逻辑取消当释放。
+- 验证结果：带真实临时helper原生89/89、5.97s/0，惰性status/关闭无录音播放；初版JS失败保留，修正后相关含文档227/227、758.075125ms/0，最终文档/专项222/222、1132.10975ms/0。最终完整2124/2124、222415.67ms/0，无fail/cancel/skip。debug初4m21s/0及最终19.80s/0；mac --ui-only --no-install/0且RUST_HOST_READY/APP_BUILT；git diff --check通过，未改截止/并发/旧断言。历史失败保留，未真正WebView invoke，不代表设备验收。
+- 遗留问题：正式页面调用、采集/播放/热键命令、事件泵、ASR工厂模型/Node音频、跨应用插入完整复制回退及沐言完整闭环和实际设备验收仍未完成，T1未整体验收，不缩小范围。构建输入client来源证明/许可发行仍未完成。生产MuYan.app/.local/私人配置模型未读未改，权限/微信停用不变。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-047] manage inert native voice lifecycle through Tauri。

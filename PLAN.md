@@ -31,6 +31,8 @@
 
 046代码检查点：mac cargo构建Swift helper并作为固定Resources/voice/voice-helper资源映射，Rust新增start_bundled及固定路径安全检查，不再只依赖外部开发路径。带真实helper原生87/87；初版缺资源失败保留，改build.rs覆盖直接cargo构建。见[包内资源](docs/verification/2026-12-05-bundled-voice-resource.md)。尚未Tauri worker/命令/页面启动/ASR/Node音频/跨应用或真实设备验收，不勾选两功能，完整范围保持。
 
+047代码检查点：Tauri debug/settings ACL新增voice_open/status/close，包内固定路径、后台线程持有、容量1队列、退出join回收且默认不启动，真实helper原生89/89。见[worker生命周期](docs/verification/2026-12-05-voice-worker-lifecycle.md)。尚未WebView调用验收/页面/采集事件泵/ASR/Node音频/跨应用或真实设备验收，仍不勾选两功能；下一步继续完整接线而非把惰性命令当交付。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

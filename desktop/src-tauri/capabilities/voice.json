@@ -1,0 +1,10 @@
+{
+  "identifier": "voice",
+  "description": "Explicit inert native voice lifecycle in debug settings only.",
+  "windows": [
+    "settings"
+  ],
+  "permissions": [
+    "allow-inert-voice-lifecycle"
+  ]
+}

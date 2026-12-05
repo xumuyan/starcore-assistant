@@ -17,6 +17,11 @@ mod voice_helper;
 mod voice_stream;
 #[cfg(target_os = "macos")]
 mod voice_resource;
+#[cfg(target_os = "macos")]
+mod voice_bridge;
+#[cfg(not(target_os = "macos"))]
+#[path="voice_bridge_other.rs"]
+mod voice_bridge;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};
@@ -410,6 +415,7 @@ fn main() {
     builder
         .manage(controls)
         .manage(sidecar::Bridge::default())
+        .manage(voice_bridge::VoiceBridge::default())
         .manage(sidecar_check::Check::with_exit(sidecar_check, exit_check).expect("sidecar self-check setup failed"))
         .manage(check::Check::new(self_check))
         .manage(Probe(Mutex::new(Snapshot::default())))
@@ -450,6 +456,7 @@ fn main() {
             sidecar::sidecar_ping,
             sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
+            voice_bridge::voice_open, voice_bridge::voice_status, voice_bridge::voice_close,
             sidecar::sidecar_session_open,
             sidecar::sidecar_request,
             sidecar_check::sidecar_check_finish,
@@ -600,6 +607,7 @@ fn main() {
         .expect("isolated T0 probe failed to start")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<voice_bridge::VoiceBridge>().shutdown();
                 let result = app.state::<sidecar::Bridge>().shutdown();
                 app.state::<sidecar_check::Check>().observe_exit(&result);
             }

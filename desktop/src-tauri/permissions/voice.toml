@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-inert-voice-lifecycle"
+description = "Explicit debug settings-only bundled native status lifecycle. No capture, speech, hotkeys or arbitrary paths."
+commands.allow = ["voice_open", "voice_status", "voice_close"]

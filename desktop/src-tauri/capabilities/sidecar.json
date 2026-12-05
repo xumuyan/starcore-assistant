@@ -1,6 +1,10 @@
 {
   "identifier": "sidecar",
   "description": "Settings-only opt-in development child lifecycle, no shell arguments or data access.",
-  "windows": ["settings"],
-  "permissions": ["allow-sidecar-transport"]
+  "windows": [
+    "settings"
+  ],
+  "permissions": [
+    "allow-sidecar-transport"
+  ]
 }
