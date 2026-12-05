@@ -145,7 +145,7 @@ export function RequestControls({ onOpen }) {
       }}>关闭本会话音频</Button>
       <p>仅服务成功事件确认启用或关闭。失败不代表原生资源已释放；可停止通信结束隔离会话。</p>
     </details>
-    <NativeDictationControls view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
+    <NativeDictationControls stopNode={()=>controller.current?.stopDictation()} view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
     <DictationControls view={dictation} state={state} resultRef={dictationShown}
       configure={enabled => { dictationRequest.current='pending'; void controller.current?.configureDictation(enabled); }}
       prepare={id => controller.current?.prepareDictation(id)}

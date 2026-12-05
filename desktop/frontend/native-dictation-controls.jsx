@@ -1,17 +1,21 @@
 import React,{useRef,useState,useEffect} from 'react';
 import {invoke} from '@tauri-apps/api/core';
+import {createDictationActions} from './dictation-actions.mjs';
 import {createDictationPump} from './dictation-pump.mjs';
 import {Button} from './beui.jsx';
 // Explicit diagnostic controls. Opt-in pump only; no automatic start, permission request,
 // hotkey enablement or speech. Unmount does not pretend native stop settled.
-export function NativeDictationControls({view,state,transfer,finish,transport=invoke}){
+export function NativeDictationControls({view,state,transfer,finish,stopNode,transport=invoke}){
  const [status,setStatus]=useState('默认关闭；先启用原生辅助、有效模型及准备听写会话。');
  const [busy,setBusy]=useState(false);const [audio,setAudio]=useState(false);
  const [count,setCount]=useState(0);
  const [started,setStarted]=useState(false),[ended,setEnded]=useState(false);
  useEffect(()=>{setCount(0);setAudio(false);setStarted(false);setEnded(false);},[view.id]);
- const pump=useRef(null),latest=useRef(null);latest.current={state,transfer,finish,id:view.id};
+ const pump=useRef(null),latest=useRef(null);latest.current={state,transfer,finish,stopNode,id:view.id};
  useEffect(()=>{return()=>{pump.current?.dispose();pump.current=null;};},[view.id,transport]);
+ const actions=useRef(null);const [actionBusy,setActionBusy]=useState(false);
+ useEffect(()=>{const owned=createDictationActions({invoke:transport,retire:()=>pump.current?.dispose(),stopNode:()=>latest.current.id===view.id?latest.current.stopNode():Promise.resolve(false),publish:phase=>{if(mounted.current)setStatus(`控制：${phase}。finish-written不是实际结束；native-closed-node-stop-requested仅确认原生关闭和Node停止请求，仍需等待识别实际收尾。uncertain时勿重试会话。`);}});actions.current=owned;return()=>{owned.dispose();if(actions.current===owned)actions.current=null;};},[view.id,transport]);
+ async function control(kind){const owned=actions.current;if(!owned||owned.pending())return;setActionBusy(true);try{await owned.run(kind);}finally{if(mounted.current)setActionBusy(false);}}
  const pending=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  async function run(kind){
@@ -47,8 +51,9 @@ export function NativeDictationControls({view,state,transfer,finish,transport=in
   <Button size="sm" disabled={busy||started||!prepared||!idle} onClick={()=>{void run('start');}}>开始原生听写收音</Button>
   <Button size="sm" disabled={busy||(!pump.current&&count!==0)||!started||!prepared||!idle} onClick={()=>{void run('pump');}}>连续接收并识别片段</Button>
   <Button size="sm" disabled={!busy} onClick={()=>pump.current?.pause()}>暂停自动接线（不代表停止收音）</Button>
-  <Button size="sm" disabled={!view.id} onClick={()=>{void transport('voice_send',{action:{type:'finish'}}).then(r=>{if(mounted.current)setStatus(r?.accepted===true?'结束命令已写入，等待真实结束事件。':'结束未确认，请显式关闭。');},()=>{if(mounted.current)setStatus('结束未确认，请显式关闭。');});}}>结束自动收音</Button>
-  <Button size="sm" disabled={busy||!view.id} onClick={()=>{void run('finish');}}>结束收音并生成片段</Button>
+  <Button size="sm" disabled={actionBusy||!started||!view.id} onClick={()=>{void control('finish');}}>结束自动收音</Button>
+  <Button size="sm" disabled={actionBusy||!view.id} onClick={()=>{void control('cancel');}}>关闭原生并请求取消听写</Button>
+  <Button size="sm" disabled={busy||!view.id} onClick={()=>{void control('finish');}}>结束收音并生成片段</Button>
   <Button size="sm" disabled={busy||!!pump.current} onClick={()=>{void run('poll');}}>读取下一原生事件</Button>
   <Button size="sm" disabled={busy||!!pump.current||!audio||!prepared||!idle} onClick={()=>{void run('transfer');}}>上传完整片段至当前听写会话</Button>
   <Button size="sm" disabled={busy||!!pump.current||!ended||audio||!idle||!view.id||count<1||count>8} onClick={()=>{void run('finalize');}}>提交听写结束并生成结果</Button>

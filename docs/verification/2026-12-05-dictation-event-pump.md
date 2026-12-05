@@ -23,3 +23,9 @@ recording/segment/recordingEnded/silence必须携带当前UUID；只接受litera
 收到当前UUID的silence且无成功上传/待传音频时进入silent终态，不提交空结果、不无限等待，不自动重跑；静音与已有音频矛盾进入uncertain。recordingEnded.count必须整数1–8且只出现一次，排空时必须等于实际成功上传数才能finish。更新原协议fixture携带真实count，新增静音/矛盾/缺失/越界/不一致测试，专项10/10通过。计数校验仍不能代替Node最终结果和DOM/ACK。
 
 改前完整2156/2156、187658.331959ms/0。改后首完整2158/2143pass/14fail/1cancel、249608.674416ms，多个子进程时限/status null/握手等失败，日志/private/tmp/moss-r175-full.log；未定位原因，未修改旧截止/并发/断言。原设置复核完整2158/2158、217794.583375ms/0，frontend构建/0，diff检查通过，绿色复核不证明历史失败已修复。未改原生/未重复mac、Debug；未启应用/录音/播放/权限/模型读取，仍逻辑阶段。下一步统一结束、停止原生收音和取消Node请求的协调/互斥测试，再继续主页面及安全输出；所有代码阶段完成后才真实接入验收，两功能未交付/T1未整体验收。
+
+## SC-20261205-059 结束与取消控制协调
+
+新增dictation-actions纯逻辑控制器并接隔离设置：finish单飞、写入不确定不重试；取消先retire事件泵，然后allSettled等待voice_close与Node stop两边结果，一边失败不跳过另一边。结束写入期间取消排队等实际receipt后执行，不把finish结果冒充cancel结果。取消终态不重复，dispose抑制发布不取消清理。voice_close确认原生reap；stopNode true仅表示停止请求接受，不表示ASR已settle或允许立即新会话。没有“全已停止”的虚假提示。
+
+专项14/14（actions4+pump10）、完整2162/2162、190049.914125ms/0、frontend构建/0、diff检查通过。日志/private/tmp/moss-r176-*。未改原生、未重跑mac/Debug；未启动应用/读取模型/录音播放/改权限或热键。下一步新会话重新准备及异常恢复准入，旧会话必须实际收尾；主页面/安全输出及设备验收范围不变，两功能未交付/T1未整体验收。历史回归失败原因仍未证明已修复。

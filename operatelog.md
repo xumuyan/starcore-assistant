@@ -4123,3 +4123,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：专项10/10、frontend构建/0。改前完整2156/2156、187658.331959ms/0；改后首2158/2143pass/14fail/1cancel、249608.674416ms/1；原设置最终复核2158/2158、217794.583375ms/0，无fail/cancel/skip。git diff --check通过。日志/private/tmp/moss-r175-*。未改原生/未重跑mac/Debug；未启动应用、录音播放、改权限/热键或读取模型。
 - 遗留问题：复核绿色不证明历史失败根因已修复。下一步统一结束/停止收音/Node取消协调与互斥测试，再主页面完整沐言闭环、独立安全输出/复制回退；所有代码阶段完成后才接入应用真测。两功能未交付/T1未整体验收，原功能现场回归待执行。不读.local/凭据、不替换生产应用，微信停用保持。
 - 对应 Git 提交：本条所在提交，fix: [SC-20261205-058] settle silent dictation and validate final segment count。
+
+## SC-20261205-059 听写结束取消控制协调
+
+- 北京时间：2026-12-05 23:44:06 +08:00。
+- 修改或新增：dictation-actions控制器及设置接线，结束单飞、取消退役事件泵并等待原生close/Node stop两结果，新增4测试及证据/计划，每步报告结果/下一步。
+- 遇到的难题：重复结束和结束期间取消可能重发或误返回finish结果；单侧失败易跳过另一侧清理；Node停止接受不等于识别收尾。
+- 处理方式：finish写入后不重试，取消排队等实际收据后执行；allSettled不提前释放，取消终态锁定；dispose只抑制发布不跳过已开始清理，明确native-closed-node-stop-requested非ASR已停止。
+- 验证结果：专项14/14、完整2162/2162、190049.914125ms/0，无fail/cancel/skip；frontend构建/0，git diff --check通过。日志/private/tmp/moss-r176-*。无原生变更，未重跑mac/Debug；未启动应用/读取模型/录音播放/改权限热键。
+- 遗留问题：下一步旧会话收尾前新会话准入/异常恢复测试；主页面沐言闭环、独立安全输出/复制回退、全部代码后实际接入/正常权限设备及原功能现场回归仍未完成，两功能未交付/T1未整体验收。历史失败未定位。不读.local/凭据、不替换生产应用、微信停用保持。上批普通push因网络失败，本批重试并核对远端，失败则保留本地提交不强推。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-059] coordinate dictation finish and cancellation cleanup。
