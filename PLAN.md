@@ -29,6 +29,8 @@
 
 045阻碍修复：独立第8轮完整2116/2064pass/52fail及mac exit0内objcopy/libLLVM错误保留，不能沿用044绿替代；仓库固定既有1.100.0工具链，mac保留release符号并对退出0的post-link错误fail closed，不修改用户全局工具链。见[构建诊断](docs/verification/2026-12-05-build-toolchain-diagnostics.md)。044本轮普通补推并精确核实2384896上线。完整两功能仍未完成，后续继续Tauri/模型/正式页面/跨应用及真实设备验收，不以本批阻碍修复缩小范围。
 
+046代码检查点：mac cargo构建Swift helper并作为固定Resources/voice/voice-helper资源映射，Rust新增start_bundled及固定路径安全检查，不再只依赖外部开发路径。带真实helper原生87/87；初版缺资源失败保留，改build.rs覆盖直接cargo构建。见[包内资源](docs/verification/2026-12-05-bundled-voice-resource.md)。尚未Tauri worker/命令/页面启动/ASR/Node音频/跨应用或真实设备验收，不勾选两功能，完整范围保持。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

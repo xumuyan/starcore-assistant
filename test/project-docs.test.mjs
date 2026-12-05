@@ -1518,3 +1518,8 @@ test('toolchain build checkpoint preserves independent failures and unaccepted v
  const evidence=read('docs/verification/2026-12-05-build-toolchain-diagnostics.md');
  for(const phrase of ['SC-20261205-045','52fail','libLLVM.dylib','不修改用户安装','STRIP=none','完整两功能仍未完成','T1未整体验收','未强推']) assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('bundled voice resource checkpoint does not claim actual speech acceptance',()=>{
+ const evidence=read('docs/verification/2026-12-05-bundled-voice-resource.md');
+ for(const phrase of ['SC-20261205-046','build.rs','初版原生cargo失败','不是签名验证','T1未整体验收','完整复制回退','不收音不播放不申请权限']) assert.ok(evidence.includes(phrase),phrase);
+});

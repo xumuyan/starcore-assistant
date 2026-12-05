@@ -3993,3 +3993,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：相关3/3、422.430083ms/0；文档219/219、2577.633167ms/0。首轮完整2119/2106pass/13fail/0cancel/291212.096542ms/exit1；不与构建并行的复核2119/2118pass/1fail/0cancel/175448.217042ms/exit1（仓库外vendor临时cargo选stable）；显式环境最终2119/2119、204098.003167ms/exit0，无fail/cancel/skip。mac --ui-only --no-install实际exit0，RUST_HOST_READY/APP_BUILT且无objcopy/LLVM异常，未安装。诊断测试故意构造的错误文字不等于真实构建错误。git diff --check通过，未放宽截止/并发/原断言。
 - 遗留问题：首轮另外12项和历史52项全部根因未闭环，绿复核不能替代诊断。本批未接Tauri/包内helper/ASR模型/Node音频/正式页面/跨应用插入复制回退，两功能及真实收音播放右Ctrl/Esc跨应用未验收，T1未整体验收。生产MuYan.app/.local/私人模型配置未读未改，微信停用保持。
 - 对应 Git 提交：本条所在提交，fix: [SC-20261205-045] pin workspace Rust and reject broken post-link diagnostics。044已普通补推并核实远端2384896b13ca7498130d83c65c01da906b3c7926，未强推。
+
+## SC-20261205-046 包内语音辅助资源与固定路径
+
+- 北京时间：2026-12-05 15:59:30 +08:00（记录时间，非设备验收）。
+- 修改或新增：macOS build.rs编译helper，Tauri mac配置映射Resources/voice/voice-helper；Rust start_bundled固定app相对路径，拒绝资源符号链接/错误UID/组其他可写/不可执行/非普通文件/超16MiB。新增原生资源路径、JS配置/隔离和文档测试，更新计划。默认不启动，不私有配置发现。
+- 遇到的难题：初版直接cargo测试失败，Tauri找不到尚未frontend生成的资源；仅beforeBuild阶段生成不能覆盖cargo测试。
+- 处理方式：改build.rs编译，追踪旧5项Swift模块与helper/build脚本，不要求手工预构建；闭合包内路径而非外部开发参数，保留显式开发测试接口。检查不是签名/同用户替换防护。
+- 验证结果：初版cargo失败保留；最终真实helper路径原生87/87、5.06s/0；相关含文档225/225、2426.094208ms/0；完整2122/2122、228642.062333ms/0，无fail/cancel/skip（启动早于新增文档断言，该断言单独覆盖）。debug最终--no-bundle/0（3m23s）、mac --ui-only --no-install/0且无工具链异常。实际tauri bundle --debug --bundles app/0，包内helper290304bytes与构建源逐字节相同，直接status+EOF子进程BUNDLED_VOICE_INERT PASS/0。未启动整app/不收音播放/不申请权限不安装。git diff --check通过。原生dead_code/旧Swift弃用警告保留，历史失败不因绿闭环。
+- 遗留问题：Tauri worker命令/页面调用、ASR工厂和模型/Node音频、正式页面两模式、跨应用插入完整复制回退和实际设备验收仍未完成；沐言完整闭环/T1未整体验收，不以包内惰性测试替代。build输入旧client模块需纳入后续完整打包来源证明，当前不是分发验收。生产MuYan.app/.local/私人配置模型未读未改、微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-046] package native voice helper as a fixed app resource。045已普通补推并精确核实远端28a48837bdfd3af3871809be763d23d2e552a3e8。

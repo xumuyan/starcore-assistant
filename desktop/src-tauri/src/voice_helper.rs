@@ -5,6 +5,10 @@ use crate::sidecar_process::{self,Child};
 
 pub struct VoiceHelper { child: Child, pending: Vec<u8>, closed: bool, stream:crate::voice_stream::Stream, audio:Option<crate::voice_stream::Audio> }
 impl VoiceHelper {
+    pub fn start_bundled()->Result<Self,String> {
+        let executable=std::env::current_exe().map_err(|_|"voice executable unavailable")?;
+        Self::start(&crate::voice_resource::bundled(&executable)?)
+    }
     pub fn start(path: &Path) -> Result<Self,String> {
         if !path.is_absolute() { return Err("absolute helper path required".into()); }
         let child=sidecar_process::spawn_native(path).map_err(|_| "helper spawn failed")?;

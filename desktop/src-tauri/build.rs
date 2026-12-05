@@ -1,4 +1,14 @@
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        for source in ["Microphone.swift","DictationAudio.swift","DictationRecorder.swift","DictationHotkey.swift","AssistantPlayback.swift"] {
+            println!("cargo:rerun-if-changed=../../client/{source}");
+        }
+        println!("cargo:rerun-if-changed=../native/VoiceHelper.swift");
+        println!("cargo:rerun-if-changed=../build-voice-helper.mjs");
+        let status=std::process::Command::new("node").args(["../build-voice-helper.mjs","../../dist/desktop-probe/voice-helper"])
+            .status().expect("Node native build runtime required");
+        assert!(status.success(), "fixed voice helper build failed");
+    }
     println!("cargo:rerun-if-changed=../sidecar");
     println!("cargo:rerun-if-changed=../history-query.mjs");
     println!("cargo:rerun-if-changed=../history-detail.mjs");

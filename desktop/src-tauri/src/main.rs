@@ -15,6 +15,8 @@ mod sidecar_process;
 mod voice_helper;
 #[cfg(target_os = "macos")]
 mod voice_stream;
+#[cfg(target_os = "macos")]
+mod voice_resource;
 mod model;
 mod placement;
 use placement::{centered_overlay_origin, OVERLAY_HEIGHT, OVERLAY_WIDTH};
