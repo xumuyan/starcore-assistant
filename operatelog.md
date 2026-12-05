@@ -3933,3 +3933,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：最初3文件31/31、694.348542ms/0；最终相关4文件40/40、865.060417ms/0。完整npm test2096/2096、205742.614667ms/0，无fail/cancel/skip；后新增文档检查初212pass/1fail/3331.632209ms，原因证据段未写精确Rust/renderer字样，补充缺口描述后213/213、1824.700333ms/0，与完整运行分开记录。debug构建9.00s/0；现有实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED/PASS/0；git diff --check通过。无原生源码改动，本批未重新做mac构建或真实设备验收。
 - 遗留问题：Rust/renderer白名单、页面/真实采集/右Ctrl/Esc/粘贴复制回退/播放尚未接，关键词沐言→回答播放字幕/继续/停止、独立听写与真实模型跨应用均未验收；完整目标不缩小，T1未整体验收/新版未交付未安装。上轮独立验收日志已核对：2089/2034pass/55fail/cancel0/82724.607625ms，rustc ENOENT、stable missing manifest、SQLite实验性stderr问题保留，本批显式Node24.15/Rust1.100通过不代表根因已修复。历史失败不删除。生产MuYan.app/.local/真实配置模型未读未动，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-039] transport legacy dictation requests and events。
+
+## SC-20261205-040 Rust及页面控制器接入旧听写
+
+- 北京时间：2026-12-05 14:20:06 +08:00。
+- 修改或新增：Rust新增闭合听写请求/事件校验、固定trace命令名及默认关闭真实子进程测试；页面request-controller新增配置/准备/分块/结束/停止API，复用原上传单槽/PCM快照/commit/ACK；增加严格边界及controller→旧听写合成结果测试，更新证据/计划/文档检查，不改UI视觉。
+- 遇到的难题：Rust需严格区分听写业务UUID/text与历史id/content，未知字段不能混入其他事件；停止可能发生在尚无请求身份的begin；完整回归再次出现历史超时；远端因网络仍落后。
+- 处理方式：闭合变体/字段互斥与长度校验，固定错误码，trace无载荷；复用原取消身份机制与内部uploadAudio，不开放任意begin参数。原截止/并发/行数均保留，失败明确记录；网络恢复先确认远端仍529b2f6，再普通push并独立核实943ea056a67629ac4b6f9a3c1ed16cfc59e32986上线，未重推已成功操作。
+- 验证结果：native初77/77/5.05s，新增测试后79/79/4.97s/0。JS相关初18/18/343.7775ms/0，增加真实模块合成链路后19/19/4081.10875ms/0。文档214/214/4057.238292ms/0。首次完整2100/2098pass/1fail/1cancel/263104.943167ms/1，restore测试15021.222792ms触发15s，dictation-native总51750.666917ms、fixture执行ETIMEDOUT/SIGTERM、原30s（编译成功）；debug/mac同时运行是事实但不是根因证据。构建结束后最终完整2102/2102、196831.657458ms/0，无fail/cancel/skip，未放宽测试。debug4m18s/0、mac --ui-only --no-install exit0（只输出dist未安装），重建后实际既有WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED/PASS/0。此前旧binary的WebView成功仅旧链路检查，未冒充重建验收。git diff --check通过。
+- 遗留问题：本批仍是Rust和页面控制器API，未绑定页面按钮/状态/输出效果，未有受管采集/播放/右Ctrl/Esc/粘贴/复制回退或真实模型设备验收；完整两功能/沐言唤醒回答播放字幕继续停止尚未交付，T1未整体验收。历史55项及本批首次两项超时根因未定位，最终绿不代表因果闭环。保留用户提供独立round2 2097/2097/相关33/33，不冒充本轮运行。MuYan.app/.local/真实模型配置未读未动，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-040] bridge dictation through Rust and page controller。

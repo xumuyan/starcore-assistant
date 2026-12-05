@@ -31,6 +31,8 @@ fn valid_pcm_chunk(data: &str, offset: u64) -> bool {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
+    Configuredictation { enabled: bool }, Dictationprepare { id: String },
+    Dictationbegin { id: String, index: u64, bytes: u64 }, Dictationfinish { id: String, count: u64 }, Dictationstop {},
     Text { text: String }, Poll {},
     Configureaudio { enabled: bool, #[serde(rename = "modelPath")] model_path: String },
     Audiobegin { bytes: u64 }, Audiochunk { request: u64, offset: u64, data: String }, Audiocommit { request: u64 },
@@ -45,6 +47,10 @@ impl Request {
     pub fn valid(&self) -> bool {
         let positive = |n: u64| n > 0 && n <= MAX_SAFE;
         match self {
+            Self::Configuredictation {..} | Self::Dictationstop {} => true,
+            Self::Dictationprepare { id } => identity(id),
+            Self::Dictationbegin { id, index, bytes } => identity(id) && *index < 8 && (3200..=1536000).contains(bytes) && bytes % 4 == 0,
+            Self::Dictationfinish { id, count } => identity(id) && (1..=8).contains(count),
             Self::Configureaudio { enabled, model_path } => if *enabled {
                 model_path.encode_utf16().count() <= 4096 && std::path::Path::new(model_path).is_absolute()
                     && !model_path.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
@@ -96,6 +102,7 @@ impl HistoryDetail {
 #[serde(deny_unknown_fields)]
 pub struct Event {
     pub session: String, pub request: u64, pub revision: u64,
+    #[serde(skip_serializing_if = "Option::is_none")] pub text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub detail: Option<HistoryDetail>,
     #[serde(skip_serializing_if = "Option::is_none")] pub candidates: Option<Vec<InventoryCandidate>>,
     #[serde(skip_serializing_if = "Option::is_none")] pub authenticated: Option<bool>,
@@ -125,6 +132,18 @@ impl Reply {
             || self.completion.as_ref().is_some_and(|v| !positive(v.request)) { return false; }
         if let Some(event) = &self.event {
             if self.queued == 0 || event.session != session || !positive(event.request) || !positive(event.revision) { return false; }
+            if event.kind.starts_with("dictation") {
+                if !event.id.as_deref().is_some_and(identity) || event.detail.is_some() || event.candidates.is_some() || event.authenticated.is_some() || event.messages.is_some() || event.before.is_some() || event.query.is_some() || event.next.is_some() || event.role.is_some() || event.content.is_some() { return false; }
+                return match event.kind.as_str() {
+                    "dictationReady" => event.text.is_none() && event.name.is_none() && event.code.is_none(),
+                    "dictationState" => event.text.is_none() && event.code.is_none() && matches!(event.name.as_deref(), Some("loading" | "recording" | "transcribing" | "polishing" | "cancelled")),
+                    "dictationResult" => event.name.is_none() && event.code.is_none() && event.text.as_ref().is_some_and(|s| s.encode_utf16().count() <= 8000 && s.len() <= 24000),
+                    "dictationError" => event.text.is_none() && event.name.is_none() && event.code.as_deref() == Some("dictation-error"),
+                    "dictationNotice" => event.text.is_none() && event.name.is_none() && event.code.as_deref() == Some("dictation-notice"),
+                    _ => false,
+                };
+            }
+            if event.text.is_some() { return false; }
             if event.kind == "historydetail" {
                 return event.detail.as_ref().is_some_and(HistoryDetail::valid) && event.candidates.is_none() && event.authenticated.is_none() && event.id.is_none() && event.messages.is_none() && event.before.is_none() && event.query.is_none() && event.next.is_none() && event.role.is_none() && event.content.is_none() && event.name.is_none() && event.code.is_none();
             }
@@ -176,6 +195,23 @@ impl Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn dictation_requests_and_events_are_closed_and_bounded() {
+        use serde_json::json;
+        let id="11111111-1111-4111-8111-111111111111";
+        let valid=|v| serde_json::from_value::<Request>(v).is_ok_and(|r| r.valid());
+        for v in [json!({"type":"configuredictation","enabled":true}),json!({"type":"dictationprepare","id":id}),json!({"type":"dictationbegin","id":id,"index":7,"bytes":1536000}),json!({"type":"dictationfinish","id":id,"count":8}),json!({"type":"dictationstop"})] { assert!(valid(v)); }
+        for v in [json!({"type":"dictationprepare","id":"bad"}),json!({"type":"dictationprepare","id":id,"path":"secret"}),json!({"type":"configuredictation","enabled":1}),json!({"type":"dictationbegin","id":id,"index":8,"bytes":3200}),json!({"type":"dictationfinish","id":id,"count":0}),json!({"type":"dictationstop","id":id})] { assert!(!valid(v)); }
+        let check=|event| serde_json::from_value::<Reply>(json!({"session":"s","sequence":1,"phase":"ready","activeRequest":1,"completion":null,"queued":1,"event":event})).is_ok_and(|r|r.valid("s",1));
+        let base=json!({"session":"s","request":1,"revision":1,"type":"dictationResult","id":id,"text":"合成听写"});
+        assert!(check(base.clone()));
+        for field in ["role","content","message","path","name","code"] { let mut v=base.clone();v[field]=json!("secret"); assert!(!check(v)); }
+        let mut v=base.clone();v["text"]=json!("🙂".repeat(4001));assert!(!check(v));
+        let mut v=base.clone();v["id"]=json!("bad");assert!(!check(v));
+        for (kind,field,value) in [("dictationReady","none",""),("dictationState","name","recording"),("dictationError","code","dictation-error"),("dictationNotice","code","dictation-notice")] {
+            let mut v=base.clone();v.as_object_mut().unwrap().remove("text");v["type"]=json!(kind);if field!="none" {v[field]=json!(value);}assert!(check(v));
+        }
+        let mut v=base;v["type"]=json!("state");v["name"]=json!("idle");v.as_object_mut().unwrap().remove("id");assert!(!check(v));
+    }
     #[test] fn history_payload_is_bounded_ordered_and_exclusive() {
         assert!(Request::History { before: MAX_SAFE, query: None }.valid());
         assert!(!Request::History { before: 0, query: None }.valid());

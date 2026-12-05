@@ -332,6 +332,21 @@ pub mod tests {
         assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
         crate::isolation::tests::contender(&area.0, true);
     }
+    #[test] fn typed_dictation_reaches_real_child_but_remains_default_off() {
+        let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();
+        assert!(bridge.request(&id, Request::Dictationprepare { id: "bad".into() }).is_err());
+        let reply=bridge.request(&id, Request::Dictationprepare { id: "11111111-1111-4111-8111-111111111111".into() }).unwrap();
+        assert_eq!(reply.active_request,Some(1));
+        let deadline=Instant::now()+Duration::from_secs(3);
+        loop {
+            let reply=bridge.request(&id,Request::Poll {}).unwrap();assert!(reply.event.is_none());
+            if let Some(c)=reply.completion {assert!(matches!(c.outcome,crate::request_protocol::Outcome::Failed));break;}
+            assert!(Instant::now()<deadline);thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(bridge.stop().unwrap().stop_outcome,Some(StopOutcome::Graceful));
+        crate::isolation::tests::contender(&area.0,true);
+    }
     #[test] fn typed_audio_configuration_reaches_child_but_default_factory_stays_unavailable() {
         let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
         bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();

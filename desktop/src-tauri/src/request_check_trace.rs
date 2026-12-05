@@ -2,9 +2,15 @@
 use std::collections::VecDeque;
 use crate::request_protocol::{Request, Reply};
 #[derive(Clone, Copy)]
-pub enum Kind { Configureaudio, Audiobegin, Audiochunk, Audiocommit, Open, Text, Poll, History, Historydetail, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
+pub enum Kind { Configuredictation, Dictationprepare, Dictationbegin, Dictationfinish, Dictationstop, Configureaudio, Audiobegin, Audiochunk, Audiocommit, Open, Text, Poll, History, Historydetail, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
 impl Kind {
     pub fn of(request: &Request) -> Self { match request {
+        Request::Configuredictation {..} => Self::Configuredictation,
+        Request::Dictationprepare {..} => Self::Dictationprepare,
+        Request::Dictationbegin {..} => Self::Dictationbegin,
+        Request::Dictationfinish {..} => Self::Dictationfinish,
+        Request::Dictationstop {..} => Self::Dictationstop,
+
         Request::Configureaudio {..} => Self::Configureaudio, Request::Audiobegin {..} => Self::Audiobegin, Request::Audiochunk {..} => Self::Audiochunk, Request::Audiocommit {..} => Self::Audiocommit,
         Request::Historydetail {..} => Self::Historydetail,
         Request::Clearhistory {..} => Self::Clearhistory,
@@ -15,7 +21,7 @@ impl Kind {
         Request::Configure {enabled:false,..} => Self::Disable,
         Request::Ack {..} => Self::Ack, Request::Cancel {..} => Self::Cancel,
     }}
-    fn word(self) -> &'static str { match self { Self::Configureaudio=>"configureaudio", Self::Audiobegin=>"audiobegin", Self::Audiochunk=>"audiochunk", Self::Audiocommit=>"audiocommit", Self::Historydetail=>"historydetail",Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
+    fn word(self) -> &'static str { match self { Self::Configuredictation=>"configuredictation", Self::Dictationprepare=>"dictationprepare", Self::Dictationbegin=>"dictationbegin", Self::Dictationfinish=>"dictationfinish", Self::Dictationstop=>"dictationstop", Self::Configureaudio=>"configureaudio", Self::Audiobegin=>"audiobegin", Self::Audiochunk=>"audiochunk", Self::Audiocommit=>"audiocommit", Self::Historydetail=>"historydetail",Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
 }
 #[derive(Clone, Copy)]
 pub enum Boundary { Enter, Worker, Paced, Locked, Written, Received, Validated, Retiring, Retired, Returned, Failed }

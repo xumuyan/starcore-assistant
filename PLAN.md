@@ -17,6 +17,8 @@
 
 039代码检查点：Node请求通道新增旧听写Prepare/分块Chunk/Finish/Stop与显式配置，复用64KiB上传/commit/ACK/取消持槽机制，严格业务UUID与隐私事件投影。相关40/40、debug及既有WebView回归通过；Rust/renderer白名单与页面/真实辅助能力未接，不勾选两功能。见[请求运输证据](docs/verification/2026-12-05-dictation-request-wire.md)。独立验收此前2089/2034pass/55fail保留，rustc ENOENT/stable manifest/SQLite警告未据此全部归因或闭环；完整目标仍按037推进。
 
+040代码检查点：Rust闭合听写命令/事件及页面request-controller API接入，复用原上传/ACK/取消身份；native79/79，JS相关19/19。新增真实Rust→Node默认关闭拒绝及controller→旧听写结果合成链路，仍不是真实语音交付。见[本批证据](docs/verification/2026-12-05-dictation-native-controller.md)。下一步绑定页面状态/结果效果并补最小受管Swift采集/播放/听写辅助，真实设备验收继续未勾选。039远端本轮已普通push并核实943ea05上线；040首完整回归2100/2098pass/1fail/1cancel，restore15s与native fixture30s超时，保留为发布阻碍，不放宽截止/并发。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

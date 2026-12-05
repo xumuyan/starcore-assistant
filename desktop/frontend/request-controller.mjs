@@ -101,7 +101,21 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'configureaudio', ...options });
   }
-  async function audio(samples) {
+  const dictationID = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+  function dictationCommand(payload) {
+    if (uploading || busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    cancelled = false; return command(payload);
+  }
+  function configureDictation(enabled) { return typeof enabled === 'boolean' ? dictationCommand({type:'configuredictation', enabled}) : Promise.resolve(false); }
+  function prepareDictation(id) { return dictationID(id) ? dictationCommand({type:'dictationprepare', id}) : Promise.resolve(false); }
+  function finishDictation(id, count) { return dictationID(id) && Number.isInteger(count) && count >= 1 && count <= 8 ? dictationCommand({type:'dictationfinish', id, count}) : Promise.resolve(false); }
+  function stopDictation() { return state.activeRequest || uploading ? cancel() : dictationCommand({type:'dictationstop'}); }
+  function dictationAudio(id, index, samples) {
+    if (!dictationID(id) || !Number.isInteger(index) || index < 0 || index >= 8) return Promise.resolve(false);
+    return uploadAudio(samples, {type:'dictationbegin', id, index});
+  }
+  function audio(samples) { return uploadAudio(samples, {type:'audiobegin'}); }
+  async function uploadAudio(samples, begin) {
     if (!alive || uploading || busy || waiting || state.phase !== 'ready' || state.activeRequest || state.queued
         || !(samples instanceof Float32Array) || samples.length < 800 || samples.length > 384000) return false;
     // Own capacity before copying or publishing. A caller may reuse its capture buffer.
@@ -112,7 +126,7 @@ export function createRequestController(invoke, publish, {
       // Explicit little endian, independent of the renderer host's byte order.
       const bytes = new Uint8Array(copy.length * 4), view = new DataView(bytes.buffer);
       for (let i = 0; i < copy.length; i++) view.setFloat32(i * 4, copy[i], true);
-      if (!await command({ type: 'audiobegin', bytes: bytes.length })) return false;
+      if (!await command({ ...begin, bytes: bytes.length })) return false;
       const request = state.activeRequest;
       if (!Number.isSafeInteger(request) || request < 1) { fail(); return false; }
       if (owner.cancelled) {
@@ -156,5 +170,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, audio, configureAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  return { open, text, audio, configureAudio, configureDictation, prepareDictation, finishDictation, stopDictation, dictationAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }
