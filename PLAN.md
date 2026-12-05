@@ -19,6 +19,8 @@
 
 040代码检查点：Rust闭合听写命令/事件及页面request-controller API接入，复用原上传/ACK/取消身份；native79/79，JS相关19/19。新增真实Rust→Node默认关闭拒绝及controller→旧听写结果合成链路，仍不是真实语音交付。见[本批证据](docs/verification/2026-12-05-dictation-native-controller.md)。下一步绑定页面状态/结果效果并补最小受管Swift采集/播放/听写辅助，真实设备验收继续未勾选。039远端本轮已普通push并核实943ea05上线；040首完整回归2100/2098pass/1fail/1cancel，restore15s与native fixture30s超时，保留为发布阻碍，不放宽截止/并发。
 
+041代码检查点：隔离验证页实际调用听写配置/准备/停止API、消费匹配UUID结果并在结果DOM revision提交后ACK；用户点击复制及拒绝手动回退提示，不自动复制。见[页面结果证据](docs/verification/2026-12-05-dictation-page-result.md)。中断前完整2106/2106、组件合成WebView通过；仍未有真实采集/快捷键/插入或主界面完整绑定，不勾选两功能。下一步受管macOS能力与显式ASR配置，不将准备状态冒充录音。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

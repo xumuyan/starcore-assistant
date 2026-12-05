@@ -140,7 +140,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
     }).finally(() => { pending = undefined; activeGeneration = undefined; });
     return pending;
   }
-  // Trusted host API only; not yet exposed through renderer/wire commands.
+  // Explicit session opt-in; wire commands retain the same shared-ASR ownership.
   async function configureDictation(enabled) {
     ready();
     if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
@@ -152,6 +152,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
       activeGeneration = acceptedGeneration;
       await service.configure({ ...service.config, dictationEnabled: enabled, dictationPolish: false }, service.keys);
       if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      sink({ type: 'state', name: enabled ? 'dictation-enabled' : 'dictation-disabled' });
     }).finally(() => { pending = undefined; activeGeneration = undefined; });
     return pending;
   }

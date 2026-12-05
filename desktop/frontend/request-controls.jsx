@@ -1,3 +1,5 @@
+import { DictationControls } from './dictation-controls.jsx';
+import { initialDictationView, reduceDictationView } from './dictation-view.mjs';
 import { validAudioConfiguration } from '../audio-configuration.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import React, { useState, useRef, useLayoutEffect } from 'react';
@@ -10,6 +12,10 @@ import { createHistoryNavigation } from './history-navigation.mjs';
 import { createRequestController } from './request-controller.mjs';
 
 export function RequestControls({ onOpen }) {
+  const [dictation, setDictation] = useState(initialDictationView);
+  const dictationShown = useRef(null);
+  const dictationRequest = useRef(null);
+  const dictationStop = useRef(false);
   const [state, setState] = useState({ phase: 'disabled' });
   const [retained, setRetained] = useState('');
   const [storageRevision, setStorageRevision] = useState('');
@@ -44,6 +50,14 @@ export function RequestControls({ onOpen }) {
       // ACK remains in the matching layout effect, never before DOM commit.
       flushSync(() => {
       setState(next);
+      if (dictationRequest.current === 'pending' && next.activeRequest) dictationRequest.current = next.activeRequest;
+      if (next.event) setDictation(view => reduceDictationView(view, next.event));
+      if (next.completion?.request === dictationRequest.current) {
+        if (dictationStop.current && ['completed','cancelled'].includes(next.completion.outcome)) { setDictation(view => ({...view, enabled:false, id:null, phase:'stopped'})); setAudioStatus('关闭'); }
+        else if (next.completion.outcome !== 'completed') setDictation(view => ({...view, phase:'uncertain'}));
+        dictationRequest.current = null; dictationStop.current = false;
+      }
+      if (next.phase === 'error') setDictation(view => ({...view, phase:'uncertain'}));
       if (audioRequest.current === 'pending' && next.activeRequest) audioRequest.current = next.activeRequest;
       if (next.event?.name === 'audio-enabled') setAudioStatus('已启用');
       if (next.event?.name === 'audio-disabled') setAudioStatus('关闭');
@@ -71,6 +85,7 @@ export function RequestControls({ onOpen }) {
     const event = state.event;
     if (event) trace.current('layout', event.type);
     if (event && shown.current?.dataset.revision === String(event.revision)
+      && (event.type !== 'dictationResult' || dictationShown.current?.dataset.dictationRevision === String(event.revision))
       && (event.type !== 'inventory' || inventoryShown.current?.dataset.inventoryRevision === String(event.revision))
       && (event.type !== 'historydetail' || detailShown.current?.dataset.detailRevision === String(event.revision))
       && (event.type !== 'history' || historyShown.current?.dataset.historyRevision === String(event.revision))) {
@@ -82,7 +97,7 @@ export function RequestControls({ onOpen }) {
   const validConfiguration = validChatOptions({ enabled: true, key, model });
   const validModel = validChatOptions({ enabled: false, key: '', model });
   const event = state.event;
-  const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'historydetail' ? '当前记录分段已读取' : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
+  const content = event?.type === 'dictationResult' ? event.text : event?.type?.startsWith('dictation') ? '独立听写状态已更新' : event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'historydetail' ? '当前记录分段已读取' : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
   return <section className="probe-request" aria-label="隔离文本验证" data-request-audio={audioStatus} data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
@@ -129,6 +144,12 @@ export function RequestControls({ onOpen }) {
       }}>关闭本会话音频</Button>
       <p>仅服务成功事件确认启用或关闭。失败不代表原生资源已释放；可停止通信结束隔离会话。</p>
     </details>
+    <DictationControls view={dictation} state={state} resultRef={dictationShown}
+      configure={enabled => { dictationRequest.current='pending'; void controller.current?.configureDictation(enabled); }}
+      prepare={id => controller.current?.prepareDictation(id)}
+      stop={() => controller.current?.stopDictation()}
+      onPreparedIntent={id => { dictationRequest.current='pending'; setDictation(view=>({...view,id,phase:'preparing'})); }}
+      onStopIntent={() => { dictationRequest.current='pending'; dictationStop.current=true; setDictation(view=>({...view,phase:'stopping'})); }} />
     <p>本会话联网：{network}</p>
     <details><summary>会话联网设置（默认关闭）</summary>
       <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>

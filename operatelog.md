@@ -3943,3 +3943,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：native初77/77/5.05s，新增测试后79/79/4.97s/0。JS相关初18/18/343.7775ms/0，增加真实模块合成链路后19/19/4081.10875ms/0。文档214/214/4057.238292ms/0。首次完整2100/2098pass/1fail/1cancel/263104.943167ms/1，restore测试15021.222792ms触发15s，dictation-native总51750.666917ms、fixture执行ETIMEDOUT/SIGTERM、原30s（编译成功）；debug/mac同时运行是事实但不是根因证据。构建结束后最终完整2102/2102、196831.657458ms/0，无fail/cancel/skip，未放宽测试。debug4m18s/0、mac --ui-only --no-install exit0（只输出dist未安装），重建后实际既有WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED/PASS/0。此前旧binary的WebView成功仅旧链路检查，未冒充重建验收。git diff --check通过。
 - 遗留问题：本批仍是Rust和页面控制器API，未绑定页面按钮/状态/输出效果，未有受管采集/播放/右Ctrl/Esc/粘贴/复制回退或真实模型设备验收；完整两功能/沐言唤醒回答播放字幕继续停止尚未交付，T1未整体验收。历史55项及本批首次两项超时根因未定位，最终绿不代表因果闭环。保留用户提供独立round2 2097/2097/相关33/33，不冒充本轮运行。MuYan.app/.local/真实模型配置未读未动，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-040] bridge dictation through Rust and page controller。
+
+## SC-20261205-041 独立听写页面状态和结果
+
+- 北京时间：2026-12-05 14:44:40 +08:00。
+- 修改或新增：现有隔离验证页调用听写配置/准备/停止API，adapter配置成功才发enabled/disabled；独立结果区消费匹配UUID结果，不进入chat，结果revision进入DOM后ACK。React文本转义，显式点击复制、失败提示手动选择，单槽快照及卸载迟到抑制；新增纯逻辑/配置确认测试和实际WKWebView组件合成fixture及脚本，更新计划/证据/文档检查。
+- 遇到的难题：上轮中断留下未提交源码，完整回归与组件WebView成功但debug没有结束记录且进程已退出；不能把准备识别会话显示成正在录音，停止的cancelled与completed都需处理，剪贴板成功不等于自动插入。
+- 处理方式：先检查git/exit/log/进程，不重复已完成2106/2106或组件WebView；补跑中断构建。准备明确尚未收音；停止两种完成均禁用音频展示，未确认保留uncertain；复制只用户点击、无权限旁路/自动粘贴/自动清空结果，逻辑取消不是剪贴板回滚。未调用默认旧host/AssistantBridge。
+- 验证结果：上轮完整2106/2106、157743.197417ms/0；新增配置确认后相关23/23、2067.139667ms/0单独保留。实际nonPersistent WKWebView组件合成DICTATION_CONTROLS_WEBVIEW PASS/0，默认关闭/准备非收音/HTML转义/外来UUID/错误保留结果；不含真实Node/Rust语音或剪贴板写入。续轮相关+文档238/238、670.640833ms/0；最终完整2108/2108、164668.488708ms/0，无fail/cancel/skip。debug29.79s/0，修正停止映射后最终debug20.87s/0，各重建后既有WebView两轮及T1_RECOVERY_SOURCE_UNCHANGED/PASS/0。mac --ui-only --no-install/0，仅dist未安装。git diff --check通过，原截止/并发/最大行断言未放宽。
+- 遗留问题：入口仍是隔离验证壳，非批准主页面完整绑定；真实采集/ASR工厂/有效模型、右Ctrl/Esc/跨应用安全插入及完整复制回退、唤醒对话/回答/播放/字幕/继续/停止仍待实现和正常授权设备验收。T1未整体验收，两功能未完整交付。历史超时及独立环境失败未闭环。保留用户提供round3完整2102/2102、相关26/26、Rust79/79及首次漏MOSS_T1_NODE24失败为外部记录，不冒充本轮测试。未读.local/或私人模型配置，未替换生产MuYan.app，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-041] render isolated dictation state and results。

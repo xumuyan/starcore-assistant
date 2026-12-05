@@ -60,3 +60,9 @@ test('configuration default never enables external targets or dictation polish',
  assert.equal(f.a.status().codex,false);assert.equal(f.a.status().network,false);
  assert.deepEqual(f.events.filter(e=>e.type==='targets').at(-1)?.targets,[]);
 });
+test('dictation enable acknowledgement is emitted only after successful configuration',async t=>{
+ const f=await fixture(t);
+ await assert.rejects(f.a.configureDictation(true),/audio disabled/);assert.equal(f.events.some(e=>e.name==='dictation-enabled'),false);
+ await f.enable();assert.equal(f.events.filter(e=>e.name==='dictation-enabled').length,1);
+ await f.a.configureDictation(false);assert.equal(f.events.at(-1).name,'dictation-disabled');
+});

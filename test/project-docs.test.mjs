@@ -1493,3 +1493,8 @@ test('native controller dictation checkpoint does not claim physical delivery',(
  for(const text of ['SC-20261205-040','Rust','request-controller','79/79','19/19','尚未绑定当前页面','复制回退','完整新版未交付/未安装'])assert.ok(d.includes(text),text);
  assert.ok(read('PLAN.md').includes('040代码检查点'));
 });
+
+test('dictation page evidence distinguishes synthetic DOM from complete voice delivery', () => {
+  const evidence = readFileSync(new URL('../docs/verification/2026-12-05-dictation-page-result.md', import.meta.url), 'utf8');
+  for (const phrase of ['SC-20261205-041', '尚未收音', 'T1未整体验收', 'nonPersistent WKWebView', '不含真实Node/Rust', 'clipboard写入验收', '右Ctrl/Esc', '2106/2106']) assert.ok(evidence.includes(phrase), phrase);
+});
