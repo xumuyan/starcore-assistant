@@ -49,3 +49,6 @@ rust-host/target/
 # Isolated Tauri feasibility probe build products
 /desktop/src-tauri/target/
 /desktop/src-tauri/gen/
+
+# Explicit local ASR models; never publish model weights
+/models/*.gguf

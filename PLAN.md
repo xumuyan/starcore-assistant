@@ -13,6 +13,8 @@
 
 本次源码核对与边界见[旧内核两功能接线](docs/verification/2026-12-05-voice-reuse-scope.md)。完整npm test 2080/2080、246005.419916ms/0，本次未复现历史超时但未定位原因；历史失败保留。T1未整体验收，完整新版未交付/未安装。恢复最大行诊断不再作为开发唯一前置，完整回归失败仍必须记录并阻碍发布验收。
 
+054实际推理检查点：用户授权旧模型复制到models（源保留、权重不提交），SHA一致；固定打包LocalASR真实模型Metal MTL0推理合成语音匹配，CLI加载1957ms/总2539ms。见[真实模型证据](docs/verification/2026-12-05-real-model-inference.md)。仅有效模型+合成音频推理通过，非麦克风→上传→DOM/ACK验收。完整回归复核maximum-row15秒超时，发布验收受阻；两功能/T1仍未完成，后续保持全部范围。
+
 053代码检查点：默认请求会话仅在Rust提供固定资源路径时惰性注入LocalASR；新增macOS ARM64 ASR/Koffi/dylib打包和资源检查，无路径保持原禁用行为。修正包内版本查找，收紧测试验证真实原生无效模型错误，非有效识别证据。完整2145/2145、native94/94、Debug及mac非安装通过；本批历史恢复超时/license子进程异常未定位。见[固定ASR资源](docs/verification/2026-12-05-bundled-asr.md)。两功能未交付/T1未整体验收；下一步真实PCM→有效模型→DOM/ACK、正式主页面闭环及独立安全输出/设备验收，范围不缩小。
 
 038代码检查点：现有隔离adapter复用旧AssistantDictationHost，共享ASR与pending，默认关闭/显式启用、听写无聊天memory写入、活跃听写互斥、取消及close等实际settle后dispose。相关71/71、debug/现有WebView通过；尚未接Rust/wire/页面/麦克风/右Ctrl/播放，不勾选整项。见[听写复用](docs/verification/2026-12-05-dictation-reuse-adapter.md)。下一步继续两模式协同及事件运输，再最小受管macOS辅助能力与现有页面绑定，不扩展范围外功能。

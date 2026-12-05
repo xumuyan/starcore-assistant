@@ -4073,3 +4073,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：初相关14/14，相关文档253/253、5497.792583ms/0；版本修正专项5/5。最终完整2145/2145、224100.871166ms/0，无fail/cancel/skip；修正版native94/94、5.61s/0，显式实际helper=/tmp/moss-r16-audit.W1qO1A/helper；修正版Debug/0。mac非安装/0，RUST_HOST_READY/APP_BUILT；git diff --check通过。日志/private/tmp/moss-r170-*。无有效模型/真实音频识别、打包后invoke、新WebView或设备验收。
 - 遗留问题：两项完整目标不变且未交付，T1未整体验收。有效模型授权和真实PCM→Node→ASR→DOM/ACK、正式主页面沐言唤醒/回答/实际播放/字幕/继续/停止、右Ctrl/Esc焦点安全跨应用插入及完整复制回退、整体取消时延、正常授权设备/原功能现场回归待完成。资源检查不是来源证明；完整build-input/source attestation及分发签名待验收。历史恢复/子进程/SQLite失败未证明根因。未读.local/私人模型配置，未替换现用MuYan.app，未录音播放/启用热键/改权限，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-053] stage fixed ASR resources and inject lazy recognition capability。
+
+## SC-20261205-054 复用旧模型的真实推理验证
+
+- 北京时间：2026-12-05 22:20:46 +08:00（记录起点，非设备验收时间）。
+- 修改或新增：用户授权将旧模型放入项目；复制到models，保留原文件/原配置，850423456字节、SHA256一致，.gitignore排除权重。新增显式check-real-asr、WAV验证/模型忽略相关3测试、models说明/证据/计划。仅生成无隐私Tingting合成语音文件，无播放/录音。
+- 遇到的难题：之前HOME为空查错位置，不是模型丢失；say列举语音首次20秒超时，显式Tingting生成成功。完整首次外层300秒超时无终态，第二完整maximum-row恢复15056.042666ms超过15秒。
+- 处理方式：明确路径复用，不再下载；源/目标hash一致。脚本只显式文件输入，校验Float32LE mono16k WAV并比较去标点结果，finally dispose后删除自有临时打包。保留回归失败/原截止和并发，不声称修复根因。
+- 验证结果：真实模型MTL0，直接推理加载3159ms/总7358ms、识别匹配且disposed；正式CLI加载1957ms/总2539ms、96140samples、matched:true/0。专项3/3通过。完整复核退出1（见/private/tmp/moss-r171/full-confirm.log），最大行测试超时，完整回归未通过，发布验收受阻。git diff --check通过。本批未改原生，未重跑mac/Debug，未实际麦克风/页面/设备验收。
+- 遗留问题：有效模型+合成音频真实推理已验证，不代表完整真实识别链路。麦克风→Rust→Node上传→ASR→DOM/ACK、多段/取消/恢复、正式主页面沐言闭环、右Ctrl/Esc及安全跨应用输出/完整复制回退与正常权限设备/原功能回归待完成，两功能未交付/T1未整体验收。模型授权仅本地复用，不代表分发许可。未读.local/聊天密钥、不替换现用应用、微信停用保持。
+- 对应 Git 提交：本条所在提交，test: [SC-20261205-054] verify explicit local model inference with synthetic speech。
