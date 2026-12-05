@@ -115,3 +115,9 @@ test('request IPC is settings-only, identity-preserving and bounded after explic
   assert.match(protocol, /encode_utf16\(\).count\(\) <= 8000/);
   assert.match(protocol, /self.queued > 32/);
 });
+
+test('native codesign fixtures join the lease descriptor spawn boundary without holding it through wait',()=>{
+ const seal=read('desktop/src-tauri/src/runtime_seal.rs');
+ assert.match(seal,/let child=\{let _boundary=crate::isolation::spawn_boundary\(\);[\s\S]*?\.spawn\(\)\.unwrap\(\)\};\s*let result=child.wait_with_output\(\)/);
+ assert.doesNotMatch(seal,/\.output\(\)/);
+});

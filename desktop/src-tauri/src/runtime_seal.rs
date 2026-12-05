@@ -65,7 +65,13 @@ mod tests {
             Self{_area:area,app}
         }
         fn sign(&self) {
-            let result=Command::new("/usr/bin/codesign").env_clear().args(["--force","--sign","-","--identifier","dev.starcore.moss.t0-probe"]).arg(&self.app).output().unwrap();assert!(result.status.success());
+            // The combined spawn/wait API hides its spawn window. Scope the shared boundary to spawn
+            // only, so lease close cannot race a transient descriptor snapshot.
+            use std::process::Stdio;
+            let child={let _boundary=crate::isolation::spawn_boundary();
+                Command::new("/usr/bin/codesign").env_clear().args(["--force","--sign","-","--identifier","dev.starcore.moss.t0-probe"]).arg(&self.app)
+                    .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap()};
+            let result=child.wait_with_output().unwrap();assert!(result.status.success());
         }
     }
     #[test] fn local_seal_accepts_only_intact_identity_and_detects_resource_mutation() {

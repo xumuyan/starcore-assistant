@@ -1538,3 +1538,8 @@ test('voice business pump checkpoint preserves audio ownership and complete two-
  const evidence=read('docs/verification/2026-12-05-voice-business-pump.md');
  for(const phrase of ['SC-20261205-049','最多32事件','不调用take_audio','T1未整体验收','完整复制回退','没有真正Tauri WebView invoke','hotkeys:false'])assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('native fixture boundary evidence retains failed audit and unproven historical cause',()=>{
+ const evidence=read('docs/verification/2026-12-05-native-fixture-spawn-boundary.md');
+ for(const phrase of ['SC-20261205-050','native89/90','不能断言已经证明唯一根因','不改原重获断言','T1未整体验收','完整复制回退'])assert.ok(evidence.includes(phrase),phrase);
+});

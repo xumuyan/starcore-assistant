@@ -37,6 +37,8 @@
 
 049代码检查点：debug/settings新增voice_send/voice_next，后台5ms ready poll及32事件队列、单完整音频槽背压；复用既有闭合字段与身份校验，业务后拒绝同步status防止插队。见[业务事件泵](docs/verification/2026-12-05-voice-business-pump.md)。真实helper90/90仅hotkeys:false惰性链路，不是麦克风/播放/真正WebView invoke验收；页面动作绑定/PCM到Node/ASR模型及完整两个功能/设备验收仍未完成，未勾选。
 
+050回归修正检查点：第14轮有效native89/90锁重获失败保留；发现签名测试codesign spawn未覆盖已有描述符边界，补shared边界仅包spawn、作用域外wait，不改生产锁/原断言/时限/并发。native90/90是本轮修正结果，不单独证明历史唯一根因。见[签名测试spawn边界](docs/verification/2026-12-05-native-fixture-spawn-boundary.md)。049本轮普通push并核实远端fe66341。完整两功能/PCM到Node/ASR/页面业务及设备验收仍未完成，下一步继续这些接线，不缩小范围。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。
