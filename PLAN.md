@@ -33,6 +33,8 @@
 
 047代码检查点：Tauri debug/settings ACL新增voice_open/status/close，包内固定路径、后台线程持有、容量1队列、退出join回收且默认不启动，真实helper原生89/89。见[worker生命周期](docs/verification/2026-12-05-voice-worker-lifecycle.md)。尚未WebView调用验收/页面/采集事件泵/ASR/Node音频/跨应用或真实设备验收，仍不勾选两功能；下一步继续完整接线而非把惰性命令当交付。
 
+048代码检查点：设置页显式voice_open/status/close按钮及严格生命周期回执，默认关闭、失败uncertain、卸载迟到抑制且不冒充native关闭；三个生成ACL纳入跟踪。见[设置控件](docs/verification/2026-12-05-voice-settings-controls.md)。专项及合成WKWebView通过，不是真正Tauri invoke/采集或主页面两模式交付。仍保留ASR/Node音频/采集播放热键事件泵/跨应用输出及设备验收完整范围未完成。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

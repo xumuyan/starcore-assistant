@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { VoiceControls } from './voice-controls.jsx';
 import { RequestControls } from './request-controls.jsx';
 import { Button } from './beui.jsx';
 
@@ -24,6 +25,7 @@ export function SidecarControls() {
     } finally { pending.current = false; setBusy(false); }
   }
   return <>
+    <VoiceControls />
     <p role="status" data-sidecar-status data-phase={result.phase} data-outcome={result.outcome} data-revision={result.revision}>{message}</p>
     <div className="probe-actions">
       <Button size="sm" data-sidecar-command="sidecar_start" disabled={busy || requests} onClick={() => run('sidecar_start')}>启用 T1 通信</Button>

@@ -4013,3 +4013,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：带真实临时helper原生89/89、5.97s/0，惰性status/关闭无录音播放；初版JS失败保留，修正后相关含文档227/227、758.075125ms/0，最终文档/专项222/222、1132.10975ms/0。最终完整2124/2124、222415.67ms/0，无fail/cancel/skip。debug初4m21s/0及最终19.80s/0；mac --ui-only --no-install/0且RUST_HOST_READY/APP_BUILT；git diff --check通过，未改截止/并发/旧断言。历史失败保留，未真正WebView invoke，不代表设备验收。
 - 遗留问题：正式页面调用、采集/播放/热键命令、事件泵、ASR工厂模型/Node音频、跨应用插入完整复制回退及沐言完整闭环和实际设备验收仍未完成，T1未整体验收，不缩小范围。构建输入client来源证明/许可发行仍未完成。生产MuYan.app/.local/私人配置模型未读未改，权限/微信停用不变。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-047] manage inert native voice lifecycle through Tauri。
+
+## SC-20261205-048 设置页原生辅助生命周期控制
+
+- 北京时间：2026-12-05 16:34:40 +08:00（记录时间，非设备验收）。
+- 修改或新增：设置页接入VoiceControls及纯生命周期控制器，显式启用/状态/关闭、串行回执、失败uncertain、卸载抑制迟到更新而不冒充进程关闭；默认不启动且不请求权限。纳入上轮构建三个生成ACL。新增专项、合成transport实际WKWebView、文档/计划检查点。
+- 遇到的难题：远端首次ls-remote低速超时；实际WKWebView两次失败，evaluateJavaScript不能返回Promise且React提交非同步。
+- 处理方式：没有重复推送已成功旧提交；WebView用void异步表达式并等待React提交，保留全部命令序列/失败态/关闭态断言与30s截止。页面卸载不发送隐式close，进程Rust拥有到显式关闭/退出，迟到响应不修改已卸载组件。
+- 验证结果：专项5/5、110.050541ms/0；相关/文档227/227、3162.706ms/0。完整2128/2128、243998.032291ms/0，无fail/cancel/skip；完整在新增文档断言前启动，该断言另行覆盖。WKWebView前两次失败保留，最终VOICE_CONTROLS_WEBVIEW PASS/0，仅合成transport。debug初15.66s/0、最终1m09s/0；git diff --check通过。本批无原生代码变化，未重复上轮native/mac非安装构建。未真正Tauri invoke/收音播放验收。
+- 遗留问题：完整两功能仍未交付；事件泵/采集播放热键命令、真实ASR模型/Node音频、正式主页面唤醒识别回答播放字幕继续停止、独立听写安全插入与完整复制回退、实际权限及设备验收仍待完成。T1未整体验收，不缩小范围，不以惰性控件或合成测试替代。生产MuYan.app/.local/私人模型配置未读未改、微信停用不变。历史失败根因未自动闭环。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-048] expose explicit native voice lifecycle in settings。
