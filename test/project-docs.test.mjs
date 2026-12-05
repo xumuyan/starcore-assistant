@@ -1561,3 +1561,10 @@ test('remaining code roadmap has stable numbered scope and separates device acce
  for(const term of ['总计24步，代码侧已完成2步，剩余22步','当前完成第2步','下一步第3步','编号映射','不静默改分母','先全部逻辑代码与代码侧测试','代码后独立阶段','右Ctrl','Esc','“沐言”','完整复制回退','代码阶段放行审查'])assert.ok(roadmap.includes(term),term);
  assert.match(read('PLAN.md'),/24步详细清单.*2026-12-06-code-roadmap\.md/);
 });
+
+
+test('blocked chain matrix does not advance code completion or hide failed full runs',()=>{
+ const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
+ for(const term of ['第03步未完成、受阻','已完成2/24、剩余22','27fail/4cancel','22fail/1cancel','解除条件','原设置'])assert.ok(roadmap.includes(term),term);
+ assert.match(read('PLAN.md'),/当前第3步.*进行中\/受阻/);
+});

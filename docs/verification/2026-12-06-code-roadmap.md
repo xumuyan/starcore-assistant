@@ -61,3 +61,13 @@ Change-ID：SC-20261206-062。以061已提交代码为基线；历史完成不�
 停止后显式重新启用才可准备，生成fresh UUID；beginPrepare只允许enabled/idle/无ID。准备失败带owner/ID守卫进入uncertain，不清空已有结果。活跃会话拒绝无ID的enabled/disabled事件，新会话拒绝旧ID结果/ready/stop及prepare失败回调。原生控件以business ID作React key，切换卸载旧实例，旧在途操作不回写新实例，不把卸载视为资源已释放。旧任务的实际收尾依赖前述停止协调器，不自动替用户重新开原生或录音。
 
 专项11/11、完整2171/2171、183141.741ms/0、frontend构建/0、diff检查通过。最初专项1fail（旧预期允许无ID关闭活跃会话）及JSX缺括号构建失败已保留，修正后重新执行；日志/private/tmp/moss-r181-*。无原生改动/未重跑mac、Debug，无启动应用/录音播放/模型读取/权限操作。代码侧已完成2/24，剩余22；下一步03听写合成矩阵，整功能设备未验收/未交付。
+
+## 第03步进行中/受阻 · SC-20261206-065
+
+新增真实前端模块组合的合成transport测试（createRequestController/createDictationPump/createDictationActions/页面reducer），不是独立重写行为模型。覆盖1/2/8段、精确事件对象ACK、静音、异ID、结束计数不符、上传失败、上传中取消等待消费者及Node实际stop、native close/Node stop失败、新会话准备及保留结果。有限脚本和每项3秒看门狗，无真实设备/ASR。
+
+专项矩阵53/53通过（新增链路10项）。首轮新增测试7通过/1取消：取消fixture未给activeRequest，导致抑制的queued事件无法排空；按实际取消协议补activeRequest及cancel回复，原3秒期限不变。日志/private/tmp/moss-r182-related.log及related-final/matrix.log。
+
+完整回归首2181/2150pass/27fail/4cancel、323384.08225ms/exit1；原设置复核2181/2158pass/22fail/1cancel、315979.849417ms/exit1。证据/private/tmp/moss-r182-full.log/.exit、confirm.log/.exit。复核包含native-open stand-in、模型ignore检查、hot-journal/recovery sync、build fingerprint/packager、sidecar协议/history/WAL/inventory/bootstrap、source comparison、dictation HTTP EOF等失败；根因未定位，不把跨模块失败归因于机器负载，也不放宽阈值或重试到绿覆盖历史。
+
+状态：第03步未完成、受阻；代码侧已完成2/24、剩余22，不进入第04步。解除条件：分析失败并在原设置下完整回归通过，保留失败及修复证据。无业务/原生代码改动，不重跑已通过专项、不重复构建/mac/Debug；未启动应用/读取模型/录音播放/权限操作。整功能/设备仍未验收，提交本批测试不表示步骤通过。
