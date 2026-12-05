@@ -1,3 +1,4 @@
+import { validAudioConfiguration } from '../audio-configuration.mjs';
 import { validDetailRequest } from '../history-detail.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import { validChatOptions } from '../chat-configuration.mjs';
@@ -95,6 +96,11 @@ export function createRequestController(invoke, publish, {
     cancelled = false;
     return command({ type: 'configure', ...options });
   }
+  function configureAudio(options) {
+    if (!validAudioConfiguration(options) || uploading || busy || waiting || state.activeRequest || state.queued) return Promise.resolve(false);
+    cancelled = false;
+    return command({ type: 'configureaudio', ...options });
+  }
   async function audio(samples) {
     if (!alive || uploading || busy || waiting || state.phase !== 'ready' || state.activeRequest || state.queued
         || !(samples instanceof Float32Array) || samples.length < 800 || samples.length > 384000) return false;
@@ -150,5 +156,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, audio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  return { open, text, audio, configureAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

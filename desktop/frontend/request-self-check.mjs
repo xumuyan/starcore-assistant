@@ -15,6 +15,22 @@ export async function runRequestSelfCheck(document) {
   open.click();
   await wait(() => document.querySelector('[data-request-phase]')?.dataset.requestPhase === 'ready');
   });
+  // Fixed synthetic path only; default bootstrap has no ASR factory and must fail.
+  await requestCheckStage('enable', async () => {
+    const state = document.querySelector('[data-request-phase]');
+    const field = document.querySelector('[data-audio-model]');
+    const enable = document.querySelector('[data-audio-enable]');
+    const disable = document.querySelector('[data-audio-disable]');
+    if (!field || !enable || !disable || !enable.disabled || disable.disabled || state.dataset.requestAudio !== '关闭') throw new Error('request control unavailable');
+    const before = Number(state.dataset.requestCompletionId || 0);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, '/synthetic/never-read.gguf');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(() => !enable.disabled);
+    enable.click();
+    await wait(() => Number(state.dataset.requestCompletionId) > before && state.dataset.requestComplete === 'failed'
+      && state.dataset.requestActive === '' && state.dataset.requestQueued === '0' && state.dataset.requestTransportPending === 'false');
+    if (field.value !== '' || state.dataset.requestAudio !== '未启用或状态未确认，请停止通信') throw new Error('unexpected text completion');
+  });
   // Synthetic credential only: enable never sends a request by itself. Disable
   // and drain configuration before any text, so this check cannot call gateway.
   await requestCheckStage('enable', async () => {

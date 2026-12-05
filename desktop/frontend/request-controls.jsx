@@ -1,3 +1,4 @@
+import { validAudioConfiguration } from '../audio-configuration.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
@@ -26,6 +27,9 @@ export function RequestControls({ onOpen }) {
   const navigation = useRef(createHistoryNavigation());
   const [historyNavigation, setHistoryNavigation] = useState(navigation.current.snapshot());
   const [historyError, setHistoryError] = useState(false);
+  const [audioStatus, setAudioStatus] = useState('关闭');
+  const [audioModel, setAudioModel] = useState('');
+  const audioRequest = useRef(null);
   const [network, setNetwork] = useState('关闭');
   const [key, setKey] = useState('');
   const [model, setModel] = useState('gpt-6-astra');
@@ -40,6 +44,11 @@ export function RequestControls({ onOpen }) {
       // ACK remains in the matching layout effect, never before DOM commit.
       flushSync(() => {
       setState(next);
+      if (audioRequest.current === 'pending' && next.activeRequest) audioRequest.current = next.activeRequest;
+      if (next.event?.name === 'audio-enabled') setAudioStatus('已启用');
+      if (next.event?.name === 'audio-disabled') setAudioStatus('关闭');
+      if (next.completion?.request === audioRequest.current && next.completion.outcome !== 'completed') { setAudioStatus('未启用或状态未确认，请停止通信'); audioRequest.current = null; }
+      if (next.phase === 'error') setAudioStatus('通信未确认，请停止通信');
       if (inventoryRequest.current === 'pending' && next.activeRequest) inventoryRequest.current = next.activeRequest;
       if (next.event?.type === 'inventory') { setInventory(next.event); setInventoryStatus('仅目录布局，未认证；选择不会恢复'); }
       if (next.completion?.request === inventoryRequest.current && next.completion.outcome !== 'completed') { setInventory(null); setInventoryStatus('查询未完成，不代表没有记录'); inventoryRequest.current = null; }
@@ -74,7 +83,7 @@ export function RequestControls({ onOpen }) {
   const validModel = validChatOptions({ enabled: false, key: '', model });
   const event = state.event;
   const content = event?.type === 'inventory' ? '隔离候选清单已读取（未认证）' : event?.type === 'storage' ? `当前隔离编号：${event.id}` : event?.type === 'historydetail' ? '当前记录分段已读取' : event?.type === 'history' ? '当前会话历史已读取' : event?.type === 'message' ? event.content : event?.type === 'state' ? event.name : event ? '本地服务错误' : '';
-  return <section className="probe-request" aria-label="隔离文本验证" data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
+  return <section className="probe-request" aria-label="隔离文本验证" data-request-audio={audioStatus} data-request-network={network} data-request-phase={state.phase} data-request-transport-pending={state.transportPending ? 'true' : 'false'} data-request-active={state.activeRequest ?? ''} data-request-completion-id={state.completion?.request ?? ''} data-request-complete={state.completion?.outcome ?? ''} data-request-queued={state.queued ?? 0}>
     <p>隔离文本验证：默认不联网；不启用麦克风、不读取旧历史。</p>
     <Button size="sm" data-request-open disabled={state.phase !== 'disabled'} onClick={open}>打开隔离会话</Button>
     <details><summary>隔离会话恢复（显式编号）</summary>
@@ -105,6 +114,20 @@ export function RequestControls({ onOpen }) {
       }}>保留原库，从回滚日志/WAL恢复副本</Button>
       <p>仅离线且非当前编号；原库和日志不改动。支持完整rollback journal或WAL；WAL校验失败或尾部不完整会拒绝，不静默丢弃记录；SHM仅在副本重建。副本完整认证后切换到新编号；取消可能发生在副本保留或切换之后，不等于回滚。异常进程退出可能留下recovery临时目录，不自动扫描或删除。</p>
       <p>恢复会逐批认证全部密文，可取消；支持上限为64 MiB数据库、5万条、单条密文256 KiB及10秒校验预算，超限拒绝而不截断原记录。认证在独立工作线程执行，取消或超时请求终止后仍等待实际退出；系统I/O阻塞不保证即时终止；不是崩溃修复或旧数据迁移。恢复后联网仍关闭；以后启用联网会发送恢复的上下文，可能产生费用。</p>
+    </details>
+    <details><summary>本会话音频设置（默认关闭）</summary>
+      <p>仅本隔离会话使用，不保存路径、不扫描真实模型，不申请麦克风权限。目前默认服务缺少ASR工厂，启用会失败；此入口不代表语音已可用。</p>
+      <label>模型绝对路径<input data-audio-model autoComplete="off" maxLength={4096} value={audioModel} onChange={event => setAudioModel(event.target.value)} /></label>
+      <p role="status">本会话音频：{audioStatus}</p>
+      <Button size="sm" data-audio-enable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued || !validAudioConfiguration({ enabled: true, modelPath: audioModel })} onClick={() => {
+        const modelPath = audioModel; setAudioModel(''); audioRequest.current = 'pending'; setAudioStatus('等待服务确认');
+        void controller.current?.configureAudio({ enabled: true, modelPath });
+      }}>尝试启用本会话音频</Button>
+      <Button size="sm" data-audio-disable disabled={state.phase !== 'ready' || state.transportPending || !!state.activeRequest || !!state.queued} onClick={() => {
+        setAudioModel(''); audioRequest.current = 'pending'; setAudioStatus('等待服务确认');
+        void controller.current?.configureAudio({ enabled: false, modelPath: '' });
+      }}>关闭本会话音频</Button>
+      <p>仅服务成功事件确认启用或关闭。失败不代表原生资源已释放；可停止通信结束隔离会话。</p>
     </details>
     <p>本会话联网：{network}</p>
     <details><summary>会话联网设置（默认关闭）</summary>
