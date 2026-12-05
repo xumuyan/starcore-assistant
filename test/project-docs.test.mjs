@@ -1558,6 +1558,6 @@ test('remaining code roadmap has stable numbered scope and separates device acce
  const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
  const rows=[...roadmap.matchAll(/^\| (\d{2}) \|/gm)].map(m=>Number(m[1]));
  assert.deepEqual(rows,Array.from({length:24},(_,i)=>i+1));
- for(const term of ['总计24步，代码侧已完成1步，剩余23步','当前完成第1步','下一步第2步','编号映射','不静默改分母','先全部逻辑代码与代码侧测试','代码后独立阶段','右Ctrl','Esc','“沐言”','完整复制回退','代码阶段放行审查'])assert.ok(roadmap.includes(term),term);
+ for(const term of ['总计24步，代码侧已完成2步，剩余22步','当前完成第2步','下一步第3步','编号映射','不静默改分母','先全部逻辑代码与代码侧测试','代码后独立阶段','右Ctrl','Esc','“沐言”','完整复制回退','代码阶段放行审查'])assert.ok(roadmap.includes(term),term);
  assert.match(read('PLAN.md'),/24步详细清单.*2026-12-06-code-roadmap\.md/);
 });

@@ -1,6 +1,6 @@
 import { NativeDictationControls } from './native-dictation-controls.jsx';
 import { DictationControls } from './dictation-controls.jsx';
-import { initialDictationView, reduceDictationView, settleDictationStop } from './dictation-view.mjs';
+import { initialDictationView, reduceDictationView, settleDictationStop, beginDictationPrepare, failDictationPrepare } from './dictation-view.mjs';
 import { validAudioConfiguration } from '../audio-configuration.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import React, { useState, useRef, useLayoutEffect } from 'react';
@@ -153,12 +153,12 @@ export function RequestControls({ onOpen }) {
       }}>关闭本会话音频</Button>
       <p>仅服务成功事件确认启用或关闭。失败不代表原生资源已释放；可停止通信结束隔离会话。</p>
     </details>
-    <NativeDictationControls onStopping={beginStop} onStopped={endStop} stopNode={()=>controller.current?.stopDictationAndDrain()} view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
+    <NativeDictationControls key={dictation.id??'no-session'} onStopping={beginStop} onStopped={endStop} stopNode={()=>controller.current?.stopDictationAndDrain()} view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
     <DictationControls view={dictation} state={state} resultRef={dictationShown}
       configure={enabled => { dictationRequest.current='pending'; void controller.current?.configureDictation(enabled); }}
-      prepare={id => controller.current?.prepareDictation(id)}
+      prepare={async id => {const owner=controller.current;try{const ok=await owner?.prepareDictation(id);if(!ok&&controller.current===owner)setDictation(view=>failDictationPrepare(view,id));return ok;}catch{if(controller.current===owner)setDictation(view=>failDictationPrepare(view,id));return false;}}}
       stop={stopVisibleDictation}
-      onPreparedIntent={id => { dictationRequest.current='pending'; setDictation(view=>({...view,id,phase:'preparing'})); }}
+      onPreparedIntent={id => { dictationRequest.current='pending'; setDictation(view=>beginDictationPrepare(view,id)); }}
       onStopIntent={() => {}} />
     <p>本会话联网：{network}</p>
     <details><summary>会话联网设置（默认关闭）</summary>

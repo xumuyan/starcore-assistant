@@ -18,7 +18,7 @@ export function DictationControls({ view, state, configure, prepare, stop, onPre
     <p role="status" data-dictation-status data-dictation-phase={view.phase}>{labels[view.phase] ?? '听写状态未确认'}</p>
     <Button size="sm" data-dictation-enable disabled={!idle || view.enabled} onClick={() => configure(true)}>启用独立听写</Button>
     <Button size="sm" data-dictation-disable disabled={!idle || !view.enabled || !!view.id} onClick={() => configure(false)}>关闭独立听写</Button>
-    <Button size="sm" data-dictation-prepare disabled={!idle || !view.enabled || !!view.id} onClick={() => { const id=crypto.randomUUID(); onPreparedIntent(id); void prepare(id); }}>准备识别会话（不收音）</Button>
+    <Button size="sm" data-dictation-prepare disabled={!idle || !view.enabled || !!view.id || view.phase!=='idle'} onClick={() => { const id=crypto.randomUUID(); onPreparedIntent(id); void prepare(id); }}>准备识别会话（不收音）</Button>
     <Button size="sm" data-dictation-stop disabled={state.phase !== 'ready' || !view.id || view.phase==='stopping'} onClick={() => { onStopIntent(); void stop(); }}>停止听写会话</Button>
     <section ref={resultRef} data-dictation-result data-dictation-revision={view.revision ?? ''} aria-label="独立听写结果">
       <p style={{whiteSpace:'pre-wrap'}}>{view.text || '尚无识别结果'}</p>

@@ -2,8 +2,8 @@
 export const initialDictationView = () => ({ enabled: false, id: null, phase: 'disabled', text: '', revision: null });
 export function reduceDictationView(view, event) {
   if (view.phase==='stopping'||view.phase==='uncertain') return view;
-  if (event?.type === 'state' && event.name === 'dictation-enabled') return { ...view, enabled: true, phase: 'idle' };
-  if (event?.type === 'state' && event.name === 'dictation-disabled') return { ...initialDictationView(), text: view.text, revision: view.revision };
+  if (!view.id && event?.type === 'state' && event.name === 'dictation-enabled') return { ...view, enabled: true, phase: 'idle' };
+  if (!view.id && event?.type === 'state' && event.name === 'dictation-disabled') return { ...initialDictationView(), text: view.text, revision: view.revision };
   if (!view.id || event?.id !== view.id) return view;
   switch (event.type) {
     case 'dictationReady': return { ...view, phase: 'ready' };
@@ -31,4 +31,12 @@ export function createResultCopy(write, publish) {
 export function settleDictationStop(view,id,success){
  if(view.id!==id||view.phase!=='stopping')return view;
  return success===true?{...view,enabled:false,id:null,phase:'stopped'}:{...view,phase:'uncertain'};
+}
+
+export function beginDictationPrepare(view,id){
+ if(!view.enabled||view.id||view.phase!=='idle'||typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return view;
+ return {...view,id,phase:'preparing'};
+}
+export function failDictationPrepare(view,id){
+ return view.id===id&&view.phase==='preparing'?{...view,phase:'uncertain'}:view;
 }
