@@ -1548,3 +1548,8 @@ test('native Node transfer evidence distinguishes commit from ASR and keeps canc
  const evidence=read('docs/verification/2026-12-05-native-node-audio-transfer.md');
  for(const phrase of ['SC-20261205-051','commit不是ASR完成','最多49次原有3s','合成Node Reply','T1未整体验收','完整复制回退'])assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('native dictation page evidence retains synthetic transport and incomplete full voice scope',()=>{
+ const evidence=read('docs/verification/2026-12-05-native-dictation-page-binding.md');
+ for(const term of ['SC-20261205-052','DOM-before-ACK','SQLite ExperimentalWarning','未执行实际Tauri invoke','完整复制回退','T1未整体验收'])assert.ok(evidence.includes(term),term);
+});

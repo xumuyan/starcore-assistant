@@ -18,13 +18,13 @@ export function createRequestController(invoke, publish, {
       timer = schedule(() => { void command({ type: 'poll' }); }, 50);
     }
   }
-  async function command(payload) {
+  async function command(payload, native = null) {
     if (!alive || busy || state.phase !== 'ready') return false;
     busy = true; unschedule(timer);
     if (!state.transportPending) update({ transportPending: true });
     const session = state.session;
     try {
-      const reply = await invoke('sidecar_request', { session, command: payload });
+      const reply = native ? await invoke('voice_transfer', {session,...native}) : await invoke('sidecar_request', { session, command: payload });
       trace('received', reply.event?.type ?? 'none');
       if (!alive || state.session !== session) return false;
       if (reply.session !== session) throw new Error('stale response');
@@ -114,6 +114,17 @@ export function createRequestController(invoke, publish, {
     if (!dictationID(id) || !Number.isInteger(index) || index < 0 || index >= 8) return Promise.resolve(false);
     return uploadAudio(samples, {type:'dictationbegin', id, index});
   }
+  async function nativeAudio(id, dictation) {
+    if (!dictationID(id) || typeof dictation !== 'boolean' || !alive || uploading || busy || waiting || state.phase !== 'ready' || state.activeRequest || state.queued) return false;
+    const owner={cancelled:false}; uploading=owner;cancelled=false;
+    try {
+      const accepted=await command(null,{id,dictation});
+      // Cancellation can precede admission identity. Once the native transaction
+      // settles, cancel the actual Node request, never release it speculatively.
+      if(owner.cancelled && alive && state.activeRequest && !owner.cancelWithIdentity && !busy) await command({type:'cancel',request:state.activeRequest});
+      return accepted && !owner.cancelled;
+    } finally {if(uploading===owner)uploading=null;later();}
+  }
   function audio(samples) { return uploadAudio(samples, {type:'audiobegin'}); }
   async function uploadAudio(samples, begin) {
     if (!alive || uploading || busy || waiting || state.phase !== 'ready' || state.activeRequest || state.queued
@@ -170,5 +181,5 @@ export function createRequestController(invoke, publish, {
     return command({ type: 'cancel', request });
   }
   function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, audio, configureAudio, configureDictation, prepareDictation, finishDictation, stopDictation, dictationAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  return { open, text, audio, nativeAudio, configureAudio, configureDictation, prepareDictation, finishDictation, stopDictation, dictationAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

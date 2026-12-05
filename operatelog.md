@@ -4053,3 +4053,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：初native93/93、5.02s/0，mode/stale修正后93/93、5.16s/0，实际临时helper沿用显式/tmp/moss-r14-audit.rbbPGV/helper；新增3上传单测为合成Node Reply，不冒充真实PCM到Node端到端。相关初2/2、116.849583ms/0；最终相关文档228/228、735.614333ms/0。首次完整2135/2134pass/1fail/245329.857958ms/1，maximum-row14767.180125ms失败，原因未定位；最终完整2135/2135、176291.3825ms/0。Debug3m55s/0、mac非安装/0有RUST_HOST_READY/APP_BUILT。git diff --check通过。日志/private/tmp/moss-r168-*。未执行WebView/实际Tauri invoke/真实设备验收。
 - 遗留问题：T1未整体验收，两项完整目标仍未完成。页面未调用新transfer、ASR显式工厂/有效模型/native依赖包装、真实PCM到Node实测、整体取消时延、沐言唤醒回答播放字幕继续停止、独立右Ctrl/Esc安全跨应用插入和完整复制回退、正常权限设备/原功能现场回归待继续，不缩小范围。历史锁/恢复失败未证明根因。未读.local/私人模型配置、不安装替换现用MuYan.app、不录音播放/启用热键/权限变更，微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-051] transfer retained native PCM into locked Node upload。
+
+## SC-20261205-052 隔离听写页绑定原生命令及上传ACK
+
+- 北京时间：2026-12-05 17:43:38 +08:00（日志记录，非设备验收）。
+- 修改或新增：RequestController.nativeAudio复用command单IPC/发布/poll/DOM对象commit/ACK取消链路，voice_transfer只携session/id/dictation。RequestControls新增NativeDictationControls显式start/finish/stop/next/transfer与dictationfinish(count)，默认不自动poll/录音/热键/权限请求。匹配recordingEnded且待音频清空才finalize，同一ID只start一次，不盲目重开index0。新增4测试与文档/计划。
+- 遇到的难题：native上传期间取消尚无Node request；回执可能含需要DOM提交后ACK的event；结束收音和识别结束不是同一事实。第16轮独立2135/2134pass/1fail为SQLite stderr警告，不同于恢复超时。
+- 处理方式：uploading/busy保留至回执；取消等真实身份后发送cancel且不发布晚结果，dispose仅抑制更新不冒充native停止。使用原事件对象/布局提交后ACK，不自动确认拷贝对象。明确两个停止动作差异和手动poll性质。保留第16轮失败/原stderr断言，不屏蔽警告、不宣称修复根因。
+- 验证结果：初专项25/25、743.530708ms/0；含文档251/251、964.530416ms/0。结束保护后专项文档230/230、3178.394375ms/0，probe前端构建/0。完整2140/2140、220522.596958ms/0，无fail/cancel/skip，此次未复现SQLite警告不代表根因已闭环。Debug3m17s/0（结束保护在构建启动后单独probe build覆盖）。git diff --check通过。仅frontend无native源码改动，未重复native/mac；未执行新WebView/实际Tauri invoke/设备验收。日志/private/tmp/moss-r169-*。
+- 遗留问题：两功能完整目标不变且未交付，T1未整体验收。当前只是隔离settings显式手动听写，非正式主页面自动语音闭环；createASR显式工厂/有效模型/native包装、真实PCM到Node识别、整体取消时延、沐言唤醒对话播放字幕继续停止、右Ctrl/Esc焦点安全插入/完整复制回退与正常权限设备/原功能现场回归待继续。未读.local/私人配置模型、不替换现用MuYan.app、不录音播放/启用热键或权限变更，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-052] bind explicit native dictation actions to request ACK flow。

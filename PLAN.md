@@ -41,6 +41,8 @@
 
 051代码检查点：新增debug/settings voice_transfer直接在Rust worker将完整单槽PCM送现有Node begin/chunk/commit，sidecar单锁覆盖上传，业务UUID/mode/outer request身份校验、失败实际退役无自动重试。见[原生Node上传](docs/verification/2026-12-05-native-node-audio-transfer.md)。native93/93含合成Node回执上传测试，尚无真实native PCM→真实Node端到端/ASR/页面调用/整体取消时延或设备验收；两个完整功能仍未完成且不勾选，继续显式ASR与正式页面闭环/独立安全输出。
 
+052页面接线检查点：隔离settings新增显式原生听写start/finish/stop/next及transfer→RequestController普通poll/DOM/ACK接线与dictationfinish(count)。默认无录音/权限/热键，卸载不冒充stop。见[原生听写页面接线](docs/verification/2026-12-05-native-dictation-page-binding.md)。仅合成invoke+真实controller测试，非实际Tauri invoke/ASR/正式主页面或设备验收；完整两功能未完成。第16轮独立2134/2135 SQLite警告与恢复超时分别保留，不能沿用绿结果宣称验收。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。
