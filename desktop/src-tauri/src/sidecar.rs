@@ -332,6 +332,25 @@ pub mod tests {
         assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
         crate::isolation::tests::contender(&area.0, true);
     }
+    #[test] fn typed_audio_configuration_reaches_child_but_default_factory_stays_unavailable() {
+        let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
+        bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();
+        // Native validation refuses before writing or consuming request identity.
+        assert!(bridge.request(&id, Request::Audiobegin { bytes: 3 }).is_err());
+        assert!(bridge.request(&id, Request::Audiochunk { request: 1, offset: 0, data: "invalid".into() }).is_err());
+        let reply = bridge.request(&id, Request::Configureaudio { enabled: true, model_path: "/synthetic/never-read.gguf".into() }).unwrap();
+        assert_eq!(reply.active_request, Some(1));
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            let reply = bridge.request(&id, Request::Poll {}).unwrap();
+            assert!(!serde_json::to_string(&reply).unwrap().contains("never-read"));
+            assert!(reply.event.is_none());
+            if let Some(completion) = reply.completion { assert!(matches!(completion.outcome, crate::request_protocol::Outcome::Failed)); break; }
+            assert!(Instant::now() < deadline); thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(bridge.stop().unwrap().stop_outcome, Some(StopOutcome::Graceful));
+        crate::isolation::tests::contender(&area.0, true);
+    }
     #[test] fn typed_configuration_is_session_bound_and_never_echoes_credentials() {
         let area = crate::isolation::tests::Area::new(); let bridge = Bridge::default();
         bridge.start(node(), area.0.clone()).unwrap(); let id = bridge.open_requests().unwrap();

@@ -9,10 +9,31 @@ pub fn identity(value: &str) -> bool {
 fn retained_id(id: &str) -> bool {
     id.len() == 14 && id.starts_with("service-") && id[8..].bytes().all(|c| c.is_ascii_alphanumeric())
 }
+// Decode at most one 32KiB slice. Canonical padding is checked before use.
+fn valid_pcm_chunk(data: &str, offset: u64) -> bool {
+    let input = data.as_bytes();
+    if input.is_empty() || input.len() > 43692 || input.len() % 4 != 0 { return false; }
+    let digit = |c:u8| -> Option<u32> { match c { b'A'..=b'Z'=>Some((c-b'A') as u32), b'a'..=b'z'=>Some((c-b'a'+26) as u32), b'0'..=b'9'=>Some((c-b'0'+52) as u32), b'+'=>Some(62), b'/'=>Some(63), _=>None } };
+    let mut bytes=Vec::with_capacity(32768);
+    for (i, group) in input.chunks_exact(4).enumerate() {
+        let (Some(a),Some(b))=(digit(group[0]),digit(group[1])) else { return false; };
+        let last=(i+1)*4==input.len();
+        let c=if group[2]==b'=' { if !last || group[3]!=b'=' || b & 15 != 0 {return false;} 0 } else { let Some(v)=digit(group[2]) else {return false;}; v };
+        let d=if group[3]==b'=' {if !last || (group[2]!=b'=' && c & 3 != 0) {return false;} 0} else {let Some(v)=digit(group[3]) else {return false;}; v};
+        let word=(a<<18)|(b<<12)|(c<<6)|d;
+        bytes.push((word>>16) as u8);
+        if group[2]!=b'=' {bytes.push((word>>8) as u8);}
+        if group[3]!=b'=' {bytes.push(word as u8);}
+    }
+    bytes.len() >= 4 && bytes.len() <= 32768 && bytes.len()%4==0 && offset + bytes.len() as u64 <=1536000
+        && bytes.chunks_exact(4).all(|b| {let v=f32::from_le_bytes([b[0],b[1],b[2],b[3]]);v.is_finite() && v.abs()<=2.0})
+}
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Request {
     Text { text: String }, Poll {},
+    Configureaudio { enabled: bool, #[serde(rename = "modelPath")] model_path: String },
+    Audiobegin { bytes: u64 }, Audiochunk { request: u64, offset: u64, data: String }, Audiocommit { request: u64 },
     History { before: u64, #[serde(default, skip_serializing_if = "Option::is_none")] query: Option<String> },
     Historydetail { row: u64, offset: u64 },
     Clearhistory { id: String, confirmed: bool },
@@ -24,6 +45,13 @@ impl Request {
     pub fn valid(&self) -> bool {
         let positive = |n: u64| n > 0 && n <= MAX_SAFE;
         match self {
+            Self::Configureaudio { enabled, model_path } => if *enabled {
+                model_path.encode_utf16().count() <= 4096 && std::path::Path::new(model_path).is_absolute()
+                    && !model_path.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
+            } else { model_path.is_empty() },
+            Self::Audiobegin { bytes } => (3200..=1536000).contains(bytes) && bytes % 4 == 0,
+            Self::Audiochunk { request, offset, data } => positive(*request) && *offset < 1536000 && offset % 4 == 0 && valid_pcm_chunk(data, *offset),
+            Self::Audiocommit { request } => positive(*request),
             Self::Text { text } => !text.trim().is_empty() && text.encode_utf16().count() <= 8000 && text.len() <= 24_000,
             Self::Configure { enabled, key, model } => {
                 let key_valid = if *enabled { !key.is_empty() && key.len() <= 4096 && key.bytes().all(|c| (0x21..=0x7e).contains(&c)) } else { key.is_empty() };
@@ -260,5 +288,43 @@ mod detail_tests {
         reply.event.as_mut().unwrap().query=Some("mixed".into());assert!(!reply.valid("s",1));
         reply.event.as_mut().unwrap().query=None;reply.event.as_mut().unwrap().kind="history".into();assert!(!reply.valid("s",1));
         assert!(serde_json::from_str::<Reply>(&raw.replace("\"row\":1","\"path\":\"private\",\"row\":1")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod audio_tests {
+    use super::*;
+    fn valid(value: serde_json::Value) -> bool {
+        serde_json::from_value::<Request>(value).is_ok_and(|request| request.valid())
+    }
+    #[test] fn audio_commands_are_bounded_and_closed() {
+        use serde_json::json;
+        for bytes in [3200, 32768, 1536000] { assert!(valid(json!({"type":"audiobegin","bytes":bytes}))); }
+        for bytes in [0,3196,3201,1536004] { assert!(!valid(json!({"type":"audiobegin","bytes":bytes}))); }
+        assert!(valid(json!({"type":"configureaudio","enabled":true,"modelPath":"/synthetic/model.gguf"})));
+        assert!(valid(json!({"type":"configureaudio","enabled":false,"modelPath":""})));
+        for path in ["", "relative", "/bad\npath"] { assert!(!valid(json!({"type":"configureaudio","enabled":true,"modelPath":path}))); }
+        assert!(!valid(json!({"type":"configureaudio","enabled":false,"modelPath":"/model"})));
+        assert!(!valid(json!({"type":"configureaudio","enabled":true,"modelPath":"/model","extra":true})));
+        assert!(valid(json!({"type":"audiocommit","request":1})));
+        for request in [0,MAX_SAFE+1] { assert!(!valid(json!({"type":"audiocommit","request":request}))); }
+        assert!(!valid(json!({"type":"audiocommit","request":1,"data":"AAAA"})));
+    }
+    #[test] fn chunks_refuse_noncanonical_encoding_and_invalid_pcm() {
+        use serde_json::json;
+        let chunk=|data: String, offset:u64| json!({"type":"audiochunk","request":1,"offset":offset,"data":data});
+        // 3200 zero bytes: 1066 complete groups then two zero bytes.
+        let data=format!("{}AAA=","AAAA".repeat(1066));
+        assert!(valid(chunk(data.clone(),0)));
+        assert!(!valid(chunk(data.clone(),1)));
+        assert!(!valid(chunk(data.clone(),1536000)));
+        for bad in [format!("{data}\n"),format!("{}AAB=","AAAA".repeat(1066)),"AAAA".repeat(10924),"AAAA".into()] { assert!(!valid(chunk(bad,0))); }
+        // NaN / infinity / 3.0 little endian followed by zeros.
+        for prefix in ["AADAfwAA", "AACAfwAA", "AABAQAAA"] {
+            let mut bad=data.clone(); bad.replace_range(..8,prefix); assert!(!valid(chunk(bad,0)));
+        }
+        let maximum=format!("{}AAA=","AAAA".repeat(10922));
+        assert!(valid(chunk(maximum.clone(),0)));
+        assert!(serde_json::to_string(&chunk(maximum,0)).unwrap().len()+100<65536);
     }
 }

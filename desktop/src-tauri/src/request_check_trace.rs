@@ -2,9 +2,10 @@
 use std::collections::VecDeque;
 use crate::request_protocol::{Request, Reply};
 #[derive(Clone, Copy)]
-pub enum Kind { Open, Text, Poll, History, Historydetail, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
+pub enum Kind { Configureaudio, Audiobegin, Audiochunk, Audiocommit, Open, Text, Poll, History, Historydetail, Clearhistory, Inventory, Storage, Restore, Recover, Enable, Disable, Ack, Cancel }
 impl Kind {
     pub fn of(request: &Request) -> Self { match request {
+        Request::Configureaudio {..} => Self::Configureaudio, Request::Audiobegin {..} => Self::Audiobegin, Request::Audiochunk {..} => Self::Audiochunk, Request::Audiocommit {..} => Self::Audiocommit,
         Request::Historydetail {..} => Self::Historydetail,
         Request::Clearhistory {..} => Self::Clearhistory,
         Request::Text {..} => Self::Text, Request::Poll {} => Self::Poll,
@@ -14,7 +15,7 @@ impl Kind {
         Request::Configure {enabled:false,..} => Self::Disable,
         Request::Ack {..} => Self::Ack, Request::Cancel {..} => Self::Cancel,
     }}
-    fn word(self) -> &'static str { match self { Self::Historydetail=>"historydetail",Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
+    fn word(self) -> &'static str { match self { Self::Configureaudio=>"configureaudio", Self::Audiobegin=>"audiobegin", Self::Audiochunk=>"audiochunk", Self::Audiocommit=>"audiocommit", Self::Historydetail=>"historydetail",Self::Clearhistory=>"clearhistory",Self::Open=>"open",Self::Text=>"text",Self::Poll=>"poll",Self::History=>"history",Self::Inventory=>"inventory",Self::Storage=>"storage",Self::Restore=>"restore",Self::Recover=>"recover",Self::Enable=>"enable",Self::Disable=>"disable",Self::Ack=>"ack",Self::Cancel=>"cancel" } }
 }
 #[derive(Clone, Copy)]
 pub enum Boundary { Enter, Worker, Paced, Locked, Written, Received, Validated, Retiring, Retired, Returned, Failed }
@@ -33,6 +34,13 @@ impl Trace {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn audio_trace_never_contains_models_or_pcm() {
+        let mut trace=Trace::default();
+        for request in [Request::Configureaudio{enabled:true,model_path:"/private/synthetic.gguf".into()}, Request::Audiobegin{bytes:3200}, Request::Audiochunk{request:1,offset:0,data:"private-pcm".into()},Request::Audiocommit{request:1}] {
+            trace.record(Kind::of(&request),Boundary::Enter,None);
+        }
+        assert_eq!(trace.markers(),vec!["T1_REQUEST_BOUNDARY configureaudio enter 0000","T1_REQUEST_BOUNDARY audiobegin enter 0000","T1_REQUEST_BOUNDARY audiochunk enter 0000","T1_REQUEST_BOUNDARY audiocommit enter 0000"]);
+    }
     #[test] fn ring_retains_only_last_sixteen_fixed_records() {
         let mut trace=Trace::default();trace.record(Kind::Open,Boundary::Enter,None);
         for _ in 0..17 {trace.record(Kind::Poll,Boundary::Worker,None);}
