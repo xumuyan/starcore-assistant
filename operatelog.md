@@ -3983,3 +3983,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：初版Rust合成5/5；实际Swift辅助路径全native86/86、4.85s/0，VOICE_HELPER_OWNERSHIP PASS/0；相关JS12/12、581.544542ms/0；文档218/218、2531.647708ms/0。完整2116/2116、195477.055708ms/0，无fail/cancel/skip；完整启动早于新增文档断言，该断言另由文档测试覆盖。debug --no-bundle/0（2m40s）、mac --ui-only --no-install/0，仅本地构建未安装。git diff --check通过，未放宽测试截止/并发。真实helper测试只status/禁用热键/EOF，不录音播放或权限请求，PCM来自合成测试。原生dead_code及旧Swift弃用警告未隐藏。
 - 遗留问题：未接Tauri命令/包内资源/ASR工厂模型/音频送入Node/正式页面/跨应用插入复制回退；沐言唤醒回答播放字幕继续停止完整闭环仍未完成，真实麦克风/播放/右Ctrl/Esc/跨应用未设备验收。完整两功能及T1不勾选。历史失败根因不因本轮绿而闭环。生产MuYan.app/.local/私人配置模型不读取不更改、微信停用保持。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-044] validate native voice identity and bounded PCM streams。
+
+## SC-20261205-045 工具链选择与构建错误诊断
+
+- 北京时间：2026-12-05 15:44:00 +08:00（日志编写时间，非设备验收时间）。
+- 修改或新增：仓库rust-toolchain.toml固定既有1.100.0/minimal；client/rust_build.py包装mac Rust构建，--locked/300s，明确保留release符号，转发诊断并对退出0的post-link错误fail closed。新增失败诊断/HUD测试、证据及计划。
+- 遇到的难题：独立第8轮完整2116/2064pass/52fail/exit1含stable缺manifest，mac exit0含rust-objcopy/libLLVM loader失败；实际objcopy --version复现相同错误，不能以退出0冒充干净构建。仓库外临时项目不继承toolchain文件。
+- 处理方式：不修改用户全局stable/安装、不补软链，仓库固定既有版本；mac保留符号避免损坏strip工具，并拒绝相同错误诊断。临时项目测试仍需显式RUSTUP_TOOLCHAIN=1.100.0。第10轮先核对仍在运行的进程并等待，没有重复启动未结束检查。
+- 验证结果：相关3/3、422.430083ms/0；文档219/219、2577.633167ms/0。首轮完整2119/2106pass/13fail/0cancel/291212.096542ms/exit1；不与构建并行的复核2119/2118pass/1fail/0cancel/175448.217042ms/exit1（仓库外vendor临时cargo选stable）；显式环境最终2119/2119、204098.003167ms/exit0，无fail/cancel/skip。mac --ui-only --no-install实际exit0，RUST_HOST_READY/APP_BUILT且无objcopy/LLVM异常，未安装。诊断测试故意构造的错误文字不等于真实构建错误。git diff --check通过，未放宽截止/并发/原断言。
+- 遗留问题：首轮另外12项和历史52项全部根因未闭环，绿复核不能替代诊断。本批未接Tauri/包内helper/ASR模型/Node音频/正式页面/跨应用插入复制回退，两功能及真实收音播放右Ctrl/Esc跨应用未验收，T1未整体验收。生产MuYan.app/.local/私人模型配置未读未改，微信停用保持。
+- 对应 Git 提交：本条所在提交，fix: [SC-20261205-045] pin workspace Rust and reject broken post-link diagnostics。044已普通补推并核实远端2384896b13ca7498130d83c65c01da906b3c7926，未强推。

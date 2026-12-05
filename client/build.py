@@ -81,7 +81,8 @@ subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=T
 # cargo 缺失时跳过并提示（不阻塞构建）；编译失败则中止。二进制不入包，仅作为后续阶段的产物。
 cargo = shutil.which('cargo')
 if cargo:
-    subprocess.run([cargo, 'build', '--release', '--quiet'], cwd=str(root / 'rust-host'), check=True)
+    from rust_build import build_rust_host
+    build_rust_host(cargo, root / 'rust-host')
     rust_binary = root / 'rust-host' / 'target' / 'release' / 'moss-host'
     if not rust_binary.exists():
         raise SystemExit('Rust 宿主编译后未找到二进制：' + str(rust_binary))

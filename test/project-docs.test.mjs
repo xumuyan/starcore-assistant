@@ -1513,3 +1513,8 @@ test('native audio stream evidence distinguishes synthetic PCM from complete voi
  const evidence=read('docs/verification/2026-12-05-native-audio-stream.md');
  for(const phrase of ['SC-20261205-044','native合成事件不代表真实麦克风','未接Tauri命令/打包','T1未整体验收','单段待消费','实际回收','不是内存安全擦除']) assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('toolchain build checkpoint preserves independent failures and unaccepted voice scope',()=>{
+ const evidence=read('docs/verification/2026-12-05-build-toolchain-diagnostics.md');
+ for(const phrase of ['SC-20261205-045','52fail','libLLVM.dylib','不修改用户安装','STRIP=none','完整两功能仍未完成','T1未整体验收','未强推']) assert.ok(evidence.includes(phrase),phrase);
+});
