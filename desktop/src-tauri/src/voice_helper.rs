@@ -39,6 +39,7 @@ impl VoiceHelper {
         if kind=="stop" { self.audio=None; }
         self.stream=next; Ok(())
     }
+    pub fn audio_identity(&self)->Option<&str> { self.audio.as_ref().map(|audio|audio.id.as_str()) }
     pub fn audio_pending(&self)->bool { self.audio.is_some() }
     /// Readiness only: idle silence does not consume the bounded 3s frame deadline.
     pub fn event_ready(&self)->Result<bool,String> {

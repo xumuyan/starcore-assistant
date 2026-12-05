@@ -4043,3 +4043,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：本轮实际临时helper /tmp/moss-r14-audit.rbbPGV/helper与明确Node/Rust环境原生90/90、4.91s/0；相关10/10、507.405416ms/0，含文档234/234、3807.340959ms/0。完整2133/2133、207207.691125ms/0，无fail/cancel/skip（新增文档断言另行相关覆盖）。mac --ui-only --no-install/0有RUST_HOST_READY/APP_BUILT；git diff --check通过。未执行新Debug/WebView/真机，不把历史结果当本轮结果。
 - 遗留问题：未证明历史锁失败唯一根因；两项语音完整目标仍未完成，T1未整体验收。下一步继续PCM到Node及settlement、显式ASR工厂有效模型、页面业务/沐言对话播放字幕继续停止、独立右Ctrl/Esc安全跨应用插入与完整复制回退和正常权限设备/原功能现场回归，不以回归修正替代完整目标。生产MuYan.app/.local/私人配置模型未读未改、微信停用不变。
 - 对应 Git 提交：本条所在提交，fix: [SC-20261205-050] guard signing fixture descriptor spawn window。
+
+## SC-20261205-051 完整原生PCM直接上传Node
+
+- 北京时间：2026-12-05 17:31:20 +08:00（日志记录，非设备验收）。
+- 修改或新增：新增debug/settings voice_transfer(session,id,dictation)、ACL/生成权限；VoiceBridge worker匹配UUID后取完整Audio直接调用sidecar.upload_native；Audio增加mode防错投。新voice_upload模块复用现有begin/chunk/commit，单sidecar锁保护整个上传，重新校验预算/连续offset/业务ID/mode，绑定Node admitted request，不经renderer传PCM。保留poll/DOM/ACK后续流程，不把commit当ASR完成；新上传/源码/文档测试。
+- 遇到的难题：取走PCM后不能在不确定回执下自动重传；上传与普通请求不能交错；首次完整恢复maximum-row deadline失败。
+- 处理方式：上传前验证，stale id不取/不关新音频；传输失败不重试，sidecar退役实际settle，native worker退出reap。每响应原3s，最多49次（仍非整体3s），stop等待上传settle的时延限制如实保留。首败保留，检查编译进程已退出后在不改deadline/并发/断言下完整复核。
+- 验证结果：初native93/93、5.02s/0，mode/stale修正后93/93、5.16s/0，实际临时helper沿用显式/tmp/moss-r14-audit.rbbPGV/helper；新增3上传单测为合成Node Reply，不冒充真实PCM到Node端到端。相关初2/2、116.849583ms/0；最终相关文档228/228、735.614333ms/0。首次完整2135/2134pass/1fail/245329.857958ms/1，maximum-row14767.180125ms失败，原因未定位；最终完整2135/2135、176291.3825ms/0。Debug3m55s/0、mac非安装/0有RUST_HOST_READY/APP_BUILT。git diff --check通过。日志/private/tmp/moss-r168-*。未执行WebView/实际Tauri invoke/真实设备验收。
+- 遗留问题：T1未整体验收，两项完整目标仍未完成。页面未调用新transfer、ASR显式工厂/有效模型/native依赖包装、真实PCM到Node实测、整体取消时延、沐言唤醒回答播放字幕继续停止、独立右Ctrl/Esc安全跨应用插入和完整复制回退、正常权限设备/原功能现场回归待继续，不缩小范围。历史锁/恢复失败未证明根因。未读.local/私人模型配置、不安装替换现用MuYan.app、不录音播放/启用热键/权限变更，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-051] transfer retained native PCM into locked Node upload。

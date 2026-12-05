@@ -20,7 +20,7 @@ enum Event {
     #[serde(rename="playbackEnded")] Playback { id:String, #[serde(rename="playbackId")] playback_id:String },
     #[serde(rename="playbackCancelled")] PlaybackCancelled { id:String },
 }
-pub struct Audio { pub id:String, pub index:u64, pub bytes:u64, pub chunks:Vec<(u64,String)> }
+pub struct Audio { pub mode:String, pub id:String, pub index:u64, pub bytes:u64, pub chunks:Vec<(u64,String)> }
 #[derive(Clone)]
 struct Partial { bytes:u64, offset:u64, chunks:Vec<(u64,String)> }
 #[derive(Default,Clone)]
@@ -90,7 +90,7 @@ impl Stream {
                 if partial.bytes!=partial.offset{return Err(bad())}
                 let index=self.segment.take().unwrap_or(0);
                 if self.mode.as_deref()==Some("dictation"){self.count+=1;self.total+=partial.bytes;}
-                return Ok(Some(Audio{id,index,bytes:partial.bytes,chunks:partial.chunks}));
+                return Ok(Some(Audio{mode:self.mode.clone().ok_or_else(bad)?,id,index,bytes:partial.bytes,chunks:partial.chunks}));
             }
             Event::Ended{id,count}=>{
                 if !self.matches(&id)||self.mode.as_deref()!=Some("dictation")||!self.ended||self.partial.is_some()||self.segment.is_some()||count!=self.count||count==0||self.stopping{return Err(bad())}self.recording=false;

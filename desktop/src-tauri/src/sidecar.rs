@@ -184,6 +184,17 @@ impl Bridge {
         let result = session.request_traced(command, trace);
         if result.is_err() { trace(Boundary::Retiring); guard.take(); trace(Boundary::Retired); } result
     }
+    #[cfg(target_os="macos")]
+    pub fn upload_native(&self,identity:&str,audio:crate::voice_stream::Audio,dictation:bool)->Result<Reply,String>{
+        // Hold one session lock across begin/chunks/commit. Renderer cannot insert
+        // a cancel/poll/configuration into the middle of this bounded upload.
+        let mut guard=self.0.lock().map_err(|_|"sidecar state unavailable")?;
+        let session=guard.as_mut().ok_or("sidecar disabled")?;
+        if session.session_id.as_deref()!=Some(identity){return Err("invalid upload session".into())}
+        let result=crate::voice_upload::upload(audio,dictation,|command|session.request_traced(command,&|_|{}));
+        if result.is_err(){guard.take();} // actual Session Drop settles child before releasing
+        result
+    }
     fn ping(&self) -> Result<Status, String> {
         let mut guard = self.0.lock().map_err(|_| "sidecar state unavailable")?;
         let result = guard.as_mut().ok_or("sidecar disabled")?.ping();

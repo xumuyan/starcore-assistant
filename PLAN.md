@@ -39,6 +39,8 @@
 
 050回归修正检查点：第14轮有效native89/90锁重获失败保留；发现签名测试codesign spawn未覆盖已有描述符边界，补shared边界仅包spawn、作用域外wait，不改生产锁/原断言/时限/并发。native90/90是本轮修正结果，不单独证明历史唯一根因。见[签名测试spawn边界](docs/verification/2026-12-05-native-fixture-spawn-boundary.md)。049本轮普通push并核实远端fe66341。完整两功能/PCM到Node/ASR/页面业务及设备验收仍未完成，下一步继续这些接线，不缩小范围。
 
+051代码检查点：新增debug/settings voice_transfer直接在Rust worker将完整单槽PCM送现有Node begin/chunk/commit，sidecar单锁覆盖上传，业务UUID/mode/outer request身份校验、失败实际退役无自动重试。见[原生Node上传](docs/verification/2026-12-05-native-node-audio-transfer.md)。native93/93含合成Node回执上传测试，尚无真实native PCM→真实Node端到端/ASR/页面调用/整体取消时延或设备验收；两个完整功能仍未完成且不勾选，继续显式ASR与正式页面闭环/独立安全输出。
+
 ## 沐宿付款交接提醒
 
 - [ ] SC-20261125-001 增加付款专用服务模式和独立队列。本地验证通知文案、去重、过期及 Codex 续写目标隔离。实际待验收：从沐宿交易页触发、已绑定 ClawBot 手机实收、付款页面前台与焦点保持。

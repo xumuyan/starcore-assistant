@@ -4,7 +4,8 @@ use serde_json::{json,Value};
 use tauri::{Manager,WebviewWindow};
 use crate::voice_helper::VoiceHelper;
 type Reply=mpsc::Sender<Result<Value,String>>;
-enum Command { Status(Reply), Send(Value,Reply), Next(Reply), Close(Reply) }
+type Consumer=Box<dyn FnOnce(crate::voice_stream::Audio)->Result<Value,String>+Send>;
+enum Command { Transfer(String,Consumer,Reply), Status(Reply), Send(Value,Reply), Next(Reply), Close(Reply) }
 struct Worker { sender:SyncSender<Command>, join:std::thread::JoinHandle<()> }
 #[derive(Default)]
 pub struct VoiceBridge { worker:Mutex<Option<Worker>> }
@@ -36,6 +37,10 @@ impl VoiceBridge {
  pub fn send(&self,value:Value)->Result<Value,String>{
   if !["start","finish","stop","speak","hotkeys"].contains(&value["type"].as_str().unwrap_or("")){return Err("invalid voice action".into())}
   self.request(|reply|Command::Send(value,reply))
+ }
+ pub fn transfer(&self,id:String,consumer:Consumer)->Result<Value,String>{
+  if !crate::request_protocol::identity(&id){return Err("invalid voice identity".into())}
+  self.request(|reply|Command::Transfer(id,consumer,reply))
  }
  pub fn next(&self)->Result<Value,String>{self.request(Command::Next)}
  pub fn close(&self)->Result<Value,String>{
@@ -87,6 +92,14 @@ fn run(receiver:Receiver<Command>,ready:Reply,start:impl FnOnce()->Result<VoiceH
     let _=reply.send(result);
    },
    Command::Send(value,reply)=>{let result=helper.send(&value).map(|_|{business=true;json!({"accepted":true})});let _=reply.send(result);},
+   Command::Transfer(id,consumer,reply)=>{
+    // Compare before taking: stale caller must not consume a newer segment.
+    if helper.audio_identity()!=Some(id.as_str()){let _=reply.send(Err("native audio identity mismatch".into()));continue}
+    let result=consumer(helper.take_audio().expect("matched retained audio"));
+    let failed=result.is_err();let _=reply.send(result);
+    // No retry after ambiguous transport failure. Retire and reap native owner.
+    if failed {break}
+   },
    Command::Next(reply)=>{let _=reply.send(Ok(json!({"event":events.pop_front(),"audioPending":helper.audio_pending()})));},
    Command::Close(reply)=>{let result=helper.close().map(|_|json!({"open":false}));let _=reply.send(result);return}
   }
@@ -121,6 +134,18 @@ pub async fn voice_send(caller:WebviewWindow,action:Value)->Result<Value,String>
 pub async fn voice_next(caller:WebviewWindow)->Result<Value,String>{
  allowed(&caller)?;
  tauri::async_runtime::spawn_blocking(move||caller.state::<VoiceBridge>().next()).await.map_err(|_|"voice task failed")?
+}
+#[tauri::command]
+pub async fn voice_transfer(caller:WebviewWindow,session:String,id:String,dictation:bool)->Result<Value,String>{
+ allowed(&caller)?;
+ if !crate::request_protocol::identity(&session)||!crate::request_protocol::identity(&id){return Err("invalid voice transfer identity".into())}
+ tauri::async_runtime::spawn_blocking(move||{
+  let app=caller.app_handle().clone();
+  caller.state::<VoiceBridge>().transfer(id,Box::new(move|audio|{
+   let reply=app.state::<crate::sidecar::Bridge>().upload_native(&session,audio,dictation)?;
+   serde_json::to_value(reply).map_err(|_|"voice transfer receipt failed".into())
+  }))
+ }).await.map_err(|_|"voice task failed")?
 }
 #[cfg(test)] mod tests {
  use super::*;

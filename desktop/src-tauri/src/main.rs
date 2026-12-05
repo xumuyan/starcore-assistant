@@ -16,6 +16,8 @@ mod voice_helper;
 #[cfg(target_os = "macos")]
 mod voice_stream;
 #[cfg(target_os = "macos")]
+mod voice_upload;
+#[cfg(target_os = "macos")]
 mod voice_resource;
 #[cfg(target_os = "macos")]
 mod voice_bridge;
@@ -456,7 +458,7 @@ fn main() {
             sidecar::sidecar_ping,
             sidecar::sidecar_service_check,
             sidecar::sidecar_stop,
-            voice_bridge::voice_open, voice_bridge::voice_status, voice_bridge::voice_close, voice_bridge::voice_send, voice_bridge::voice_next,
+            voice_bridge::voice_open, voice_bridge::voice_status, voice_bridge::voice_close, voice_bridge::voice_send, voice_bridge::voice_next, voice_bridge::voice_transfer,
             sidecar::sidecar_session_open,
             sidecar::sidecar_request,
             sidecar_check::sidecar_check_finish,

@@ -1543,3 +1543,8 @@ test('native fixture boundary evidence retains failed audit and unproven histori
  const evidence=read('docs/verification/2026-12-05-native-fixture-spawn-boundary.md');
  for(const phrase of ['SC-20261205-050','native89/90','不能断言已经证明唯一根因','不改原重获断言','T1未整体验收','完整复制回退'])assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('native Node transfer evidence distinguishes commit from ASR and keeps cancellation limitations visible',()=>{
+ const evidence=read('docs/verification/2026-12-05-native-node-audio-transfer.md');
+ for(const phrase of ['SC-20261205-051','commit不是ASR完成','最多49次原有3s','合成Node Reply','T1未整体验收','完整复制回退'])assert.ok(evidence.includes(phrase),phrase);
+});
