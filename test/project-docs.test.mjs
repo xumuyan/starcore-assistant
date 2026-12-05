@@ -1462,3 +1462,13 @@ test('worker comparison records failures separately from low-load diagnostics an
  const evidence=read('docs/verification/2026-12-05-restore-comparison.md');
  for(const text of ['SC-20261205-036','2079项/2077pass/1fail/1cancel','364265.151417ms/exit1','15000ms','30000ms','19/19','1330','1323','1354','1317','不是因果闭环','完整新版未交付/未安装','T0–T4/B1–B8','4965ea0afb98aaf88e877238b62be450e169c096'])assert.ok(evidence.includes(text),text);
 });
+
+
+test('current user scope prioritizes reuse for wake conversation and independent dictation',()=>{
+ const scope=read('docs/verification/2026-12-05-voice-reuse-scope.md');
+ for(const text of ['SC-20261205-037','两个大功能','Microphone.swift','AssistantDictationHost','AssistantBridge','migrateRequests','未改产品','完整新版未交付/未安装']) assert.ok(scope.includes(text),text);
+ const plan=read('PLAN.md');
+ assert.ok(plan.indexOf('当前优先范围（SC-20261205-037')<plan.indexOf('## 沐宿付款交接提醒'));
+ assert.match(plan,/不要求全部Rust重写/);
+ assert.match(plan,/恢复最大行诊断不再作为开发唯一前置/);
+});
