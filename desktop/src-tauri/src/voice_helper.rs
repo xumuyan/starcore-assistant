@@ -3,15 +3,15 @@ use std::{io::{Read, Write}, path::Path, time::{Duration,Instant}};
 use serde_json::{json, Value};
 use crate::sidecar_process::{self,Child};
 
-pub struct VoiceHelper { child: Child, pending: Vec<u8>, closed: bool }
+pub struct VoiceHelper { child: Child, pending: Vec<u8>, closed: bool, stream:crate::voice_stream::Stream, audio:Option<crate::voice_stream::Audio> }
 impl VoiceHelper {
     pub fn start(path: &Path) -> Result<Self,String> {
         if !path.is_absolute() { return Err("absolute helper path required".into()); }
         let child=sidecar_process::spawn_native(path).map_err(|_| "helper spawn failed")?;
         child.stdout.as_ref().ok_or("helper stdout missing")?.set_read_timeout(Some(Duration::from_secs(3))).map_err(|_|"helper timeout failed")?;
         child.stdin.as_ref().ok_or("helper stdin missing")?.set_write_timeout(Some(Duration::from_secs(3))).map_err(|_|"helper timeout failed")?;
-        let mut helper=Self{child,pending:Vec::new(),closed:false};
-        if helper.read_event()? != json!({"type":"ready","version":1}) { return Err("invalid helper handshake".into()); }
+        let mut helper=Self{child,pending:Vec::new(),closed:false,stream:Default::default(),audio:None};
+        if helper.read_raw()? != json!({"type":"ready","version":1}) { return Err("invalid helper handshake".into()); }
         Ok(helper)
     }
     pub fn send(&mut self, value: &Value) -> Result<(),String> {
@@ -24,12 +24,28 @@ impl VoiceHelper {
         };
         let object=value.as_object().ok_or("invalid helper command")?;
         if object.len()!=fields.len() || fields.iter().any(|key| !object.contains_key(*key)) { return Err("invalid helper fields".into()); }
+        let mut next=self.stream.clone();
+        next.command(value)?;
         let mut bytes=serde_json::to_vec(value).map_err(|_|"helper encode failed")?;
         if bytes.len()>65535 { return Err("helper command too large".into()); }
         bytes.push(b'\n');
-        self.child.stdin.as_mut().ok_or("helper input closed")?.write_all(&bytes).map_err(|_|"helper write failed".into())
+        if self.child.stdin.as_mut().ok_or("helper input closed")?.write_all(&bytes).is_err() {
+            let _=self.close(); return Err("helper write failed".into());
+        }
+        if kind=="stop" { self.audio=None; }
+        self.stream=next; Ok(())
     }
+    pub fn take_audio(&mut self)->Option<crate::voice_stream::Audio> { self.audio.take() }
     pub fn read_event(&mut self) -> Result<Value,String> {
+        // At most one validated segment is retained: caller must consume before reading.
+        if self.audio.is_some() { return Err("audio awaits consumer".into()) }
+        let result=self.read_raw().and_then(|event| {
+            self.audio=self.stream.accept(event.clone())?; Ok(event)
+        });
+        if result.is_err() { let _=self.close(); }
+        result
+    }
+    fn read_raw(&mut self) -> Result<Value,String> {
         if self.closed { return Err("helper closed".into()); }
         let deadline=Instant::now()+Duration::from_secs(3);
         loop {
@@ -56,13 +72,13 @@ impl VoiceHelper {
         let deadline=Instant::now()+Duration::from_secs(3);
         loop {
             if let Some(status)=self.child.try_wait().map_err(|_|"helper wait failed")? {
-                self.closed=true; self.child.stdout.take(); self.pending.clear();
+                self.closed=true; self.child.stdout.take(); self.pending.clear(); self.audio=None;
                 return if status.success(){Ok(())}else{Err("helper failed".into())}
             }
             if Instant::now()>=deadline {
                 self.child.kill().map_err(|_|"helper kill failed")?;
                 self.child.wait().map_err(|_|"helper wait failed")?;
-                self.closed=true; self.child.stdout.take(); self.pending.clear();
+                self.closed=true; self.child.stdout.take(); self.pending.clear(); self.audio=None;
                 return Err("helper close deadline".into())
             }
             std::thread::sleep(Duration::from_millis(5));

@@ -3973,3 +3973,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：带真实helper路径全native81/81、4.81s/0；VOICE_HELPER_OWNERSHIP PASS/0；相关JS11/11、543.792583ms/0；文档217/217、2442.238333ms/0；完整npm test2114/2114、172585.326333ms/0；debug Tauri build --debug --no-bundle/0，mac --ui-only --no-install/0。Swift旧installTap macOS27弃用警告保留。git diff --check通过。首次构建中断和历史状态失败均保留，不用绿重跑推断根因。
 - 遗留问题：Rust owner尚未接入Tauri正式命令/页面生命周期或包内helper资源，尚未将音频业务UUID接入Node ASR/真实模型；事件校验仍为通用type检查，真实收音/播放/右Ctrl/Esc/跨应用插入复制回退及沐言唤醒回答字幕继续停止均未设备验收。完整目标和T1仍未验收。未读取/修改生产MuYan.app、.local/、私人模型配置，微信保持停用。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-043] own voice helper from Rust with bounded lifecycle。
+
+## SC-20261205-044 原生音频流身份校验
+
+- 北京时间：2026-12-05 15:20:42 +08:00。
+- 修改或新增：Rust闭合native事件、Stream会话状态接入VoiceHelper；start/speak本地校验并在写成功后提交状态，完整audioEnd才产生单段Audio供take_audio消费；业务UUID/模式/段序/offset/总预算/PCM float复用既有请求验证。错误事件流关闭并回收，stop废弃待消费音频并等待取消确认。新增5项原生协议测试、JS结构检查、文档及计划。
+- 遇到的难题：上轮通用JSON事件校验不足以防止跨会话/坏音频进入后续ASR；原生120s自动finish不一定先收到父方finish命令，拒绝start在native未持有UUID时错误事件无id。
+- 处理方式：闭合serde事件及单会话状态机，segment确认自动结束路径，未获取采集的拒绝事件允许无id并恢复默认状态；取消后拒绝迟到PCM；分段只完整后发布且必须消费后再读，不积累无界音频。写失败/协议读错关闭流并等待实际进程退出；不声称安全擦除。
+- 验证结果：初版Rust合成5/5；实际Swift辅助路径全native86/86、4.85s/0，VOICE_HELPER_OWNERSHIP PASS/0；相关JS12/12、581.544542ms/0；文档218/218、2531.647708ms/0。完整2116/2116、195477.055708ms/0，无fail/cancel/skip；完整启动早于新增文档断言，该断言另由文档测试覆盖。debug --no-bundle/0（2m40s）、mac --ui-only --no-install/0，仅本地构建未安装。git diff --check通过，未放宽测试截止/并发。真实helper测试只status/禁用热键/EOF，不录音播放或权限请求，PCM来自合成测试。原生dead_code及旧Swift弃用警告未隐藏。
+- 遗留问题：未接Tauri命令/包内资源/ASR工厂模型/音频送入Node/正式页面/跨应用插入复制回退；沐言唤醒回答播放字幕继续停止完整闭环仍未完成，真实麦克风/播放/右Ctrl/Esc/跨应用未设备验收。完整两功能及T1不勾选。历史失败根因不因本轮绿而闭环。生产MuYan.app/.local/私人配置模型不读取不更改、微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-044] validate native voice identity and bounded PCM streams。

@@ -12,3 +12,10 @@ test('development native check supplies actual helper and verifies Rust result b
  const source=read('desktop/check-voice-helper.mjs');
  for(const fact of ['buildVoiceHelper','MOSS_TEST_VOICE_HELPER:helper','result.signal','result.status!==0','2 passed','finally','rmSync']) assert.ok(source.includes(fact),fact);
 });
+
+test('native audio consumer validates closed typed events before returning a complete single segment',()=>{
+ const source=read('desktop/src-tauri/src/voice_stream.rs');
+ for(const fact of ['deny_unknown_fields','identity(id)','Request::Audiochunk','partial.offset','partial.bytes!=partial.offset','7680000','index>=8','partial.chunks.len()>=47','native session or audio mismatch']) assert.ok(source.includes(fact),fact);
+ const owner=read('desktop/src-tauri/src/voice_helper.rs');
+ for(const fact of ['self.stream.accept(event.clone())?','audio awaits consumer','if result.is_err() { let _=self.close(); }','self.stream.clone()','pub fn take_audio']) assert.ok(owner.includes(fact),fact);
+});

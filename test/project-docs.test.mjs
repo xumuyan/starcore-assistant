@@ -1508,3 +1508,8 @@ test('Rust voice ownership evidence preserves production and real-device gaps',(
  const evidence=read('docs/verification/2026-12-05-rust-voice-owner.md');
  for(const phrase of ['SC-20261205-043','MOSS_TEST_VOICE_HELPER','尚未加入Tauri调用/包内helper资源','真实右Ctrl/Esc/麦克风/播放未验收','完整目标未完成','T1未整体验收','不能置于UI线程']) assert.ok(evidence.includes(phrase),phrase);
 });
+
+test('native audio stream evidence distinguishes synthetic PCM from complete voice delivery',()=>{
+ const evidence=read('docs/verification/2026-12-05-native-audio-stream.md');
+ for(const phrase of ['SC-20261205-044','native合成事件不代表真实麦克风','未接Tauri命令/打包','T1未整体验收','单段待消费','实际回收','不是内存安全擦除']) assert.ok(evidence.includes(phrase),phrase);
+});
