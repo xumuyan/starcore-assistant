@@ -3913,3 +3913,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：首次无产品改动完整2080/2080、246005.419916ms/0；文档新检查首次210pass/1fail（映射遗漏类名AssistantDictationHost，补正文后211/211、593.778916ms/0）；最终完整npm test默认并发2081/2081、165662.854959ms/0，无fail/cancel/skip。历史超时本轮未复现，不表示根因已闭环。git diff --check通过。只改文档/检查，无原生/frontend构建，无WebView/麦克风/真实模型验收。
 - 遗留问题：本批范围确认与入口核对，不新增可用语音能力；两大功能尚未接通，T1未整体验收、完整新版未交付/未安装。旧现用应用/真实配置/模型/音频/.local/未读未动，微信停用不变。后续先做隔离复用会话，不扩建平行音频后端。036真实哈希630fe12a8cf2e66ef8664e509d9beb96689a61a1已远端核实。
 - 对应 Git 提交：本条所在提交，docs: [SC-20261205-037] prioritize two voice features using existing engine。
+
+## SC-20261205-038 现有隔离adapter复用旧独立听写
+
+- 北京时间：2026-12-05 13:45:39 +08:00。
+- 修改或新增：service-adapter启动时复用AssistantDictationHost/同一旧ASR，新增仅可信宿主configureDictation/dictation入口；默认关闭、明确启用、闭合字段/UUID/PCM校验、旧Prepare/Chunk/Finish协议与错误/结果事件；新增7项模块测试、证据/计划/文档检查。
+- 遇到的难题：独立听写跨多条请求保有会话，不能只靠单次pending判断空闲；取消推理不会立即settle，旧识别结果不是聊天记录或播放回执。
+- 处理方式：所有共享服务操作检查active听写/pending/cancellation；先预约再回调；全局cancel取消旧会话并使迟到结果失效；close等旧drain/实际推理settle后dispose/关库。禁用听写润色网络，继续无目标发现/Codex/提醒，复用prepareASR而非重建模型加载。
+- 验证结果：首2文件21/21、270.976709ms/0，最终相关5文件71/71、504.873583ms/0；默认完整npm test2088/2088、198407.755333ms/0，无fail/cancel/skip。后追加文档检查212/212、1501.549916ms/0（与该完整运行分开记录，不冒称新增检查已计入完整计数）。debug含嵌入sidecar构建7.95s/0；实际WebView两轮start/service/ping/stop、T1_RECOVERY_SOURCE_UNCHANGED、PASS/0，覆盖旧受管链路，不是新dictation经过Rust/WebView的证据。git diff --check通过。无原生源码修改，不重复旧mac构建或已成功push。
+- 遗留问题：本批仅宿主模块接线，Rust/wire/现有页面/麦克风/右Ctrl/播放与真实模型尚未接入，不是两个功能交付；旧dictationError/Result必须消费，Promise完成不等于识别成功，单ID取消尚未开放。下一步继续两模式协同和事件运输，再最小受管macOS辅助能力与现有页面。T1未整体验收、完整新版未交付/未安装，历史恢复/native/145失败不因本轮通过自动闭环。现用应用/私人配置模型音频/.local/未读未动、微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-038] reuse legacy dictation in isolated adapter。

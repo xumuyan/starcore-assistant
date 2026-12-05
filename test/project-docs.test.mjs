@@ -1472,3 +1472,10 @@ test('current user scope prioritizes reuse for wake conversation and independent
  assert.match(plan,/不要求全部Rust重写/);
  assert.match(plan,/恢复最大行诊断不再作为开发唯一前置/);
 });
+
+
+test('legacy dictation adapter checkpoint distinguishes module reuse from device delivery',()=>{
+ const d=read('docs/verification/2026-12-05-dictation-reuse-adapter.md');
+ for(const text of ['SC-20261205-038','AssistantDictationHost','默认关闭','pending','dictationError','未开放Rust/wire/前端按钮/麦克风/右Ctrl','完整新版未交付/未安装'])assert.ok(d.includes(text),text);
+ assert.ok(read('PLAN.md').includes('038代码检查点'));
+});

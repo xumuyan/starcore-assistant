@@ -1,3 +1,4 @@
+import { AssistantDictationHost } from '../../src/assistant-dictation-host.mjs';
 import { validAudioOptions, validAudioFrame } from './audio-options.mjs';
 import { InitializationCleanupError } from '../../src/initialization-cleanup.mjs';
 // Explicit isolated service integration; network remains opt-in per session.
@@ -17,7 +18,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   if (typeof root !== 'string' || !isAbsolute(root) || typeof emit !== 'function') throw new Error('explicit root and event sink required');
   if (resume !== undefined && !validRetainedSession(resume)) throw new Error('invalid retained session');
   if (createASR !== undefined && typeof createASR !== 'function') throw new Error('invalid audio factory');
-  let asr, audioEnabled = false;
+  let asr, dictationHost, audioEnabled = false;
   let retained;
   let cleanupFailed = false, cleanupFailure;
   async function releaseASR() {
@@ -72,6 +73,9 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
           fetchRequest: (...args) => { if (!network) throw new Error('network disabled'); return chatFetch(...args); },
           asr: asr ?? Object.freeze({ load: async () => { throw new Error('audio disabled'); }, transcribe: async () => { throw new Error('audio disabled'); } }),
         });
+        dictationHost = new AssistantDictationHost({ assistant: service, asr: service.asr, emit: sink,
+          prepareASR: async () => { if (await service.prepareASR() === false) throw new Error('audio preparation cancelled'); },
+          fetchRequest: () => { throw new Error('dictation network disabled'); } });
         acceptingEvents = true;
         await service.configure({ speak: false, autoListen: false, target: '', modelPath: join(sessionDir, 'disabled.gguf') }, {});
         // close() may have retired the adapter during configure's promise turn.
@@ -92,7 +96,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   async function configureChat(options) {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (!validChatOptions(options)) throw new Error('invalid chat configuration');
     // Snapshot and reserve before dispatch: configure emits synchronous events
     // and can later become asynchronous without escaping close's drain slot.
@@ -116,7 +120,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   async function configureAudio(options) {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (!validAudioOptions(options)) throw new Error('invalid audio configuration');
     if (!asr) throw new Error('audio unavailable');
     const { enabled, modelPath } = options, acceptedGeneration = generation;
@@ -136,9 +140,43 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
     }).finally(() => { pending = undefined; activeGeneration = undefined; });
     return pending;
   }
-  function audio(value) {
+  // Trusted host API only; not yet exposed through renderer/wire commands.
+  async function configureDictation(enabled) {
+    ready();
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
+    if (typeof enabled !== 'boolean') throw new Error('invalid dictation configuration');
+    if (enabled && (!asr || !audioEnabled)) throw new Error('audio disabled');
+    const acceptedGeneration = generation;
+    pending = Promise.resolve().then(async () => {
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      activeGeneration = acceptedGeneration;
+      await service.configure({ ...service.config, dictationEnabled: enabled, dictationPolish: false }, service.keys);
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+    }).finally(() => { pending = undefined; activeGeneration = undefined; });
+    return pending;
+  }
+  function dictation(event) {
     ready();
     if (pending || cancellation) throw new Error('operation still draining');
+    if (!audioEnabled || !service.config.dictationEnabled) throw new Error('dictation disabled');
+    const keys = event && typeof event === 'object' && !Array.isArray(event) ? Object.keys(event).sort().join(',') : '';
+    const validID = typeof event?.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.id);
+    const valid = validID && (
+      event.type === 'dictationPrepare' && keys === 'id,type' ||
+      event.type === 'dictationChunk' && keys === 'audio,id,index,type' && Number.isInteger(event.index) && event.index >= 0 && event.index < 8 && validAudioFrame(event.audio) && event.audio.length <= 1536000 ||
+      event.type === 'dictationFinish' && keys === 'count,id,type' && Number.isInteger(event.count) && event.count >= 1 && event.count <= 8);
+    if (!valid) throw new Error('invalid dictation event');
+    const snapshot = { ...event }, acceptedGeneration = generation;
+    pending = Promise.resolve().then(async () => {
+      if (phase !== 'ready' || generation !== acceptedGeneration) throw new Error('service retiring or cancelled');
+      activeGeneration = acceptedGeneration;
+      await dictationHost.handle(snapshot);
+    }).finally(() => { pending = undefined; activeGeneration = undefined; });
+    return pending;
+  }
+  function audio(value) {
+    ready();
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (!audioEnabled) throw new Error('audio disabled');
     if (!validAudioFrame(value)) throw new Error('invalid audio frame');
     const acceptedGeneration = generation;
@@ -153,7 +191,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   function text(value) {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (typeof value !== 'string' || !value.trim() || value.length > 8000) throw new Error('invalid text');
     // Reserve before executing: an event callback cannot reenter another command.
     const acceptedGeneration = generation;
@@ -189,7 +227,10 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
       completion.reject(error);
     };
     try {
+      let dictationFailure = false, dictationError;
+      try { dictationHost?.cancel(); } catch (error) { dictationFailure = true; dictationError = error; }
       Promise.resolve(service?.cancel()).then(() => {
+        if (dictationFailure) { fail(dictationError); return; }
         if (cancellation === owned) cancellation = undefined;
         completion.resolve(status());
       }, fail);
@@ -198,12 +239,12 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   function history() {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     service.historyPage();
   }
   function readHistory(before, query = '') {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (!validHistoryQuery(query)) throw new Error('invalid history query');
     if (!Number.isSafeInteger(before) || before < 1) throw new Error('invalid history cursor');
     // Never export vault metadata, paths or arbitrary service event fields.
@@ -218,12 +259,12 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   function historyDetail(row, offset) {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     sink({ type: 'historydetail', detail: readHistoryDetail(service.memory, row, offset) });
   }
   function clearHistory(id, confirmed) {
     ready();
-    if (pending || cancellation) throw new Error('operation still draining');
+    if (pending || cancellation || dictationHost?.active) throw new Error('operation still draining');
     if (network || confirmed !== true || !retained || id !== retained) throw new Error('offline current session confirmation required');
     const acceptedGeneration = generation;
     pending = Promise.resolve().then(() => {
@@ -254,6 +295,7 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
       try { await pending; } catch { /* original caller receives operation failure */ }
       await cancelled;
       if (cancellationFailed) recordFailure(cancellationFailure);
+      try { await dictationHost?.drain(); } catch (error) { recordFailure(error); }
       await releaseASR();
       releaseService();
       if (cleanupFailed) recordFailure(cleanupFailure);
@@ -265,5 +307,5 @@ export function createServiceAdapter({ root, emit, resume, createASR } = {}) {
   }
   // Opaque local ID only; never automatically forwarded through event/wire IPC.
   const retainedSession = () => retained ?? null;
-  return Object.freeze({ retainedSession, status, start, configureChat, configureAudio, audio, text, cancel, history, readHistory, historyDetail, clearHistory, close });
+  return Object.freeze({ retainedSession, status, start, configureChat, configureAudio, configureDictation, dictation, audio, text, cancel, history, readHistory, historyDetail, clearHistory, close });
 }
