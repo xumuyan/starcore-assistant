@@ -8,9 +8,14 @@ export function createRequestController(invoke, publish, {
   schedule = scheduleRequest, unschedule = unscheduleRequest, trace = () => {},
 } = {}) {
   let uploading = null;
+  const drainWaiters=new Set();
+  const isDrained=()=>alive&&state.phase==='ready'&&!busy&&!uploading&&!waiting&&!state.transportPending&&!state.activeRequest&&!state.queued;
+  function checkDrained(){for(const resolve of drainWaiters){if(!alive||state.phase==='error'||isDrained()){drainWaiters.delete(resolve);resolve(isDrained());}}}
+  function waitDrained(){if(!alive||state.phase==='error')return Promise.resolve(false);if(isDrained())return Promise.resolve(true);return new Promise(resolve=>drainWaiters.add(resolve));}
+
   let alive = true, busy = false, timer, waiting = null, cancelled = false, cancelIntent = null, ackIntent = null;
   let state = { phase: 'disabled', session: null, activeRequest: null, queued: 0, completion: null, event: null, transportPending: false };
-  function update(extra) { state = { ...state, ...extra }; if (alive) publish(Object.freeze({ ...state })); }
+  function update(extra) { state = { ...state, ...extra }; if (alive) publish(Object.freeze({ ...state })); checkDrained(); }
   function fail() { waiting = null; ackIntent = null; update({ phase: 'error', event: null, activeRequest: null, transportPending: false }); }
   function later() {
     unschedule(timer);
@@ -107,9 +112,20 @@ export function createRequestController(invoke, publish, {
     cancelled = false; return command(payload);
   }
   function configureDictation(enabled) { return typeof enabled === 'boolean' ? dictationCommand({type:'configuredictation', enabled}) : Promise.resolve(false); }
-  function prepareDictation(id) { return dictationID(id) ? dictationCommand({type:'dictationprepare', id}) : Promise.resolve(false); }
+  function prepareDictation(id) { return !stopping && dictationID(id) ? dictationCommand({type:'dictationprepare', id}) : Promise.resolve(false); }
   function finishDictation(id, count) { return dictationID(id) && Number.isInteger(count) && count >= 1 && count <= 8 ? dictationCommand({type:'dictationfinish', id, count}) : Promise.resolve(false); }
   function stopDictation() { return state.activeRequest || uploading ? cancel() : dictationCommand({type:'dictationstop'}); }
+  let stopping=null;
+  function stopDictationAndDrain(){
+    if(stopping)return stopping;
+    stopping=(async()=>{
+      // Cancellation acceptance is not settlement. Hold the stop lifetime until
+      // the actual request and native upload are gone, then stop the host too.
+      if(state.activeRequest||uploading){await stopDictation();if(!await waitDrained())return false;}
+      if(!await stopDictation())return false;
+      return await waitDrained() && state.completion?.outcome==='completed';
+    })().finally(()=>{stopping=null;});return stopping;
+  }
   function dictationAudio(id, index, samples) {
     if (!dictationID(id) || !Number.isInteger(index) || index < 0 || index >= 8) return Promise.resolve(false);
     return uploadAudio(samples, {type:'dictationbegin', id, index});
@@ -123,7 +139,7 @@ export function createRequestController(invoke, publish, {
       // settles, cancel the actual Node request, never release it speculatively.
       if(owner.cancelled && alive && state.activeRequest && !owner.cancelWithIdentity && !busy) await command({type:'cancel',request:state.activeRequest});
       return accepted && !owner.cancelled;
-    } finally {if(uploading===owner)uploading=null;later();}
+    } finally {if(uploading===owner)uploading=null;later();checkDrained();}
   }
   function audio(samples) { return uploadAudio(samples, {type:'audiobegin'}); }
   async function uploadAudio(samples, begin) {
@@ -155,7 +171,7 @@ export function createRequestController(invoke, publish, {
       return await command({ type: 'audiocommit', request });
     } finally {
       if (uploading === owner) uploading = null;
-      later();
+      later();checkDrained();
     }
   }
   function commit(event) {
@@ -180,6 +196,6 @@ export function createRequestController(invoke, publish, {
     if (busy) { cancelIntent = request; return Promise.resolve(true); }
     return command({ type: 'cancel', request });
   }
-  function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); }
-  return { open, text, audio, nativeAudio, configureAudio, configureDictation, prepareDictation, finishDictation, stopDictation, dictationAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
+  function dispose() { alive = false; waiting = null; cancelIntent = null; ackIntent = null; unschedule(timer); checkDrained(); }
+  return { open, text, audio, nativeAudio, configureAudio, configureDictation, prepareDictation, finishDictation, stopDictation, stopDictationAndDrain, dictationAudio, configure, history, historyDetail, clearHistory, inventory, storage, restore, recover: id => restore(id, true), commit, cancel, dispose };
 }

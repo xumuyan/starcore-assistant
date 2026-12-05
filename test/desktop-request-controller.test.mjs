@@ -200,3 +200,20 @@ test('inventory keeps single-flight and exact DOM event ACK with no automatic se
  assert.equal(await h.controller.inventory(),false);assert.equal(await h.controller.commit({...event}),false);const ack=h.controller.commit(event);h.pending.shift()(frame());await ack;h.controller.dispose();assert.equal(await h.controller.inventory(),false);
  const ui=readFileSync(new URL('../desktop/frontend/request-controls.jsx',import.meta.url),'utf8');for(const s of ['data-inventory-query','data-inventory-select','inventoryShown.current?.dataset.inventoryRevision === String(event.revision)','选择编号（不会自动恢复）','失败不是空清单'])assert.ok(ui.includes(s));
 });
+
+test('dictation coordinated stop waits actual cancel drain then explicit host stop completion',async()=>{
+ const h=fixture();const open=h.controller.open();h.pending.shift()('s');await open;
+ const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+ let done=false;const stop=h.controller.stopDictationAndDrain();assert.equal(h.controller.stopDictationAndDrain(),stop);stop.then(()=>done=true);
+ assert.equal(h.calls.at(-1)[1].command.type,'cancel');h.pending.shift()(frame({activeRequest:1}));await turn();assert.equal(done,false);
+ assert.equal(await h.controller.prepareDictation('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),false);
+ h.tick();h.pending.shift()(frame({completion:{request:1,outcome:'cancelled'}}));await turn();
+ assert.equal(h.calls.at(-1)[1].command.type,'dictationstop');assert.equal(done,false);
+ h.pending.shift()(frame({activeRequest:2}));await turn();h.tick();h.pending.shift()(frame({completion:{request:2,outcome:'completed'}}));await turn();
+ assert.equal(await stop,true);h.controller.dispose();
+});
+test('dispose resolves coordinated drain as unconfirmed, not successfully stopped',async()=>{
+ const h=fixture();const open=h.controller.open();h.pending.shift()('s');await open;
+ const text=h.controller.text('synthetic');h.pending.shift()(frame({activeRequest:1}));await text;
+ const stop=h.controller.stopDictationAndDrain();h.pending.shift()(frame({activeRequest:1}));await turn();h.controller.dispose();assert.equal(await stop,false);
+});

@@ -35,3 +35,9 @@ recording/segment/recordingEnded/silence必须携带当前UUID；只接受litera
 pump显式保留run任务并提供settled()；取消在退役消费者后同时等待消费者实际read/transfer返回、native close和Node stop全部结果。原先只等close/stop收据可能早于已退役pump在途操作完成。retire抛错亦不跳过close/stop。新增3例：消费者未结束不释放控制busy、retire失败两侧仍清理、dispose后settled保持在途读取生命周期。专项17/17、完整2165/2165、174836.423625ms/0、frontend构建/0、diff检查通过。日志/private/tmp/moss-r177-*。
 
 只确认消费者生命周期，不证明Node ASR已settle或新会话可准备；统一新会话准入仍未完成。未改原生/未重跑mac、Debug，无应用启动/录音播放/模型读取/权限操作。下一步继续Node停止实际完成与新会话准入，主页面及安全输出未完成。历史失败原因未定位，两功能未交付/T1未整体验收。
+
+## SC-20261206-061 Node实际请求排空与显式host停止
+
+request controller新增stopDictationAndDrain，单飞覆盖取消、实际请求/上传/ACK队列排空，再显式dictationstop及其完成；最终要求completed outcome。停止期间prepareDictation拒绝，dispose/error解除等待但返回false。原stopDictation接受语义不改，隔离原生协调改用新等待方法。排空采用已有状态发布通知，不添加轮询时限或绕过ACK，不把取消接受当实际停止。新增实际cancel drain→host stop→完成，以及dispose不确认测试。专项request controller19/19、完整2167/2167、209123.0215ms/0、frontend构建/0、diff检查通过。日志/private/tmp/moss-r178-*。
+
+未改原生/未重跑mac或Debug，无应用启动/模型读取/录音播放/权限操作。仅模拟transport/代码验证，不代表真实ASR/进程现场验收。下一步统一停止完成的页面状态与新会话入口；主页面/安全输出仍未完成，两功能未交付/T1未整体验收，历史失败根因未定位。

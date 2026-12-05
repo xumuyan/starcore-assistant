@@ -4143,3 +4143,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：专项17/17、完整2165/2165、174836.423625ms/0，无fail/cancel/skip；frontend构建/0、git diff --check通过。日志/private/tmp/moss-r177-*。未改原生/未重跑mac、Debug；未启动应用/录音播放/读取模型/改权限热键。
 - 遗留问题：Node实际停止与新会话统一准入未完成，下一步继续；主页面沐言闭环、独立安全输出/复制回退和所有代码完成后实际接入/设备及原功能回归仍未完成，两功能未交付/T1未整体验收。历史失败根因未定位。不读取.local/凭据、不替换生产应用，微信停用保持。前两批推送网络失败，本批普通push重试核对，失败保留本地提交不强推。
 - 对应 Git 提交：本条所在提交，fix: [SC-20261206-060] wait for retired dictation consumer settlement。
+
+## SC-20261206-061 Node停止实际排空与host停止完成
+
+- 北京时间：2026-12-06 00:26:06 +08:00。
+- 修改或新增：request controller stopDictationAndDrain单飞，等待实际请求/上传/ACK排空后显式host stop并等待completed；停止期间拒绝prepare，原生协调接新路径，新增2测试及证据/计划。
+- 遇到的难题：现有stopDictation只是取消接受，不能证明host已停止；立即重新准备可能撞上旧任务。
+- 处理方式：状态通知等待，不增加自动重试或放宽原截止；两阶段停止，错误/dispose等待返回false，停止整个生命周期保持准入限制。
+- 验证结果：专项request controller19/19、完整2167/2167、209123.0215ms/0，无fail/cancel/skip；frontend构建/0、git diff --check通过。日志/private/tmp/moss-r178-*。无原生改动/未重跑mac、Debug；未启应用/读模型/录音播放/权限热键操作。模拟通信不是实际ASR现场验收。
+- 遗留问题：下一步停止完成页面状态与新会话入口一致性，主页面沐言闭环、安全输出/复制回退及代码全部完成后真实接入/设备和原功能验收仍未完成，两功能未交付/T1未整体验收。历史回归失败未定位。不读取.local/凭据、不替换生产应用、微信停用保持。提交后普通push并精确核对，失败保留本地提交不强推。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261206-061] await Node dictation drain and host stop completion。
