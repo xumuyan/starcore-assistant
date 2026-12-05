@@ -1,17 +1,18 @@
 // One explicit event consumer. Never retries ambiguous writes or releases native
 // ownership on dispose. The caller must close the helper to settle a failure.
 export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay=()=>new Promise(r=>setTimeout(r,25))}){
- let pending=false,retired=false,stop=false;
+ let pending=false,retired=false,stop=false,owner=null,count=0,ended=false,terminal=false;
  const emit=value=>{if(!retired)publish(value);};
  async function run(id){
   if(pending||retired||typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return false;
-  pending=true;stop=false;let count=0,ended=false;
+  if(terminal||(owner!==null&&owner!==id))return false;
+  owner=id;pending=true;stop=false;
   try{
    while(!stop&&!retired){
     if(!isIdle()){await delay();continue;}
     const result=await invoke('voice_next');
     if(!result||typeof result.audioPending!=='boolean'||!Object.hasOwn(result,'event'))throw Error('invalid event');
-    if(stop||retired)break;
+    if(retired)break;
     const e=result.event;
     if(e){
      if(typeof e.type!=='string'||(e.id!==undefined&&e.id!==id))throw Error('event identity mismatch');
@@ -24,14 +25,14 @@ export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay
     }
     // A null read after recordingEnded establishes the event queue was drained.
     // Never finalize on a write receipt or before the last Node request ACK.
-    if(ended&&!e&&isIdle()){
+    if(!stop&&ended&&!e&&isIdle()){
      if(!count||!await finish(id,count))throw Error('finish unconfirmed');
-     emit({phase:'submitted',count});return true;
+     terminal=true;emit({phase:'submitted',count});return true;
     }
     await delay();
    }
    emit({phase:'paused',count});return false;
-  }catch{emit({phase:'uncertain',count});return false;}
+  }catch{terminal=true;emit({phase:'uncertain',count});return false;}
   finally{pending=false;}
  }
  return {run,pause(){stop=true;},dispose(){retired=true;stop=true;},pending:()=>pending};

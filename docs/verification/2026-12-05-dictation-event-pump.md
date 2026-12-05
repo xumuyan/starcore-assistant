@@ -5,3 +5,9 @@
 身份不匹配、error/cancelled、零段结束、上传失败均不finalize。dispose不释放未settle的invoke/transfer，只抑制后续操作/发布。缺少事件的等待可显式暂停，无虚假的超时停止确认。现有Swift/Rust队列和Node ACK仍由各层持有，未新增PCM进入renderer。相关3个模拟transport测试通过；完整2151/2151、303516.644625ms/0；frontend probe构建通过。无原生变更，未重跑mac/Debug。日志/private/tmp/moss-r172-*。
 
 该批是代码接线，不是实际Tauri/麦克风/多段设备验收。下一步仍需实际打包应用运行、有效模型识别到DOM/ACK、取消失败恢复。正式主页面沐言闭环、右Ctrl/Esc安全跨应用插入及完整复制回退、正常权限真机及原功能回归不缩小；两功能未交付/T1未整体验收。此前恢复超时不因本次绿色回归而证明已修复。
+
+## SC-20261205-056 暂停/恢复与不确定终态
+
+暂停现在保留同一UUID、累计成功传输数和已消费的recordingEnded。暂停发生在voice_next等待中时，返回的事件先归入当前owner，避免消费后丢失；若有pending音频仍完成当前transfer后才暂停。dispose则不发起新transfer，已有transfer仍等settle。提交成功或异常是terminal，不能重跑/重传；暂停可同UUID恢复。组件保留pump实例，禁止手动消费者混用；view.id/transport变化dispose旧pump，防止旧结果转给新会话。暂停不是取消或停止录音，原有说明保留。
+
+新增暂停中读取结束事件/恢复计数、不确定传输不重试、Node busy不消费、dispose等待transfer、8/9段边界测试。专项7/7，完整2155/2155、295214.576167ms/0，frontend构建/0，diff检查通过。日志/private/tmp/moss-r173-*。纯逻辑/模拟transport，无启动应用、真实invoke、音频模型读取、麦克风、播放、热键或权限操作；无原生变更，未重复mac/Debug构建。用户明确代码先行→测试→代码阶段完成后再接入启动真实验收。当前全范围代码未完成，不提前做设备测试。

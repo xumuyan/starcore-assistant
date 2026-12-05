@@ -10,16 +10,17 @@ export function NativeDictationControls({view,state,transfer,finish,transport=in
  const [count,setCount]=useState(0);
  const [started,setStarted]=useState(false),[ended,setEnded]=useState(false);
  useEffect(()=>{setCount(0);setAudio(false);setStarted(false);setEnded(false);},[view.id]);
- const pump=useRef(null),latest=useRef(null);latest.current={state,transfer,finish};
- useEffect(()=>()=>pump.current?.dispose(),[]);
+ const pump=useRef(null),latest=useRef(null);latest.current={state,transfer,finish,id:view.id};
+ useEffect(()=>{return()=>{pump.current?.dispose();pump.current=null;};},[view.id,transport]);
  const pending=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  async function run(kind){
   if(pending.current)return;pending.current=true;setBusy(true);
   try{
    if(kind==='pump'){
-    const owned=createDictationPump({invoke:transport,transfer:id=>latest.current.transfer(id),finish:(id,n)=>latest.current.finish(id,n),isIdle:()=>{const s=latest.current.state;return s.phase==='ready'&&!s.transportPending&&!s.activeRequest&&!s.queued;},publish:result=>{if(mounted.current)setCount(result.count);if(mounted.current)setStatus(`自动接线：${result.phase}；片段 ${result.count}。submitted仅代表结束请求已提交，结果以页面确认/ACK为准；uncertain时请关闭辅助程序。`);}});
-    pump.current=owned;await owned.run(view.id);owned.dispose();if(pump.current===owned)pump.current=null;
+    const id=view.id;
+    const owned=pump.current??createDictationPump({invoke:transport,transfer:id=>latest.current.id===id?latest.current.transfer(id):Promise.resolve(false),finish:(id,n)=>latest.current.id===id?latest.current.finish(id,n):Promise.resolve(false),isIdle:()=>{const s=latest.current.state;return latest.current.id===id&&s.phase==='ready'&&!s.transportPending&&!s.activeRequest&&!s.queued;},publish:result=>{if(mounted.current)setCount(result.count);if(mounted.current)setStatus(`自动接线：${result.phase}；片段 ${result.count}。submitted仅代表结束请求已提交，结果以页面确认/ACK为准；uncertain时请关闭辅助程序。`);}});
+    pump.current=owned;await owned.run(id);
    }else if(kind==='poll'){
     const result=await transport('voice_next');
     if(!result||typeof result.audioPending!=='boolean'||!Object.hasOwn(result,'event'))throw Error('invalid native event');
@@ -44,13 +45,13 @@ export function NativeDictationControls({view,state,transfer,finish,transport=in
   <p>仅隔离设置验证。开始收音需要已正常授权的麦克风和显式有效模型；这里不请求权限。与其他原生会话互斥。停止原生收音不会取消已上传的 Node 识别，请另用取消当前请求及停止听写会话。页面卸载不代表停止。</p>
   <p role="status" data-native-dictation-status>{status}</p>
   <Button size="sm" disabled={busy||started||!prepared||!idle} onClick={()=>{void run('start');}}>开始原生听写收音</Button>
-  <Button size="sm" disabled={busy||count!==0||!started||!prepared||!idle} onClick={()=>{void run('pump');}}>连续接收并识别片段</Button>
+  <Button size="sm" disabled={busy||(!pump.current&&count!==0)||!started||!prepared||!idle} onClick={()=>{void run('pump');}}>连续接收并识别片段</Button>
   <Button size="sm" disabled={!busy} onClick={()=>pump.current?.pause()}>暂停自动接线（不代表停止收音）</Button>
   <Button size="sm" disabled={!view.id} onClick={()=>{void transport('voice_send',{action:{type:'finish'}}).then(r=>{if(mounted.current)setStatus(r?.accepted===true?'结束命令已写入，等待真实结束事件。':'结束未确认，请显式关闭。');},()=>{if(mounted.current)setStatus('结束未确认，请显式关闭。');});}}>结束自动收音</Button>
   <Button size="sm" disabled={busy||!view.id} onClick={()=>{void run('finish');}}>结束收音并生成片段</Button>
-  <Button size="sm" disabled={busy} onClick={()=>{void run('poll');}}>读取下一原生事件</Button>
-  <Button size="sm" disabled={busy||!audio||!prepared||!idle} onClick={()=>{void run('transfer');}}>上传完整片段至当前听写会话</Button>
-  <Button size="sm" disabled={busy||!ended||audio||!idle||!view.id||count<1||count>8} onClick={()=>{void run('finalize');}}>提交听写结束并生成结果</Button>
+  <Button size="sm" disabled={busy||!!pump.current} onClick={()=>{void run('poll');}}>读取下一原生事件</Button>
+  <Button size="sm" disabled={busy||!!pump.current||!audio||!prepared||!idle} onClick={()=>{void run('transfer');}}>上传完整片段至当前听写会话</Button>
+  <Button size="sm" disabled={busy||!!pump.current||!ended||audio||!idle||!view.id||count<1||count>8} onClick={()=>{void run('finalize');}}>提交听写结束并生成结果</Button>
   <Button size="sm" disabled={busy} onClick={()=>{void run('stop');}}>停止原生收音</Button>
  </details>;
 }
