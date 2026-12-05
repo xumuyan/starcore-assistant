@@ -36,3 +36,10 @@ test('silence is terminal without empty finalize and cannot contradict transferr
 test('end count is mandatory, bounded and must match successful transfers before finish',async()=>{
  for(const count of [undefined,0,9,1.5,2]){const h=setup([{event:null,audioPending:true},{event:{type:'recordingEnded',id,count},audioPending:false},{event:null,audioPending:false}]);assert.equal(await h.pump.run(id),false);assert.equal(h.states.at(-1).phase,'uncertain');assert.ok(!h.calls.some(Array.isArray));}
 });
+test('settled retains the retired consumer lifetime until actual native operation resolution',async()=>{
+ let release,entered=false;const gate=new Promise(r=>release=r);
+ const h=setup([],{invoke:async()=>{entered=true;return gate;}});
+ const p=h.pump.run(id);while(!entered)await new Promise(r=>setImmediate(r));h.pump.dispose();let drained=false;
+ const done=h.pump.settled().then(()=>{drained=true;});await Promise.resolve();assert.equal(drained,false);
+ release({event:null,audioPending:false});assert.equal(await p,false);await done;assert.equal(drained,true);assert.deepEqual(h.states,[]);
+});

@@ -29,3 +29,9 @@ recording/segment/recordingEnded/silence必须携带当前UUID；只接受litera
 新增dictation-actions纯逻辑控制器并接隔离设置：finish单飞、写入不确定不重试；取消先retire事件泵，然后allSettled等待voice_close与Node stop两边结果，一边失败不跳过另一边。结束写入期间取消排队等实际receipt后执行，不把finish结果冒充cancel结果。取消终态不重复，dispose抑制发布不取消清理。voice_close确认原生reap；stopNode true仅表示停止请求接受，不表示ASR已settle或允许立即新会话。没有“全已停止”的虚假提示。
 
 专项14/14（actions4+pump10）、完整2162/2162、190049.914125ms/0、frontend构建/0、diff检查通过。日志/private/tmp/moss-r176-*。未改原生、未重跑mac/Debug；未启动应用/读取模型/录音播放/改权限或热键。下一步新会话重新准备及异常恢复准入，旧会话必须实际收尾；主页面/安全输出及设备验收范围不变，两功能未交付/T1未整体验收。历史回归失败原因仍未证明已修复。
+
+## SC-20261206-060 取消等待消费者实际收尾
+
+pump显式保留run任务并提供settled()；取消在退役消费者后同时等待消费者实际read/transfer返回、native close和Node stop全部结果。原先只等close/stop收据可能早于已退役pump在途操作完成。retire抛错亦不跳过close/stop。新增3例：消费者未结束不释放控制busy、retire失败两侧仍清理、dispose后settled保持在途读取生命周期。专项17/17、完整2165/2165、174836.423625ms/0、frontend构建/0、diff检查通过。日志/private/tmp/moss-r177-*。
+
+只确认消费者生命周期，不证明Node ASR已settle或新会话可准备；统一新会话准入仍未完成。未改原生/未重跑mac、Debug，无应用启动/录音播放/模型读取/权限操作。下一步继续Node停止实际完成与新会话准入，主页面及安全输出未完成。历史失败原因未定位，两功能未交付/T1未整体验收。

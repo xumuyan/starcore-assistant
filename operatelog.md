@@ -4133,3 +4133,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：专项14/14、完整2162/2162、190049.914125ms/0，无fail/cancel/skip；frontend构建/0，git diff --check通过。日志/private/tmp/moss-r176-*。无原生变更，未重跑mac/Debug；未启动应用/读取模型/录音播放/改权限热键。
 - 遗留问题：下一步旧会话收尾前新会话准入/异常恢复测试；主页面沐言闭环、独立安全输出/复制回退、全部代码后实际接入/正常权限设备及原功能现场回归仍未完成，两功能未交付/T1未整体验收。历史失败未定位。不读.local/凭据、不替换生产应用、微信停用保持。上批普通push因网络失败，本批重试并核对远端，失败则保留本地提交不强推。
 - 对应 Git 提交：本条所在提交，feat: [SC-20261205-059] coordinate dictation finish and cancellation cleanup。
+
+## SC-20261206-060 取消等待事件消费者实际收尾
+
+- 北京时间：2026-12-06 00:08:54 +08:00。
+- 修改或新增：pump保留run任务并暴露settled，取消allSettled等待消费者/native close/Node stop三方；retire异常不跳过两侧清理。新增3测试、计划/证据，每步报告结果/下一步。
+- 遇到的难题：关闭收据与Node停止请求可能早于退役消费者在途read/transfer返回；retire异常可能阻断清理。
+- 处理方式：消费者任务生命周期覆盖实际在途返回，单独纳入allSettled，只有三方返回才释放控制busy，不宣称Node识别已停止。
+- 验证结果：专项17/17、完整2165/2165、174836.423625ms/0，无fail/cancel/skip；frontend构建/0、git diff --check通过。日志/private/tmp/moss-r177-*。未改原生/未重跑mac、Debug；未启动应用/录音播放/读取模型/改权限热键。
+- 遗留问题：Node实际停止与新会话统一准入未完成，下一步继续；主页面沐言闭环、独立安全输出/复制回退和所有代码完成后实际接入/设备及原功能回归仍未完成，两功能未交付/T1未整体验收。历史失败根因未定位。不读取.local/凭据、不替换生产应用，微信停用保持。前两批推送网络失败，本批普通push重试核对，失败保留本地提交不强推。
+- 对应 Git 提交：本条所在提交，fix: [SC-20261206-060] wait for retired dictation consumer settlement。

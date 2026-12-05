@@ -13,6 +13,8 @@
 
 本次源码核对与边界见[旧内核两功能接线](docs/verification/2026-12-05-voice-reuse-scope.md)。完整npm test 2080/2080、246005.419916ms/0，本次未复现历史超时但未定位原因；历史失败保留。T1未整体验收，完整新版未交付/未安装。恢复最大行诊断不再作为开发唯一前置，完整回归失败仍必须记录并阻碍发布验收。
 
+060逻辑检查点：取消还须等待退役事件消费者实际settled，retire失败亦执行close/Node stop，专项17/17、完整2165/2165及frontend构建通过。只确认消费者收尾；Node实际停止及新会话统一准入仍待完成，下一步继续该项，暂不启动应用。见[事件泵](docs/verification/2026-12-05-dictation-event-pump.md)。
+
 059逻辑检查点：结束单飞/不确定不重试，取消先retire事件泵再allSettled等待原生close与Node stop；结束在途时取消排队，不宣称ASR已settle。专项14/14、完整2162/2162及frontend构建通过。下一步异常恢复/新会话实际收尾准入，继续主页面/安全输出，不启应用。见[事件泵](docs/verification/2026-12-05-dictation-event-pump.md)。
 
 058逻辑检查点：静音明确终态不提交空结果；结束事件count必须1–8并等于成功传输数，拒绝矛盾/重复。专项10/10、frontend构建通过。改前完整2156/2156；改后首2158/2143pass/14fail/1cancel，原设置复核2158/2158，历史子进程失败原因未定位。下一步统一结束/停止/Node取消协调及互斥测试，主页面/安全输出继续；暂不启动应用。见[事件泵](docs/verification/2026-12-05-dictation-event-pump.md)。

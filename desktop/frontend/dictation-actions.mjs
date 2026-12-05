@@ -22,13 +22,13 @@ export function createDictationActions({invoke,retire,stopNode,publish}){
     }
     // Retire the consumer before issuing either stop. Do not skip Node cleanup
     // when native close fails; wait all outcomes rather than Promise.all fail-fast.
-    retire();
+    const consumer=Promise.resolve().then(()=>retire());
     const results=await Promise.allSettled([
      Promise.resolve().then(()=>invoke('voice_close')),
-     Promise.resolve().then(()=>stopNode())
+     Promise.resolve().then(()=>stopNode()),consumer
     ]);
-    const [native,node]=results;
-    if(native.status!=='fulfilled'||native.value?.open!==false||Object.keys(native.value).length!==1||node.status!=='fulfilled'||node.value!==true)throw Error('unconfirmed cancellation');
+    const [native,node,drained]=results;
+    if(drained.status!=='fulfilled'||native.status!=='fulfilled'||native.value?.open!==false||Object.keys(native.value).length!==1||node.status!=='fulfilled'||node.value!==true)throw Error('unconfirmed cancellation');
     emit('native-closed-node-stop-requested');return true;
    }catch{emit('uncertain');return false;}
   };

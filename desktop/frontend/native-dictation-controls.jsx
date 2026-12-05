@@ -14,7 +14,7 @@ export function NativeDictationControls({view,state,transfer,finish,stopNode,tra
  const pump=useRef(null),latest=useRef(null);latest.current={state,transfer,finish,stopNode,id:view.id};
  useEffect(()=>{return()=>{pump.current?.dispose();pump.current=null;};},[view.id,transport]);
  const actions=useRef(null);const [actionBusy,setActionBusy]=useState(false);
- useEffect(()=>{const owned=createDictationActions({invoke:transport,retire:()=>pump.current?.dispose(),stopNode:()=>latest.current.id===view.id?latest.current.stopNode():Promise.resolve(false),publish:phase=>{if(mounted.current)setStatus(`控制：${phase}。finish-written不是实际结束；native-closed-node-stop-requested仅确认原生关闭和Node停止请求，仍需等待识别实际收尾。uncertain时勿重试会话。`);}});actions.current=owned;return()=>{owned.dispose();if(actions.current===owned)actions.current=null;};},[view.id,transport]);
+ useEffect(()=>{const owned=createDictationActions({invoke:transport,retire:()=>{const owned=pump.current;owned?.dispose();return owned?.settled();},stopNode:()=>latest.current.id===view.id?latest.current.stopNode():Promise.resolve(false),publish:phase=>{if(mounted.current)setStatus(`控制：${phase}。finish-written不是实际结束；native-closed-node-stop-requested仅确认原生关闭和Node停止请求，仍需等待识别实际收尾。uncertain时勿重试会话。`);}});actions.current=owned;return()=>{owned.dispose();if(actions.current===owned)actions.current=null;};},[view.id,transport]);
  async function control(kind){const owned=actions.current;if(!owned||owned.pending())return;setActionBusy(true);try{await owned.run(kind);}finally{if(mounted.current)setActionBusy(false);}}
  const pending=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);

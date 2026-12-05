@@ -1,9 +1,9 @@
 // One explicit event consumer. Never retries ambiguous writes or releases native
 // ownership on dispose. The caller must close the helper to settle a failure.
 export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay=()=>new Promise(r=>setTimeout(r,25))}){
- let pending=false,retired=false,stop=false,owner=null,count=0,ended=false,endCount=null,terminal=false;
+ let pending=false,retired=false,stop=false,owner=null,count=0,ended=false,endCount=null,terminal=false,task=null;
  const emit=value=>{if(!retired)publish(value);};
- async function run(id){
+ async function consume(id){
   if(pending||retired||typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return false;
   if(terminal||(owner!==null&&owner!==id))return false;
   owner=id;pending=true;stop=false;
@@ -44,5 +44,10 @@ export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay
   }catch{terminal=true;emit({phase:'uncertain',count});return false;}
   finally{pending=false;}
  }
- return {run,pause(){stop=true;},dispose(){retired=true;stop=true;},pending:()=>pending};
+ function run(id){
+  if(task)return Promise.resolve(false);
+  // Reserve the externally observable lifetime before the first invoke.
+  task=Promise.resolve().then(()=>consume(id)).finally(()=>{task=null;});return task;
+ }
+ return {run,settled:()=>task??Promise.resolve(),pause(){stop=true;},dispose(){retired=true;stop=true;},pending:()=>pending};
 }
