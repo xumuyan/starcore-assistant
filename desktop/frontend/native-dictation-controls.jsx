@@ -5,7 +5,7 @@ import {createDictationPump} from './dictation-pump.mjs';
 import {Button} from './beui.jsx';
 // Explicit diagnostic controls. Opt-in pump only; no automatic start, permission request,
 // hotkey enablement or speech. Unmount does not pretend native stop settled.
-export function NativeDictationControls({view,state,transfer,finish,stopNode,transport=invoke}){
+export function NativeDictationControls({view,state,transfer,finish,stopNode,onStopping,onStopped,transport=invoke}){
  const [status,setStatus]=useState('默认关闭；先启用原生辅助、有效模型及准备听写会话。');
  const [busy,setBusy]=useState(false);const [audio,setAudio]=useState(false);
  const [count,setCount]=useState(0);
@@ -15,7 +15,7 @@ export function NativeDictationControls({view,state,transfer,finish,stopNode,tra
  useEffect(()=>{return()=>{pump.current?.dispose();pump.current=null;};},[view.id,transport]);
  const actions=useRef(null);const [actionBusy,setActionBusy]=useState(false);
  useEffect(()=>{const owned=createDictationActions({invoke:transport,retire:()=>{const owned=pump.current;owned?.dispose();return owned?.settled();},stopNode:()=>latest.current.id===view.id?latest.current.stopNode():Promise.resolve(false),publish:phase=>{if(mounted.current)setStatus(`控制：${phase}。finish-written不是实际结束；native-closed-node-stop-requested仅确认原生关闭和Node停止请求，仍需等待识别实际收尾。uncertain时勿重试会话。`);}});actions.current=owned;return()=>{owned.dispose();if(actions.current===owned)actions.current=null;};},[view.id,transport]);
- async function control(kind){const owned=actions.current;if(!owned||owned.pending())return;setActionBusy(true);try{await owned.run(kind);}finally{if(mounted.current)setActionBusy(false);}}
+ async function control(kind){const owned=actions.current;if(!owned||owned.pending())return;const id=view.id;if(kind==='cancel')onStopping?.(id);setActionBusy(true);try{const ok=await owned.run(kind);if(kind==='cancel'&&mounted.current&&actions.current===owned)onStopped?.(id,ok);}finally{if(mounted.current)setActionBusy(false);}}
  const pending=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  async function run(kind){
@@ -57,6 +57,6 @@ export function NativeDictationControls({view,state,transfer,finish,stopNode,tra
   <Button size="sm" disabled={busy||!!pump.current} onClick={()=>{void run('poll');}}>读取下一原生事件</Button>
   <Button size="sm" disabled={busy||!!pump.current||!audio||!prepared||!idle} onClick={()=>{void run('transfer');}}>上传完整片段至当前听写会话</Button>
   <Button size="sm" disabled={busy||!!pump.current||!ended||audio||!idle||!view.id||count<1||count>8} onClick={()=>{void run('finalize');}}>提交听写结束并生成结果</Button>
-  <Button size="sm" disabled={busy} onClick={()=>{void run('stop');}}>停止原生收音</Button>
+  <Button size="sm" disabled={actionBusy||!view.id} onClick={()=>{void control('cancel');}}>停止收音并取消听写</Button>
  </details>;
 }

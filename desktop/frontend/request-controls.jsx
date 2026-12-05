@@ -1,6 +1,6 @@
 import { NativeDictationControls } from './native-dictation-controls.jsx';
 import { DictationControls } from './dictation-controls.jsx';
-import { initialDictationView, reduceDictationView } from './dictation-view.mjs';
+import { initialDictationView, reduceDictationView, settleDictationStop } from './dictation-view.mjs';
 import { validAudioConfiguration } from '../audio-configuration.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 import React, { useState, useRef, useLayoutEffect } from 'react';
@@ -16,7 +16,16 @@ export function RequestControls({ onOpen }) {
   const [dictation, setDictation] = useState(initialDictationView);
   const dictationShown = useRef(null);
   const dictationRequest = useRef(null);
-  const dictationStop = useRef(false);
+  const stoppingTask=useRef(null);
+  function beginStop(id){setDictation(view=>view.id===id?{...view,phase:'stopping'}:view);}
+  function endStop(id,ok){setDictation(view=>settleDictationStop(view,id,ok));if(ok)setAudioStatus('关闭');}
+  function stopVisibleDictation(){
+    if(stoppingTask.current)return stoppingTask.current;
+    const id=dictation.id,owner=controller.current;if(!id||!owner)return Promise.resolve(false);
+    beginStop(id);
+    const task=owner.stopDictationAndDrain().then(ok=>{if(controller.current===owner)endStop(id,ok);return ok;},()=>{if(controller.current===owner)endStop(id,false);return false;}).finally(()=>{if(stoppingTask.current===task)stoppingTask.current=null;});
+    stoppingTask.current=task;return task;
+  }
   const [state, setState] = useState({ phase: 'disabled' });
   const [retained, setRetained] = useState('');
   const [storageRevision, setStorageRevision] = useState('');
@@ -54,9 +63,8 @@ export function RequestControls({ onOpen }) {
       if (dictationRequest.current === 'pending' && next.activeRequest) dictationRequest.current = next.activeRequest;
       if (next.event) setDictation(view => reduceDictationView(view, next.event));
       if (next.completion?.request === dictationRequest.current) {
-        if (dictationStop.current && ['completed','cancelled'].includes(next.completion.outcome)) { setDictation(view => ({...view, enabled:false, id:null, phase:'stopped'})); setAudioStatus('关闭'); }
-        else if (next.completion.outcome !== 'completed') setDictation(view => ({...view, phase:'uncertain'}));
-        dictationRequest.current = null; dictationStop.current = false;
+        if (next.completion.outcome !== 'completed') setDictation(view => view.phase==='stopping'?view:({...view, phase:'uncertain'}));
+        dictationRequest.current = null;
       }
       if (next.phase === 'error') setDictation(view => ({...view, phase:'uncertain'}));
       if (audioRequest.current === 'pending' && next.activeRequest) audioRequest.current = next.activeRequest;
@@ -145,13 +153,13 @@ export function RequestControls({ onOpen }) {
       }}>关闭本会话音频</Button>
       <p>仅服务成功事件确认启用或关闭。失败不代表原生资源已释放；可停止通信结束隔离会话。</p>
     </details>
-    <NativeDictationControls stopNode={()=>controller.current?.stopDictationAndDrain()} view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
+    <NativeDictationControls onStopping={beginStop} onStopped={endStop} stopNode={()=>controller.current?.stopDictationAndDrain()} view={dictation} state={state} transfer={id=>controller.current?.nativeAudio(id,true)} finish={(id,count)=>controller.current?.finishDictation(id,count)} />
     <DictationControls view={dictation} state={state} resultRef={dictationShown}
       configure={enabled => { dictationRequest.current='pending'; void controller.current?.configureDictation(enabled); }}
       prepare={id => controller.current?.prepareDictation(id)}
-      stop={() => controller.current?.stopDictation()}
+      stop={stopVisibleDictation}
       onPreparedIntent={id => { dictationRequest.current='pending'; setDictation(view=>({...view,id,phase:'preparing'})); }}
-      onStopIntent={() => { dictationRequest.current='pending'; dictationStop.current=true; setDictation(view=>({...view,phase:'stopping'})); }} />
+      onStopIntent={() => {}} />
     <p>本会话联网：{network}</p>
     <details><summary>会话联网设置（默认关闭）</summary>
       <p>仅向 https://api.yunqiao.me/v1 发送后续文字及本会话上下文，可能产生费用。密钥不保存；停止通信后失效。此设置不启用语音、Codex或提醒。</p>

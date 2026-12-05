@@ -29,3 +29,13 @@ test('page consumes dictation result before ACK, uses escaped React text and exp
  assert.match(page,/reduceDictationView\(view, next.event\)/);assert.match(page,/dictationShown.current\?\.dataset.dictationRevision/);assert.match(page,/<DictationControls/);
  const panel=readFileSync(new URL('../desktop/frontend/dictation-controls.jsx',import.meta.url),'utf8');assert.match(panel,/navigator.clipboard.writeText\(text\)/);assert.doesNotMatch(panel,/dangerouslySetInnerHTML|getUserMedia|localStorage/);assert.match(panel,/尚未连接麦克风/);
 });
+
+test('stop presentation retains result and ignores late business events until owner settles',async()=>{
+ const {settleDictationStop}=await import('../desktop/frontend/dictation-view.mjs');
+ const view={...initialDictationView(),enabled:true,id,phase:'stopping',text:'preserved',revision:4};
+ for(const event of [{type:'dictationReady',id},{type:'dictationResult',id,text:'late',revision:5},{type:'state',name:'dictation-enabled'},{type:'state',name:'dictation-disabled'}])assert.equal(reduceDictationView(view,event),view);
+ assert.equal(settleDictationStop(view,'foreign',true),view);
+ const failed=settleDictationStop(view,id,false);assert.equal(failed.id,id);assert.equal(failed.phase,'uncertain');assert.equal(failed.text,'preserved');assert.equal(reduceDictationView(failed,{type:'dictationReady',id}),failed);
+ const stopped=settleDictationStop(view,id,true);assert.equal(stopped.phase,'stopped');assert.equal(stopped.id,null);assert.equal(stopped.enabled,false);assert.equal(stopped.text,'preserved');assert.equal(stopped.revision,4);
+ assert.equal(settleDictationStop(stopped,id,false),stopped);
+});
