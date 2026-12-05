@@ -4083,3 +4083,13 @@ debug7.40s/0，两轮实际合成WebView start/service/ping/stop、恢复源未�
 - 验证结果：真实模型MTL0，直接推理加载3159ms/总7358ms、识别匹配且disposed；正式CLI加载1957ms/总2539ms、96140samples、matched:true/0。专项3/3通过。完整复核退出1（见/private/tmp/moss-r171/full-confirm.log），最大行测试超时，完整回归未通过，发布验收受阻。git diff --check通过。本批未改原生，未重跑mac/Debug，未实际麦克风/页面/设备验收。
 - 遗留问题：有效模型+合成音频真实推理已验证，不代表完整真实识别链路。麦克风→Rust→Node上传→ASR→DOM/ACK、多段/取消/恢复、正式主页面沐言闭环、右Ctrl/Esc及安全跨应用输出/完整复制回退与正常权限设备/原功能回归待完成，两功能未交付/T1未整体验收。模型授权仅本地复用，不代表分发许可。未读.local/聊天密钥、不替换现用应用、微信停用保持。
 - 对应 Git 提交：本条所在提交，test: [SC-20261205-054] verify explicit local model inference with synthetic speech。
+
+## SC-20261205-055 显式听写事件泵接线
+
+- 北京时间：2026-12-05 22:45:44 +08:00。
+- 修改或新增：新增dictation-pump单消费者，将手动原生事件读取/上传/结束串联，隔离设置显式按钮启用、暂停及结束收音入口；复用Node nativeAudio和DOM/ACK，不修改已批准主页面布局。最多8段、实际recordingEnded+null排空+Node idle才finish，计数同步并禁止混入已有手动片段。新增3测试/证据/计划。
+- 遇到的难题：原生写入收据不等于收音结束，Node上传返回不等于页面ACK；暂停/卸载不等于停止底层。
+- 处理方式：等待真实结束事件与Node idle，身份校验，错误/零段/传输失败不finalize不重试；dispose保留in-flight到settle，抑制迟到发布。暂停不冒充停止；提示显式关闭helper及停止Node请求/会话。
+- 验证结果：模拟transport专项3/3，完整2151/2151、303516.644625ms/0，无fail/cancel/skip；frontend probe构建/0，git diff --check通过。日志/private/tmp/moss-r172-*。无原生代码改动，未重跑mac/Debug，未实际invoke/麦克风设备验收。
+- 遗留问题：此次只代码接线，实际包内运行、多段收音→真实识别→DOM/ACK与取消恢复未验收。主页面沐言完整闭环、右Ctrl/Esc安全输出/完整复制回退及正常授权设备/原功能现场回归待完成，两功能未交付/T1未整体验收。历史恢复超时原因未定位。未读取.local/密钥，不替换现用应用，未录音播放/开热键或改权限，微信停用保持。
+- 对应 Git 提交：本条所在提交，feat: [SC-20261205-055] connect opt-in dictation event pump to native upload。

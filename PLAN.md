@@ -13,6 +13,8 @@
 
 本次源码核对与边界见[旧内核两功能接线](docs/verification/2026-12-05-voice-reuse-scope.md)。完整npm test 2080/2080、246005.419916ms/0，本次未复现历史超时但未定位原因；历史失败保留。T1未整体验收，完整新版未交付/未安装。恢复最大行诊断不再作为开发唯一前置，完整回归失败仍必须记录并阻碍发布验收。
 
+055代码检查点：隔离听写显式事件泵串联voice_next→nativeAudio→结束排空→finish，等待Node idle/既有ACK，失败不自动重传。相关3测试、完整2151/2151及frontend构建通过，非真实设备验收。见[事件泵](docs/verification/2026-12-05-dictation-event-pump.md)。主页面和安全输出/设备范围未完成，不能称代码端整体完成。
+
 054实际推理检查点：用户授权旧模型复制到models（源保留、权重不提交），SHA一致；固定打包LocalASR真实模型Metal MTL0推理合成语音匹配，CLI加载1957ms/总2539ms。见[真实模型证据](docs/verification/2026-12-05-real-model-inference.md)。仅有效模型+合成音频推理通过，非麦克风→上传→DOM/ACK验收。完整回归复核maximum-row15秒超时，发布验收受阻；两功能/T1仍未完成，后续保持全部范围。
 
 053代码检查点：默认请求会话仅在Rust提供固定资源路径时惰性注入LocalASR；新增macOS ARM64 ASR/Koffi/dylib打包和资源检查，无路径保持原禁用行为。修正包内版本查找，收紧测试验证真实原生无效模型错误，非有效识别证据。完整2145/2145、native94/94、Debug及mac非安装通过；本批历史恢复超时/license子进程异常未定位。见[固定ASR资源](docs/verification/2026-12-05-bundled-asr.md)。两功能未交付/T1未整体验收；下一步真实PCM→有效模型→DOM/ACK、正式主页面闭环及独立安全输出/设备验收，范围不缩小。
