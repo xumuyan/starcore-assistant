@@ -11,3 +11,9 @@
 暂停现在保留同一UUID、累计成功传输数和已消费的recordingEnded。暂停发生在voice_next等待中时，返回的事件先归入当前owner，避免消费后丢失；若有pending音频仍完成当前transfer后才暂停。dispose则不发起新transfer，已有transfer仍等settle。提交成功或异常是terminal，不能重跑/重传；暂停可同UUID恢复。组件保留pump实例，禁止手动消费者混用；view.id/transport变化dispose旧pump，防止旧结果转给新会话。暂停不是取消或停止录音，原有说明保留。
 
 新增暂停中读取结束事件/恢复计数、不确定传输不重试、Node busy不消费、dispose等待transfer、8/9段边界测试。专项7/7，完整2155/2155、295214.576167ms/0，frontend构建/0，diff检查通过。日志/private/tmp/moss-r173-*。纯逻辑/模拟transport，无启动应用、真实invoke、音频模型读取、麦克风、播放、热键或权限操作；无原生变更，未重复mac/Debug构建。用户明确代码先行→测试→代码阶段完成后再接入启动真实验收。当前全范围代码未完成，不提前做设备测试。
+
+## SC-20261205-057 原生事件身份与排空校验
+
+recording/segment/recordingEnded/silence必须携带当前UUID；只接受literal null作为无事件，拒绝false/0/空字符串/数组，避免缺ID结束或假空值触发finalize。专项8/8、frontend构建通过。首完整2156/2154pass/1fail/1cancel、310075.9675ms：最大行恢复15050.029375ms超15秒；Rust chat current timeout重试HTTP请求等待超时8056.958125ms。原断言/截止未改，两个文件复核34/34、152771.63ms/0，非根因证明。第二完整在与复核合计外层600秒预算中被中断，无最终结果，不记通过。日志/private/tmp/moss-r174-*。当前完整回归未通过，发布验收受阻。未启动应用或做设备测试。
+
+用户要求每一步展示本步结果与下一步提醒；执行顺序仍代码→测试→代码阶段全部完成后才应用接入/真实测试。下一步先取得完整回归终态并定位复发失败，再补统一结束/停止/取消协调；主页面闭环、安全输出及设备验收不减少。

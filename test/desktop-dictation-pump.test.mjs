@@ -23,3 +23,9 @@ test('busy Node waits without consuming native events and dispose during transfe
 test('eighth segment is accepted but ninth fails before transfer or finalize',async()=>{
  for(const n of [8,9]){const h=setup([...Array.from({length:n},()=>({event:null,audioPending:true})),{event:{type:'recordingEnded',id},audioPending:false},{event:null,audioPending:false}]);assert.equal(await h.pump.run(id),n===8);assert.equal(h.calls.filter(c=>c==='transfer').length,8);assert.equal(h.states.at(-1).phase,n===8?'submitted':'uncertain');}
 });
+test('session events require exact identity and only literal null can establish drained queue',async()=>{
+ for(const event of [false,0,'',[],{type:'recordingEnded'},{type:'segment'},{type:'recording'},{type:'silence'}]){
+  const h=setup([{event:null,audioPending:true},{event,audioPending:false}]);
+  assert.equal(await h.pump.run(id),false);assert.equal(h.states.at(-1).phase,'uncertain');assert.ok(!h.calls.some(Array.isArray));
+ }
+});

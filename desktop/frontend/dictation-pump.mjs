@@ -14,7 +14,9 @@ export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay
     if(!result||typeof result.audioPending!=='boolean'||!Object.hasOwn(result,'event'))throw Error('invalid event');
     if(retired)break;
     const e=result.event;
-    if(e){
+    if(e!==null){
+     if(typeof e!=='object'||Array.isArray(e))throw Error('invalid event object');
+     if(['recording','segment','recordingEnded','silence'].includes(e.type)&&e.id!==id)throw Error('missing event identity');
      if(typeof e.type!=='string'||(e.id!==undefined&&e.id!==id))throw Error('event identity mismatch');
      if(['error','cancelled'].includes(e.type))throw Error('capture ended unsuccessfully');
      if(e.type==='recordingEnded')ended=true;
