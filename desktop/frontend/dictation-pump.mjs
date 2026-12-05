@@ -1,7 +1,7 @@
 // One explicit event consumer. Never retries ambiguous writes or releases native
 // ownership on dispose. The caller must close the helper to settle a failure.
 export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay=()=>new Promise(r=>setTimeout(r,25))}){
- let pending=false,retired=false,stop=false,owner=null,count=0,ended=false,terminal=false;
+ let pending=false,retired=false,stop=false,owner=null,count=0,ended=false,endCount=null,terminal=false;
  const emit=value=>{if(!retired)publish(value);};
  async function run(id){
   if(pending||retired||typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return false;
@@ -19,7 +19,14 @@ export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay
      if(['recording','segment','recordingEnded','silence'].includes(e.type)&&e.id!==id)throw Error('missing event identity');
      if(typeof e.type!=='string'||(e.id!==undefined&&e.id!==id))throw Error('event identity mismatch');
      if(['error','cancelled'].includes(e.type))throw Error('capture ended unsuccessfully');
-     if(e.type==='recordingEnded')ended=true;
+     if(e.type==='silence'){
+      if(count||result.audioPending)throw Error('silence after audio');
+      terminal=true;emit({phase:'silent',count});return false;
+     }
+     if(e.type==='recordingEnded'){
+      if(ended||!Number.isInteger(e.count)||e.count<1||e.count>8)throw Error('invalid end count');
+      ended=true;endCount=e.count;
+     }
     }
     if(result.audioPending){
      if(count===8||!await transfer(id))throw Error('transfer unconfirmed');
@@ -28,7 +35,7 @@ export function createDictationPump({invoke,transfer,finish,isIdle,publish,delay
     // A null read after recordingEnded establishes the event queue was drained.
     // Never finalize on a write receipt or before the last Node request ACK.
     if(!stop&&ended&&!e&&isIdle()){
-     if(!count||!await finish(id,count))throw Error('finish unconfirmed');
+     if(!count||count!==endCount||!await finish(id,count))throw Error('finish unconfirmed');
      terminal=true;emit({phase:'submitted',count});return true;
     }
     await delay();
