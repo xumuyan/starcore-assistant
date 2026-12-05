@@ -1,3 +1,4 @@
+import {spawnResultDiagnostic} from '../test-helpers/spawn-result-diagnostic.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -14,6 +15,6 @@ test('real inference never discovers models or accepts implicit/empty arguments'
  const r=spawnSync(process.execPath,['desktop/check-real-asr.mjs'],{encoding:'utf8',timeout:5000});assert.equal(r.status,1);assert.equal(r.stdout,'');assert.equal(r.stderr.trim(),'REAL_ASR_FAILED');
 });
 test('local model weights remain ignored without ignoring the model instructions',()=>{
- const r=spawnSync('git',['check-ignore','models/example.gguf'],{encoding:'utf8',timeout:3000});assert.equal(r.status,0);
+ const r=spawnSync('git',['check-ignore','models/example.gguf'],{encoding:'utf8',timeout:3000});assert.equal(r.status,0,spawnResultDiagnostic(r,3000));
  const ignore=readFileSync('.gitignore','utf8');assert.ok(ignore.includes('/models/*.gguf'));assert.ok(!ignore.includes('/models/\n'));
 });

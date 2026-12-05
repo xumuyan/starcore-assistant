@@ -1,3 +1,4 @@
+import {spawnResultDiagnostic} from '../test-helpers/spawn-result-diagnostic.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, realpathSync, rmSync, readFileSync, readdirSync, writeFileSync, chmodSync, symlinkSync } from 'node:fs';
@@ -16,7 +17,7 @@ async function fixture(t) {
  // Force dirty pages to disk within an uncommitted rollback transaction, then
  // kill this exact owned child. No shell or installed-product process is touched.
  const result=spawnSync(process.execPath,['--input-type=module','-e',`import {DatabaseSync} from 'node:sqlite';const db=new DatabaseSync(process.argv[1]);db.exec('PRAGMA journal_mode=DELETE; PRAGMA cache_size=1; BEGIN IMMEDIATE;');const insert=db.prepare('INSERT INTO sealed_messages(id,data) VALUES(?,?)');for(let i=2;i<100;i++)insert.run(i,Buffer.alloc(16384,7));process.kill(process.pid,'SIGKILL');`,path],{encoding:'utf8',timeout:3000});
- assert.equal(result.error,undefined);assert.equal(result.signal,'SIGKILL');
+ assert.equal(result.error,undefined,spawnResultDiagnostic(result,3000));assert.equal(result.signal,'SIGKILL');
  assert.ok(readdirSync(dir).includes('conversations.sqlite-journal'));
  // SQLite journals inherit the database's private permissions.
  const snapshot=()=>Object.fromEntries(readdirSync(dir).sort().map(n=>[n,readFileSync(join(dir,n))]));
@@ -161,7 +162,7 @@ for(const mode of ['published','invalid','cancelled'])test(`pending async cleanu
   controller.abort(reason);await new Promise(r=>setImmediate(r));assert.equal(settled,false);
  } finally {release();await observed;}
  const result=await observed;assert.equal(attempts,1);assert.deepEqual(f.snapshot(),before);
- if(mode==='published'){assert.equal(result.error,undefined);await validateInWorker(f.root,result.value);}
+ if(mode==='published'){assert.equal(result.error,undefined,spawnResultDiagnostic(result,3000));await validateInWorker(f.root,result.value);}
  else if(mode==='invalid')assert.equal(result.error.message,'invalid retained session');
  else assert.equal(result.error,reason);
  assert.equal(readdirSync(f.root).some(n=>n.startsWith('recovery-')),mode==='invalid');

@@ -71,3 +71,11 @@ Change-ID：SC-20261206-062。以061已提交代码为基线；历史完成不�
 完整回归首2181/2150pass/27fail/4cancel、323384.08225ms/exit1；原设置复核2181/2158pass/22fail/1cancel、315979.849417ms/exit1。证据/private/tmp/moss-r182-full.log/.exit、confirm.log/.exit。复核包含native-open stand-in、模型ignore检查、hot-journal/recovery sync、build fingerprint/packager、sidecar协议/history/WAL/inventory/bootstrap、source comparison、dictation HTTP EOF等失败；根因未定位，不把跨模块失败归因于机器负载，也不放宽阈值或重试到绿覆盖历史。
 
 状态：第03步未完成、受阻；代码侧已完成2/24、剩余22，不进入第04步。解除条件：分析失败并在原设置下完整回归通过，保留失败及修复证据。无业务/原生代码改动，不重跑已通过专项、不重复构建/mac/Debug；未启动应用/读取模型/录音播放/权限操作。整功能/设备仍未验收，提交本批测试不表示步骤通过。
+
+## 第03步诊断进展 · SC-20261206-066
+
+从065复核证据确认：recovery crash fixture为spawnSync Node ETIMEDOUT；runtime fixture和model-ignore断言status为null，但原断言缺error/signal上下文，不能推断根因。增加spawnResultDiagnostic白名单断言上下文（timeout/status/signal/error.code），接3处失败入口；无参数/env/output，保持原期限、退出码断言、并发。新增2项纯诊断测试，验证不可变输入/隐私过滤/超时与非零退出区分。
+
+先对失败4文件原设置复核54/54；修改后相关32/32；完整2184/2184、221438.649ms/exit0，日志/private/tmp/moss-r183-*。本轮ps/uptime观察load为18.11/147.88/239.33，但不是失败当时的采样，不作因果证明；未杀进程/改并发/改工具链。不重新跑已通过的链路专项，无应用启动/录音播放/模型读取。无业务/原生改动，未重跑构建/mac/Debug。
+
+本轮完整通过仅说明没有复现。根因未定位，按已登记解除条件第03步仍未完成/受阻，已完成2/24、剩余22，不进入04。下一步补充可复现的失败定位证据；历史两次完整失败不删除，不把诊断补充称为修复。

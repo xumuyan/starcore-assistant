@@ -1568,3 +1568,9 @@ test('blocked chain matrix does not advance code completion or hide failed full 
  for(const term of ['第03步未完成、受阻','已完成2/24、剩余22','27fail/4cancel','22fail/1cancel','解除条件','原设置'])assert.ok(roadmap.includes(term),term);
  assert.match(read('PLAN.md'),/当前第3步.*进行中\/受阻/);
 });
+
+
+test('green regression does not silently resolve undiagnosed chain blockers',()=>{
+ const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
+ for(const term of ['SC-20261206-066','2184/2184','根因未定位','第03步仍未完成/受阻','已完成2/24、剩余22'])assert.ok(roadmap.includes(term),term);
+});

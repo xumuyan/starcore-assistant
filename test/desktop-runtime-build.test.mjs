@@ -1,3 +1,4 @@
+import {spawnResultDiagnostic} from '../test-helpers/spawn-result-diagnostic.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -9,7 +10,7 @@ import {buildInputStamp,BUILD_INPUTS} from '../desktop/build-runtime-probe.mjs';
 import {assertStableSource,sourceStamp} from '../desktop/package-probe.mjs';
 function fixture(t){
  const root=mkdtempSync(join(tmpdir(),'runtime-build-test-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
- function git(args){const r=spawnSync('git',args,{cwd:root,encoding:'utf8',timeout:5000});assert.equal(r.status,0,r.stderr);}
+ function git(args){const r=spawnSync('git',args,{cwd:root,encoding:'utf8',timeout:5000});assert.equal(r.status,0,spawnResultDiagnostic(r,5000));}
  git(['init','-q']);mkdirSync(join(root,'desktop'));mkdirSync(join(root,'.local'));
  writeFileSync(join(root,'desktop','entry.mjs'),'synthetic');writeFileSync(join(root,'package.json'),'{}');
  git(['add','desktop','package.json']);git(['-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture']);return{root,git};
