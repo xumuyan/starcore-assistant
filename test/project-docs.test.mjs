@@ -1580,3 +1580,9 @@ test('partial resource failure attribution does not claim all historical timeout
  const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
  for(const term of ['SC-20261206-067','posix_spawn failed: Resource temporarily unavailable','不能推广为全部','2187/2187','第03步仍未完成'])assert.ok(roadmap.includes(term),term);
 });
+
+
+test('lifecycle diagnostics retain restore boundary timeout as a blocked full regression',()=>{
+ const roadmap=read('docs/verification/2026-12-06-code-roadmap.md');
+ for(const term of ['SC-20261206-068','2190pass/0fail/1cancel','保持原3秒等待','50000行/50001','第03步仍受阻'])assert.ok(roadmap.includes(term),term);
+});

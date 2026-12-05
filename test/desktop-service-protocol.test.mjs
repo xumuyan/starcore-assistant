@@ -1,3 +1,4 @@
+import {observeProtocolLifecycle} from '../test-helpers/protocol-lifecycle.mjs';
 import { createProtocolOutput } from '../test-helpers/protocol-output.mjs';
 import { drainRequest } from '../test-helpers/drain-request.mjs';
 import test from 'node:test';
@@ -12,6 +13,7 @@ const script = await bundleSidecar();
 async function harness(t, { bytewise = false } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'moss-service-protocol-')));
   const child = spawn(process.execPath, ['--eval', script], { cwd: root, env: { HOME: root, TMPDIR: root }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const lifecycle=observeProtocolLifecycle(child);
   const exited = once(child, 'exit');
   const output = createProtocolOutput();
   let stderr = '';
@@ -22,15 +24,16 @@ async function harness(t, { bytewise = false } = {}) {
   child.stderr.on('data', chunk => { stderr += chunk; });
   child.stdin.on('error', () => {});
   const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
-  t.after(async () => { child.kill('SIGKILL'); await exited; clearTimeout(timer); rmSync(root, { recursive: true, force: true }); });
+  t.after(async () => { child.kill('SIGKILL'); await exited; clearTimeout(timer); lifecycle.dispose(); rmSync(root, { recursive: true, force: true }); });
   async function waitFor(line) {
     const end = Date.now() + 3000;
     while (!(typeof line === 'string' ? output.lines().includes(line.replace(/\n$/, '')) : output.lines().some(line))) {
-      if (Date.now() >= end || child.exitCode !== null || child.signalCode) throw new Error('protocol response missing');
+      if (Date.now() >= end || child.exitCode !== null || child.signalCode) throw new Error(`protocol response missing: ${JSON.stringify(lifecycle.snapshot())}`);
       await new Promise(resolve => setTimeout(resolve, 5));
     }
   }
   await waitFor('MOSS_SIDECAR/1 READY\n');
+  lifecycle.ready();
   return { child, root, exited, waitFor, output: () => output.text(), lines: () => output.lines(), stderr: () => stderr };
 }
 test('bundled real service is dormant until fixed command and acknowledges only closed empty facts', async t => {
