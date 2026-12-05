@@ -202,3 +202,14 @@ test('real bundled Unicode history survives bytewise stdout observation with unc
  assert.equal((await send('poll')).queued,0);
  h.child.stdin.end();assert.deepEqual(await h.exited,[0,null]);
 });
+
+test('bundled default service refuses audio preparation and upload without acquiring microphone capability',async t=>{
+ const h=await harness(t);const send=await openSession(h);
+ const accepted=await send('configureaudio',{enabled:true,modelPath:'/synthetic/missing.gguf'});
+ assert.ok(accepted.activeRequest);let result;
+ const deadline=Date.now()+3000;
+ do {result=await send('poll');assert.ok(Date.now()<deadline);} while(result.activeRequest);
+ assert.equal(result.completion.outcome,'failed');assert.equal(result.event,null);
+ h.child.stdin.end();const [code,signal]=await h.exited;assert.equal(code,0);assert.equal(signal,null);
+ assert.doesNotMatch(h.output(),/missing\.gguf|capture|audio-enabled/);
+});

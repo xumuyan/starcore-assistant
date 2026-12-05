@@ -1,3 +1,5 @@
+import { createAudioUpload, validAudioLength } from './audio-upload.mjs';
+import { validAudioOptions } from './audio-options.mjs';
 import { validDetailRequest, validHistoryDetail } from '../history-detail.mjs';
 import { validHistoryQuery } from '../history-query.mjs';
 // Private, bounded request/event protocol. No renderer or production data access.
@@ -79,10 +81,14 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       candidate = undefined;
     }
   }
+  function discardUpload(current) {
+    current?.upload?.discard();
+    if (current) { current.upload = undefined; current.uploadReady?.resolve(); }
+  }
   function clear() { events = []; bytes = 0; delivered = undefined; }
   function overflow() {
     failed = true; clear();
-    if (active) active.cancelled = true;
+    if (active) { active.cancelled = true; discardUpload(active); }
     recoveryAbort?.abort(); inventoryAbort?.abort(); cancelAdapter(active); void candidate?.close().catch(() => {});
   }
   function cancelAdapter(current) {
@@ -107,9 +113,24 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   function execute(input) {
     if (phase !== 'ready' || failed) throw new Error('session unavailable');
     if (!input || typeof input !== 'object' || Array.isArray(input) || input.session !== session || !positive(input.sequence) || input.sequence !== command + 1) throw new Error('invalid command identity');
-    const keys = { historydetail: ['row', 'offset'], clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
+    const keys = { configureaudio: ['enabled', 'modelPath'], audiobegin: ['bytes'], audiochunk: ['request', 'offset', 'data'], audiocommit: ['request'], historydetail: ['row', 'offset'], clearhistory: ['id', 'confirmed'], inventory: [], storage: [], restore: ['id'], recover: ['id'], history: ['before', 'query'], configure: ['enabled', 'key', 'model'], text: ['text'], poll: [], ack: ['request', 'revision'], cancel: ['request'] }[input.type];
     if (!keys || Object.keys(input).some(key => !['session', 'sequence', 'type', ...keys].includes(key))) throw new Error('invalid command');
-    if (['historydetail', 'clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
+    if (input.type === 'audiochunk' || input.type === 'audiocommit') {
+      if (!active || active.cancelled || active.id !== input.request || !active.upload) throw new Error('invalid audio request');
+      if (input.type === 'audiochunk') active.upload.append(input.offset, input.data);
+      else { const value = active.upload.take(); active.upload = undefined; active.uploadReady.resolve(value); }
+    } else if (input.type === 'audiobegin') {
+      if (active || events.length) throw new Error('request still draining or unacknowledged');
+      if (!validAudioLength(input.bytes)) throw new Error('invalid audio length');
+      if (adapter.status().audio !== true) throw new Error('audio unavailable');
+      if (!positive(request + 1)) throw new Error('request exhausted');
+      const upload = createAudioUpload(input.bytes), uploadReady = Promise.withResolvers();
+      active = { id: ++request, cancelled: false, upload, uploadReady }; completion = null;
+      const current = active;
+      operation = uploadReady.promise.then(value => {
+        if (!current.cancelled && phase === 'ready') return adapter.audio(value);
+      }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
+    } else if (['configureaudio', 'historydetail', 'clearhistory', 'text', 'configure', 'history', 'restore', 'recover', 'storage', 'inventory'].includes(input.type)) {
       if (active || events.length) throw new Error('request still draining or unacknowledged');
       const recovering = input.type === 'recover', restoring = input.type === 'restore' || recovering, storage = input.type === 'storage';
       if (restoring && !validRetainedSession(input.id)) throw new Error('invalid retained session');
@@ -121,21 +142,23 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
       const history = input.type === 'history';
       if (history && input.query !== undefined && !validHistoryQuery(input.query)) throw new Error('invalid history query');
       if (history && !positive(input.before)) throw new Error('invalid history cursor');
+      const audioConfig = input.type === 'configureaudio';
+      if (audioConfig && !validAudioOptions({ enabled: input.enabled, modelPath: input.modelPath })) throw new Error('invalid audio configuration');
       const configuring = input.type === 'configure';
       if (configuring && !validChatOptions({ enabled: input.enabled, key: input.key, model: input.model })) throw new Error('invalid chat configuration');
       if (!positive(request + 1)) throw new Error('request exhausted');
-      if (!detail && !clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
+      if (!audioConfig && !detail && !clearing && !discovering && !restoring && !storage && !configuring && !history && (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 8000 || Buffer.byteLength(input.text) > 24_000 || !positive(request + 1))) throw new Error('invalid text');
       active = { id: ++request, cancelled: false }; completion = null;
       const current = active;
       // Reserve identity before running service callbacks; cancellation can arrive
       // while the actual Promise is pending, without freeing its slot prematurely.
       operation = Promise.resolve().then(() => {
-        if (!current.cancelled && phase === 'ready') return detail ? adapter.historyDetail(input.row, input.offset) : clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
+        if (!current.cancelled && phase === 'ready') return audioConfig ? adapter.configureAudio({ enabled: input.enabled, modelPath: input.modelPath }) : detail ? adapter.historyDetail(input.row, input.offset) : clearing ? adapter.clearHistory(input.id, input.confirmed) : discovering ? discover(current) : recovering ? recover(input.id, current) : restoring ? restore(input.id, current) : storage ? emit({ type: 'storage', id: adapter.retainedSession() }) : history ? adapter.readHistory(input.before, input.query ?? '') : configuring ? adapter.configureChat({ enabled: input.enabled, key: input.key, model: input.model }) : adapter.text(input.text);
       }).then(() => finish(current, 'completed'), () => finish(current, 'failed'));
     } else if (input.type === 'cancel') {
       if (!positive(input.request) || input.request !== request) throw new Error('invalid cancellation');
       if (active) {
-        if (!active.cancelled) { active.cancelled = true; clear(); recoveryAbort?.abort(); inventoryAbort?.abort(); cancelAdapter(active); void candidate?.close().catch(() => {}); }
+        if (!active.cancelled) { active.cancelled = true; discardUpload(active); clear(); recoveryAbort?.abort(); inventoryAbort?.abort(); cancelAdapter(active); void candidate?.close().catch(() => {}); }
       } else if (completion?.request === input.request) {
         // Completion can win the transport race. Retire pending presentation,
         // but never rewrite completed/failed as cancelled or roll back history.
@@ -158,7 +181,7 @@ export function createRequestSession({ root, makeAdapter = createServiceAdapter,
   }
   function close() {
     if (closing) return closing;
-    phase = 'draining'; recoveryAbort?.abort(); inventoryAbort?.abort(); clear(); if (active) active.cancelled = true;
+    phase = 'draining'; recoveryAbort?.abort(); inventoryAbort?.abort(); clear(); if (active) { active.cancelled = true; discardUpload(active); }
     // Install closing before invoking adapter callbacks, including synchronous ones.
     closing = Promise.resolve().then(async () => {
       const results = await Promise.allSettled([Promise.resolve().then(() => adapter.close()), Promise.resolve().then(() => candidate?.close()), operation]);
